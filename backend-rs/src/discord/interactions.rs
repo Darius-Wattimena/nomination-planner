@@ -232,7 +232,7 @@ pub fn plan(interaction: &Interaction) -> Plan {
                 });
             let gamemode = gamemode_value
                 .as_deref()
-                .map(|value| Gamemode::from_name(&value.to_lowercase()));
+                .map(|value| value.to_lowercase().parse::<Gamemode>().ok());
             match gamemode {
                 Some(None) => Plan::Reply(Reply::Text(format!(
                     "Unknown game mode `{}`",

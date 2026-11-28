@@ -8,9 +8,13 @@ messages with Discord's REST API. See decision 1 of [`docs/rust-rewrite.md`](../
 |---|---|
 | `client.rs` | `DiscordClient`: the planner's messages, queued and posted in the background to each channel that follows them. `NoDiscord` when Discord is off. |
 | `interactions.rs` | `POST /v2/discord/interactions`: checks the signature, answers PINGs, turns `/planner register` and `/planner remove` into calls of `DiscordCommands`. |
+| `planner.rs` | The planner's side: `DiscordCommands` and `DiscordListeners` on the store of the `discord` collection (`store::discord_listeners`), as `DiscordBotHandler` and `DiscordBotClient` used `DiscordEventListenerDataSource`. |
 | `commands.rs` | Registers `/planner` with Discord. |
 | `rest.rs` | Calls to Discord's API with the bot token, waiting as its rate limit headers say. |
 | `embed.rs` | The embeds and their colours, as JDA sent them. |
+
+The game modes are the model's `Gamemode`, and a channel is the store's `DiscordEventListener` (`Listener` is another name
+for it).
 
 ## Settings
 
@@ -20,25 +24,26 @@ messages with Discord's REST API. See decision 1 of [`docs/rust-rewrite.md`](../
 | `discord.token` | `DISCORD_TOKEN` | The bot token, as for the Kotlin backend |
 | `discord.public-key` | `DISCORD_PUBLICKEY` | New: the application's public key, on the *General Information* page of the application in the developer portal |
 
-## Putting it together
+## How it is put together
 
-The planner's side doesn't exist yet in Rust. When it does:
+`bnplanner::build` (`src/lib.rs`) does it when `discord.enabled` is true:
 
-```rust
-let api = DiscordApi::new(&config.discord.token);
-// Posts the planner's messages; `listeners` reads the `discord` collection
-let client = RestDiscordClient::start(api.clone(), listeners);
-// The endpoint, merged into the planner's router
-let public_key = interactions::parse_public_key(&config.discord.public_key)?;
-let router = router.merge(interactions::router(Interactions::new(commands, public_key, api)));
-// When stopping, after the server: posts what is still queued
-client.shutdown().await;
-```
+- loads the `discord` collection into a `DiscordListenerStore`, shared by the sender and the commands;
+- starts a `RestDiscordClient` with the bot token on that store and gives it to `Services`, so every message the planner sends
+  (changes, syncs, logins, created users, role changes, the weekly summary) is posted;
+- merges the interactions endpoint into the router, outside the login, CORS and headers layers, since Discord signs its
+  calls instead. `discord.public-key` has to be valid then, or the backend doesn't start.
 
-The services take a `&dyn DiscordClient`, which is `NoDiscord` when `discord.enabled` is false, where the Kotlin backend had
-a `discordClient` that was `null`. `listeners` implements `DiscordListeners` and `commands` implements `DiscordCommands`, both
-on the store of the `discord` collection (`DiscordEventListenerDataSource` in Kotlin). Registering a channel again keeps it
-confidential when it was.
+When it is false the services get `NoDiscord`, where the Kotlin backend had a `discordClient` that was `null`, and there is no
+endpoint (the path answers like any unknown one). When stopping, `App::shutdown` posts what is still queued, after the
+server stopped.
+
+Registering a channel again replaces its game mode and keeps it confidential when it was. Registering answers that it failed
+when the channel's listener is no longer in the database, and removing when nothing was deleted, as in Kotlin.
+
+Tests: `tests/discord_bot.rs` ports `DiscordBotTest` and `DiscordContextTest` with signed interactions against the router of
+`build` and a fake Discord (`tests/fake_discord/`). The contract replay (`tests/contract.rs`) records the planner's messages
+with `TestHooks::discord` and compares each step's with the messages the Kotlin backend sent (`tests/contract/discord.rs`).
 
 ## Switching from the Kotlin backend
 

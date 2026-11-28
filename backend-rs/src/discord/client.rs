@@ -6,14 +6,15 @@
 use std::future::Future;
 use std::sync::Arc;
 
+use parking_lot::{Mutex, RwLock};
 use reqwest::Method;
 use serde_json::json;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
-use super::Gamemode;
 use super::embed::{Editor, Embed, EmbedColor, EmbedFooter, EmbedThumbnail};
 use super::rest::{DiscordApi, codes};
+use super::{DiscordEventListener, Gamemode};
 
 /// How many messages wait at most. More are dropped with an error in the log rather than taking memory while Discord is
 /// down; normally there are a few at a time.
@@ -71,18 +72,10 @@ impl DiscordClient for NoDiscord {
     fn send_embed(&self, _embed: Embed, _confidential: bool, _gamemodes: &[Gamemode]) {}
 }
 
-/// A channel following the planner's messages, a document of the `discord` collection (Kotlin's `DiscordEventListener`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Listener {
-    pub guild_id: String,
-    pub channel_id: String,
-    /// Only messages of this game mode, or all when `None`
-    pub gamemode: Option<Gamemode>,
-    /// Gets the confidential messages (errors and such) and nothing else. Only the developer's test server.
-    pub confidential: bool,
-}
+/// A channel following the planner's messages, a document of the `discord` collection
+pub type Listener = DiscordEventListener;
 
-impl Listener {
+impl DiscordEventListener {
     /// Whether this channel gets a message, exactly as `DiscordBotClient.send` decided it.
     pub fn receives(&self, confidential: bool, gamemodes: &[Gamemode]) -> bool {
         let is_correct_gamemode = self
@@ -103,6 +96,17 @@ pub trait DiscordListeners: Send + Sync + 'static {
     fn remove(&self, listener: &Listener) -> impl Future<Output = ()> + Send;
 }
 
+/// The same store, shared with the slash commands.
+impl<L: DiscordListeners> DiscordListeners for Arc<L> {
+    fn listeners(&self) -> impl Future<Output = Vec<Listener>> + Send {
+        L::listeners(self)
+    }
+
+    fn remove(&self, listener: &Listener) -> impl Future<Output = ()> + Send {
+        L::remove(self, listener)
+    }
+}
+
 struct Outgoing {
     embed: Embed,
     confidential: bool,
@@ -111,8 +115,9 @@ struct Outgoing {
 
 /// Sends through Discord's REST API with the bot token, from a background task.
 pub struct RestDiscordClient {
-    queue: mpsc::Sender<Outgoing>,
-    worker: JoinHandle<()>,
+    /// `None` once shut down
+    queue: RwLock<Option<mpsc::Sender<Outgoing>>>,
+    worker: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl RestDiscordClient {
@@ -124,13 +129,20 @@ impl RestDiscordClient {
                 deliver_to_listeners(&api, &listeners, &message).await;
             }
         });
-        Self { queue, worker }
+        Self {
+            queue: RwLock::new(Some(queue)),
+            worker: Mutex::new(Some(worker)),
+        }
     }
 
-    /// Posts what is still queued and stops, for shutting down without losing messages.
-    pub async fn shutdown(self) {
-        drop(self.queue);
-        if let Err(error) = self.worker.await {
+    /// Posts what is still queued and stops, for shutting down without losing messages. Messages sent afterwards are
+    /// dropped. Shutting down again does nothing.
+    pub async fn shutdown(&self) {
+        drop(self.queue.write().take());
+        let worker = self.worker.lock().take();
+        if let Some(worker) = worker
+            && let Err(error) = worker.await
+        {
             tracing::error!("The Discord sender stopped unexpectedly: {error}");
         }
     }
@@ -143,7 +155,12 @@ impl DiscordClient for RestDiscordClient {
             confidential,
             gamemodes: gamemodes.to_vec(),
         };
-        if let Err(error) = self.queue.try_send(message) {
+        let queue = self.queue.read();
+        let Some(queue) = queue.as_ref() else {
+            tracing::warn!("Discord is stopped, dropping a message");
+            return;
+        };
+        if let Err(error) = queue.try_send(message) {
             tracing::error!("Could not queue a Discord message, dropping it: {error}");
         }
     }

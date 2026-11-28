@@ -138,8 +138,15 @@ At a quiet moment. Tell the users they'll have to log in again.
 3. **Discord:** developer portal → the planner's bot → General Information → **Interactions Endpoint URL** =
    `https://beta-bnplanner.greaper.net/v2/discord/interactions` → Save. Discord sends a PING and a call with a wrong signature
    straight away, so this only saves once the Rust backend answers on the address (step 2 done, and up to a minute for the
-   origin address). From then on Discord sends slash commands there instead of over the gateway. Try `/planner register` in
-   a test channel.
+   origin address). From then on Discord sends slash commands there instead of over the gateway. Then register the commands
+   once for the whole application, with the bot token from the secret, from `backend-rs/`:
+
+   ```powershell
+   $env:DISCORD_TOKEN = "<bot token>"; cargo run --bin register-discord-commands
+   ```
+
+   This also removes the copies JDA registered in each server, so `/planner` shows once. Try `/planner register` and
+   `/planner remove` in a test channel (`backend-rs/src/discord/README.md` has the details).
 
 4. **GitHub:** Settings → Environments → beta → Variables: `BEANSTALK_ENVIRONMENT` = `bnplanner-beta-rs` (the stack's output
    `BackendEnvironment`). From now on *Deploy (Rust)* with `deploy` puts new Rust versions on it, and a `v*` tag no longer
@@ -183,6 +190,9 @@ That brings back `bnplanner-beta` on Tomcat with the Kotlin version, its bot and
 `bnplanner-beta-rs`, in 10 to 20 minutes. Then, as soon as it runs:
 
 - Discord developer portal: **clear** the Interactions Endpoint URL and save, so slash commands go over the gateway again.
+  JDA registers `/planner` in each server again when it connects; remove the global one from step 3, else it shows twice:
+  `PUT https://discord.com/api/v10/applications/<application id>/commands` with the body `[]` and the header
+  `Authorization: Bot <token>`.
 - GitHub: `BEANSTALK_ENVIRONMENT` = `bnplanner-beta` again.
 - Everyone logs in again.
 

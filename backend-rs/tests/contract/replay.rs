@@ -18,6 +18,7 @@ use tokio::sync::OwnedRwLockWriteGuard;
 use super::compare::{
     Context, Difference, canonical, compare_json, matches_text, same_content_type, shorten, show,
 };
+use super::discord::RecordingDiscord;
 use super::fake_osu::FakeOsu;
 use super::files::{Step, contract_dir};
 
@@ -114,6 +115,8 @@ pub struct Replay {
     pub developer: Option<DeveloperTools>,
     /// The work held until a later step
     held: Option<OwnedRwLockWriteGuard<()>>,
+    /// Takes Discord's place in the Rust backend, to compare the messages of each step. `None` for the Kotlin backend.
+    pub discord: Option<Arc<RecordingDiscord>>,
 }
 
 impl Replay {
@@ -133,6 +136,7 @@ impl Replay {
             tokens: HashMap::new(),
             jobs: None,
             developer: None,
+            discord: None,
             held: None,
         }
     }
@@ -330,6 +334,9 @@ impl Replay {
         };
 
         self.osu.take_requests();
+        if let Some(discord) = &self.discord {
+            discord.take();
+        }
         // Logging in itself: osu! answers as login.json tells for whoever logged in when recording
         let logging_in = (step.request.path == "/login/oauth2/code/osu")
             .then(|| {
@@ -355,7 +362,21 @@ impl Replay {
             jobs.finish().await;
         }
         let osu_actual = self.osu.take_requests();
-        self.check(step, &prepared, answer, osu_actual)
+        let mut result = self.check(step, &prepared, answer, osu_actual);
+        if let Some(discord) = &self.discord {
+            let differences = super::discord::compare(&step.discord, &discord.take());
+            if !differences.is_empty() {
+                result.outcome = match result.outcome {
+                    Outcome::Passed => Outcome::Failed(differences),
+                    Outcome::Failed(mut others) => {
+                        others.extend(differences);
+                        Outcome::Failed(others)
+                    }
+                    unreachable => unreachable,
+                };
+            }
+        }
+        result
     }
 
     /// The request of a step as this backend needs it: with its own cookies, CSRF tokens, feed tokens and states.

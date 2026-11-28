@@ -18,7 +18,7 @@ use axum::Router;
 use tokio::task::JoinHandle;
 
 use crate::auth::{Auth, AuthSettings};
-use crate::discord::NoDiscord;
+use crate::discord::{DiscordApi, DiscordClient, Interactions, NoDiscord, RestDiscordClient};
 use crate::osu::{OsuClient, OsuSettings, SystemClock};
 use crate::routes::admin::AdminState;
 use crate::service::Services;
@@ -26,6 +26,7 @@ use crate::service::background::Background;
 use crate::service::login_users::StoreLoginUsers;
 use crate::service::reading::{Reading, ReadingOptions};
 use crate::service::weekly_summary::WeeklySummaryService;
+use crate::store::discord_listeners::DiscordListenerStore;
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
@@ -41,14 +42,51 @@ pub struct App {
     pub background: Background,
     /// The background tasks of osu! that are turned on, stopped when the server stops
     pub tasks: Vec<JoinHandle<()>>,
+    /// Discord, when `discord.enabled`
+    pub discord: Option<DiscordParts>,
+}
+
+/// What Discord runs on when it is turned on.
+pub struct DiscordParts {
+    /// Posts the planner's messages; shut it down after the server to post what is still queued
+    pub sender: Arc<RestDiscordClient>,
+    /// The channels following the planner, which the slash commands change
+    pub listeners: Arc<DiscordListenerStore>,
+}
+
+impl App {
+    /// Stops the background work after the server stopped: the osu! tasks, and posts the Discord messages still queued.
+    pub async fn shutdown(self) {
+        for task in self.tasks {
+            task.abort();
+        }
+        if let Some(discord) = self.discord {
+            discord.sender.shutdown().await;
+        }
+    }
 }
 
 /// What only tests change. Never set from the configuration.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct TestHooks {
     /// How often the ranked feed may be put together again while ranked beatmaps change, instead of 30 seconds.
     /// `Some(Duration::ZERO)` keeps it always current, as the replay of `contract/` needs.
     pub ranked_rebuild_every: Option<Duration>,
+    /// Sends the planner's messages here instead of to Discord (or nowhere), like Kotlin's `RecordingDiscord`. Without
+    /// `discord.enabled` the interactions endpoint stays off.
+    pub discord: Option<Arc<dyn DiscordClient>>,
+    /// Calls this address instead of Discord's API, like a fake Discord.
+    pub discord_api_url: Option<String>,
+}
+
+impl std::fmt::Debug for TestHooks {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TestHooks")
+            .field("ranked_rebuild_every", &self.ranked_rebuild_every)
+            .field("discord", &self.discord.is_some())
+            .field("discord_api_url", &self.discord_api_url)
+            .finish()
+    }
 }
 
 /// The whole application as configured: connects to MongoDB, loads the beatmaps and users, and gives the router that
@@ -65,9 +103,28 @@ pub async fn build(config: &config::Config, hooks: TestHooks) -> Result<App, Err
     osu_settings.base_url = config.osu.base_url.trim_end_matches('/').to_owned();
     let clock = Arc::new(SystemClock);
     let osu = Arc::new(OsuClient::with_clock(osu_settings, clock.clone()));
+    // Discord: the messages posted with the bot token from the channels of the `discord` collection, and the slash
+    // commands Discord sends to the interactions endpoint. As in Kotlin, nothing of it when `discord.enabled` is false.
+    let discord = if config.discord.enabled {
+        let public_key = discord::interactions::parse_public_key(&config.discord.public_key)?;
+        let api = match &hooks.discord_api_url {
+            Some(url) => DiscordApi::with_base_url(&config.discord.token, url),
+            None => DiscordApi::new(&config.discord.token),
+        };
+        let listeners = Arc::new(DiscordListenerStore::load(&db).await?);
+        let sender = Arc::new(RestDiscordClient::start(api.clone(), listeners.clone()));
+        let interactions = Interactions::new(listeners.clone(), public_key, api);
+        Some((DiscordParts { sender, listeners }, interactions))
+    } else {
+        None
+    };
+    let discord_client: Arc<dyn DiscordClient> = match (&hooks.discord, &discord) {
+        (Some(client), _) => client.clone(),
+        (None, Some((parts, _))) => parts.sender.clone(),
+        (None, None) => Arc::new(NoDiscord),
+    };
     // One copy of the beatmaps and users in memory, shared by the services, the reading endpoints and the login.
-    // TODO(phase 6): the Discord client instead of NoDiscord once Discord is connected
-    let services = Arc::new(Services::with_osu(&db, osu, Arc::new(NoDiscord), clock).await?);
+    let services = Arc::new(Services::with_osu(&db, osu, discord_client, clock).await?);
 
     let login_users = Arc::new(StoreLoginUsers::new(
         services.user_service.clone(),
@@ -108,6 +165,14 @@ pub async fn build(config: &config::Config, hooks: TestHooks) -> Result<App, Err
         admin,
         developer.clone(),
     );
+    // Outside the login, CORS and the planner's headers: Discord signs its calls instead
+    let (router, discord) = match discord {
+        Some((parts, interactions)) => (
+            router.merge(discord::interactions::router(interactions)),
+            Some(parts),
+        ),
+        None => (router, None),
+    };
     Ok(App {
         router,
         reading,
@@ -115,5 +180,6 @@ pub async fn build(config: &config::Config, hooks: TestHooks) -> Result<App, Err
         developer,
         background: Background::default(),
         tasks,
+        discord,
     })
 }

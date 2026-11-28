@@ -39,6 +39,7 @@ async fn planner_with(beatmaps: Vec<Beatmap>) -> App {
         db,
         TestHooks {
             ranked_rebuild_every: Some(Duration::ZERO),
+            ..Default::default()
         },
     )
     .await

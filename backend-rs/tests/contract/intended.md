@@ -5,7 +5,8 @@ its row instead of the recorded one. This is the only place where the Rust backe
 Kotlin backend. Add a row only for a decided fix, with why, and never change `contract/recorded/` for it.
 
 Columns: the step as `passing.txt` names it, the status, the content type (`-` for none), the body as JSON between backticks
-(`""` for an empty body; placeholders work as in the recorded answers), and why.
+(`""` for an empty body; placeholders work as in the recorded answers), and why. A step listed here sends no Discord messages,
+whatever the Kotlin backend sent during it.
 
 | Step | Status | Content-Type | Body | Why |
 |---|---|---|---|---|

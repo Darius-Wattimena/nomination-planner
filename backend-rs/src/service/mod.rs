@@ -125,13 +125,8 @@ pub fn from_osu_gamemode(mode: crate::osu::model::Gamemode) -> Gamemode {
 }
 
 /// The gamemodes of a Discord message
-pub fn discord_gamemodes(
-    gamemodes: impl IntoIterator<Item = Gamemode>,
-) -> Vec<crate::discord::Gamemode> {
-    gamemodes
-        .into_iter()
-        .filter_map(|gamemode| crate::discord::Gamemode::from_name(gamemode.as_str()))
-        .collect()
+pub fn discord_gamemodes(gamemodes: impl IntoIterator<Item = Gamemode>) -> Vec<Gamemode> {
+    gamemodes.into_iter().collect()
 }
 
 /// Everything shared by the routes and the background tasks, built once at the start

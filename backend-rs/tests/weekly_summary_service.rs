@@ -6,7 +6,7 @@ mod planner;
 
 use std::sync::Arc;
 
-use bnplanner::discord::{self, EmbedColor, NoDiscord};
+use bnplanner::discord::{EmbedColor, NoDiscord};
 use bnplanner::model::{Beatmap, BeatmapEvent, BeatmapEventType, BeatmapStatus, Gamemode, Time};
 use bnplanner::service::weekly_summary::WeeklySummaryService;
 use common::planner::{beatmap, mode};
@@ -343,7 +343,7 @@ async fn should_post_every_mode_to_its_own_channels() {
                 description: NOTHING.to_owned(),
                 color: EmbedColor::Blue,
                 confidential: false,
-                gamemodes: vec![discord::Gamemode::from_name(gamemode.as_str()).unwrap()],
+                gamemodes: vec![*gamemode],
                 // An empty thumbnail is left out
                 thumbnail: None,
                 footer: Some((format!("Weekly summary of {readable}"), None)),

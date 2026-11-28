@@ -31,6 +31,9 @@ pub struct Step {
     pub response: Response,
     #[serde(default)]
     pub osu_requests: Vec<String>,
+    /// The Discord messages the Kotlin backend sent during the step
+    #[serde(default)]
+    pub discord: Vec<Value>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -241,5 +244,7 @@ pub fn apply_intended(steps: &mut [Step], intended: &[Intended]) {
                 )
             });
         step.response = difference.response.clone();
+        // None of the differences sends a message (intended.md)
+        step.discord.clear();
     }
 }

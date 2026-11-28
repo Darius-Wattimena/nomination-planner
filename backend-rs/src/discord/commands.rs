@@ -26,7 +26,7 @@ const GUILD: u8 = 0;
 pub fn planner_command() -> Value {
     let choices: Vec<Value> = Gamemode::ALL
         .iter()
-        .map(|gamemode| json!({ "name": gamemode.readable_name(), "value": gamemode.name() }))
+        .map(|gamemode| json!({ "name": gamemode.readable_name(), "value": gamemode.as_str() }))
         .collect();
     json!({
         "type": 1,

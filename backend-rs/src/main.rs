@@ -31,12 +31,11 @@ async fn run(config: Config) -> Result<(), Box<dyn std::error::Error + Send + Sy
     let listener = TcpListener::bind(("0.0.0.0", config.server.port)).await?;
     tracing::info!("Listening on {}", listener.local_addr()?);
 
-    axum::serve(listener, app.router)
+    axum::serve(listener, app.router.clone())
         .with_graceful_shutdown(shutdown_signal())
         .await?;
-    for task in app.tasks {
-        task.abort();
-    }
+    // The osu! tasks stop, and the Discord messages still queued are posted
+    app.shutdown().await;
     tracing::info!("Stopped");
     Ok(())
 }

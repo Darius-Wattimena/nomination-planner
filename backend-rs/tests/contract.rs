@@ -12,6 +12,8 @@ mod common;
 
 #[path = "contract/compare.rs"]
 mod compare;
+#[path = "contract/discord.rs"]
+mod discord;
 #[path = "contract/fake_osu.rs"]
 mod fake_osu;
 #[path = "contract/files.rs"]
@@ -28,6 +30,7 @@ use std::time::{Duration, Instant};
 
 use bnplanner::config::{Config, Sources};
 use common::{TestDb, test_mongo};
+use discord::RecordingDiscord;
 use fake_osu::FakeOsu;
 use replay::Replay;
 use tokio::net::TcpListener;
@@ -80,10 +83,13 @@ async fn the_backend_gives_the_recorded_answers() {
     if kotlin_jar.is_none() {
         files::apply_intended(&mut steps, &intended);
     }
+    let mut recorder = None;
     let (planner, jobs) = match &kotlin_jar {
         None => {
-            let (planner, jobs, tools) = start_rust_backend(&osu.url, mongo).await;
+            let discord = Arc::new(RecordingDiscord::default());
+            let (planner, jobs, tools) = start_rust_backend(&osu.url, mongo, discord.clone()).await;
             developer = Some(tools);
+            recorder = Some(discord);
             (planner, Some(jobs))
         }
         Some(jar) => {
@@ -96,6 +102,7 @@ async fn the_backend_gives_the_recorded_answers() {
     let mut replay = Replay::new(&planner, osu);
     replay.jobs = jobs;
     replay.developer = developer;
+    replay.discord = recorder;
     replay.log_in_roles().await;
     let results = replay.run(&steps).await;
     let mut report = report::build(&results, &passing, &replay.login_failures());
@@ -166,6 +173,7 @@ async fn the_backend_gives_the_recorded_answers() {
 async fn start_rust_backend(
     osu_url: &str,
     mongo: bnplanner::config::Mongo,
+    discord: Arc<RecordingDiscord>,
 ) -> (
     String,
     Arc<bnplanner::service::OsuJobs>,
@@ -180,6 +188,8 @@ async fn start_rust_backend(
     // The ranked feed is always current, as the Kotlin test turns the 30 seconds off
     let hooks = bnplanner::TestHooks {
         ranked_rebuild_every: Some(Duration::ZERO),
+        discord: Some(discord),
+        ..Default::default()
     };
     let built = bnplanner::build(&config, hooks)
         .await

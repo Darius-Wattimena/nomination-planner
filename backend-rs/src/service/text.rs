@@ -40,10 +40,7 @@ pub const fn readable_status(status: BeatmapStatus) -> &'static str {
 
 /// catch instead of fruits
 pub const fn readable_gamemode(gamemode: Gamemode) -> &'static str {
-    match gamemode {
-        Gamemode::Fruits => "catch",
-        other => other.as_str(),
-    }
+    gamemode.readable_name()
 }
 
 /// `osu, catch`

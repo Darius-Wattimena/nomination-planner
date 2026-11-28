@@ -7,3 +7,13 @@ named_enum! {
         Mania = "mania",
     }
 }
+
+impl Gamemode {
+    /// Like Kotlin's `Gamemode.toReadableName()`: catch instead of fruits
+    pub const fn readable_name(self) -> &'static str {
+        match self {
+            Gamemode::Fruits => "catch",
+            other => other.as_str(),
+        }
+    }
+}

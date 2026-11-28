@@ -127,7 +127,8 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 
 - [x] Sending messages over Discord's REST API, receiving slash commands as HTTP interactions with the signature checked, and
       registering the commands (`cargo run --bin register-discord-commands`).
-- [ ] The commands' work in the planner, behind the `DiscordCommands` trait.
+- [x] The commands' work in the planner (`src/discord/planner.rs`, on the store of the `discord` collection), the real client
+      wired into `build` when `discord.enabled`, and the messages compared with Kotlin's in the contract replay.
 - [x] The weekly summary, its schedule and preview, and the admin sync endpoints.
 
 ### 7. Developer tools
@@ -232,7 +233,7 @@ looks at them then.
 | 3. Logging in | done |
 | 4. Changing things | not started |
 | 5. osu! | done |
-| 6. Discord | client and weekly summary done |
+| 6. Discord | done |
 | 7. Developer tools | done |
 | 8. Running side by side | not started |
 | 9. Switching | prepared |
