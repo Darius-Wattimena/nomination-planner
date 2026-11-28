@@ -1,0 +1,487 @@
+{
+  "160-note": [
+    {
+      "embed": {
+        "description": "📝 Note: Needs a second look\n**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/101l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "osu"
+      ]
+    }
+  ],
+  "169-note-unicode": [
+    {
+      "embed": {
+        "description": "📝 Note: Ünïcödé ✓ 日本語\n**[Artist 104 - Disqualified](https://osu.ppy.sh/beatmapsets/104)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_mania:4>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/104l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "mania"
+      ]
+    }
+  ],
+  "171-note-cleared": [
+    {
+      "embed": {
+        "description": "📝 Note removed\n**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/101l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "osu"
+      ]
+    }
+  ],
+  "172-note-by-probation": [
+    {
+      "embed": {
+        "description": "📝 Note: Probie was here\n**[Artist 107 - Pending Hybrid](https://osu.ppy.sh/beatmapsets/107)**\nMapped by [Nina](https://osu.ppy.sh/users/12) <:mode_mania:4> <:mode_catch:3>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/107l.jpg"
+        },
+        "footer": {
+          "text": "Probie",
+          "icon_url": "https://a.ppy.sh/11"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "mania",
+        "fruits"
+      ]
+    }
+  ],
+  "177-nominator-joined": [
+    {
+      "embed": {
+        "description": "✅ Added [Nina](https://osu.ppy.sh/users/12) <:mode_osu:1>\n**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1>",
+        "color": 3066993,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/101l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": false,
+      "gamemodes": [
+        "osu"
+      ]
+    }
+  ],
+  "183-nominator-mode-added": [
+    {
+      "embed": {
+        "description": "✅ Added [Probie](https://osu.ppy.sh/users/11) <:mode_taiko:2>\n**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1> <:mode_taiko:2>",
+        "color": 3066993,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/101l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": false,
+      "gamemodes": [
+        "osu",
+        "taiko"
+      ]
+    }
+  ],
+  "184-nominator-replaced": [
+    {
+      "embed": {
+        "description": "🔄 Replaced [Probie](https://osu.ppy.sh/users/11) with [Formerly](https://osu.ppy.sh/users/14) <:mode_taiko:2>\n**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1> <:mode_taiko:2>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/101l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": false,
+      "gamemodes": [
+        "osu",
+        "taiko"
+      ]
+    }
+  ],
+  "186-nominator-left-mode-removed": [
+    {
+      "embed": {
+        "description": "❌ Removed [Formerly](https://osu.ppy.sh/users/14) <:mode_taiko:2>\n**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1>",
+        "color": 15158332,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/101l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": false,
+      "gamemodes": [
+        "osu",
+        "taiko"
+      ]
+    }
+  ],
+  "187-nominator-left-by-probation": [
+    {
+      "embed": {
+        "description": "❌ Removed [Nina](https://osu.ppy.sh/users/12) <:mode_osu:1>\n**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1>",
+        "color": 15158332,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/101l.jpg"
+        },
+        "footer": {
+          "text": "Probie",
+          "icon_url": "https://a.ppy.sh/11"
+        }
+      },
+      "confidential": false,
+      "gamemodes": [
+        "osu"
+      ]
+    }
+  ],
+  "189-nominator-of-three": [
+    {
+      "embed": {
+        "description": "🔄 Replaced [aFormer](https://osu.ppy.sh/users/18) with [Editor](https://osu.ppy.sh/users/2) <:mode_osu:1>\n**[Artist 202 - Ranked With Three](https://osu.ppy.sh/beatmapsets/202)**\nMapped by [Ghost Mapper](https://osu.ppy.sh/users/999) <:mode_osu:1>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/202l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": false,
+      "gamemodes": [
+        "osu"
+      ]
+    }
+  ],
+  "190-nominator-of-guessed": [
+    {
+      "embed": {
+        "description": "🔄 Replaced [Old Timer](https://osu.ppy.sh/users/15) with [Mixed](https://osu.ppy.sh/users/19) <:mode_mania:4>\n**[Artist 201 - Ranked Guessed Hybrid](https://osu.ppy.sh/beatmapsets/201)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1> <:mode_mania:4>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/201l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": false,
+      "gamemodes": [
+        "osu",
+        "mania"
+      ]
+    }
+  ],
+  "191-nominator-in-front-of-missing": [
+    {
+      "embed": {
+        "description": "✅ Added [Mixed](https://osu.ppy.sh/users/19) <:mode_mania:4>\n**[Artist 107 - Pending Hybrid](https://osu.ppy.sh/beatmapsets/107)**\nMapped by [Nina](https://osu.ppy.sh/users/12) <:mode_catch:3> <:mode_mania:4>",
+        "color": 3066993,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/107l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": false,
+      "gamemodes": [
+        "mania",
+        "fruits"
+      ]
+    }
+  ],
+  "201-status-qualified": [
+    {
+      "embed": {
+        "description": "🔵 Status: Qualified\n**[Artist 102 - Nominated Once](https://osu.ppy.sh/beatmapsets/102)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/102l.jpg"
+        },
+        "footer": {
+          "text": "Admin",
+          "icon_url": "https://a.ppy.sh/3"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "osu"
+      ]
+    }
+  ],
+  "203-status-ranked": [
+    {
+      "embed": {
+        "description": "🟢 Status: Ranked\n**[Artist 103 - Qualified Hybrid](https://osu.ppy.sh/beatmapsets/103)**\nMapped by [Interested](https://osu.ppy.sh/users/17) <:mode_osu:1> <:mode_taiko:2>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/103l.jpg"
+        },
+        "footer": {
+          "text": "Admin",
+          "icon_url": "https://a.ppy.sh/3"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "osu",
+        "taiko"
+      ]
+    }
+  ],
+  "204-status-unranked": [
+    {
+      "embed": {
+        "description": "🟡 Status: Pending\n**[Artist 204 - Ranked Taiko](https://osu.ppy.sh/beatmapsets/204)**\nMapped by [Viewer](https://osu.ppy.sh/users/1) <:mode_taiko:2>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/204l.jpg"
+        },
+        "footer": {
+          "text": "Admin",
+          "icon_url": "https://a.ppy.sh/3"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "taiko"
+      ]
+    }
+  ],
+  "208-status-by-developer": [
+    {
+      "embed": {
+        "description": "🟡 Status: Pending\n**[Artist 301 - Graved](https://osu.ppy.sh/beatmapsets/301)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1>",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/301l.jpg"
+        },
+        "footer": {
+          "text": "Developer",
+          "icon_url": "https://a.ppy.sh/2369776"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "osu"
+      ]
+    }
+  ],
+  "216-add": [
+    {
+      "embed": {
+        "description": "🌟 Added to the planner\n**[Artist 500 - Added Hybrid](https://osu.ppy.sh/beatmapsets/500)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:1> <:mode_taiko:2>",
+        "color": 3066993,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/500l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "osu",
+        "taiko"
+      ]
+    }
+  ],
+  "217-add-mapper-unknown": [
+    {
+      "embed": {
+        "description": "👤 New user, found on osu!\n**[Newcomer](https://osu.ppy.sh/users/600)**",
+        "color": 3447003,
+        "thumbnail": {
+          "url": "https://a.ppy.sh/600"
+        },
+        "footer": {
+          "text": "osu!"
+        }
+      },
+      "confidential": true,
+      "gamemodes": []
+    },
+    {
+      "embed": {
+        "description": "🌟 Added to the planner\n**[Artist 501 - By A Newcomer](https://osu.ppy.sh/beatmapsets/501)**\nMapped by [Newcomer](https://osu.ppy.sh/users/600) <:mode_mania:4>",
+        "color": 3066993,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/501l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "mania"
+      ]
+    }
+  ],
+  "218-add-mapper-unknown-to-osu": [
+    {
+      "embed": {
+        "description": "⚠️ Not found on osu!, saved as restricted\n**[RESTRICTED](https://osu.ppy.sh/users/601)**",
+        "color": 15105570,
+        "thumbnail": {
+          "url": "https://a.ppy.sh/601"
+        },
+        "footer": {
+          "text": "osu!"
+        }
+      },
+      "confidential": true,
+      "gamemodes": []
+    },
+    {
+      "embed": {
+        "description": "🌟 Added to the planner\n**[Artist 503 - By Someone Restricted](https://osu.ppy.sh/beatmapsets/503)**\nMapped by [Gone](https://osu.ppy.sh/users/601) <:mode_osu:1>",
+        "color": 3066993,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/503l.jpg"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "osu"
+      ]
+    }
+  ],
+  "233-sync-new-nominator": [
+    {
+      "embed": {
+        "description": "👤 New user, found on osu!\n**[Fresh BN](https://osu.ppy.sh/users/602)**",
+        "color": 3447003,
+        "thumbnail": {
+          "url": "https://a.ppy.sh/602"
+        },
+        "footer": {
+          "text": "osu!"
+        }
+      },
+      "confidential": true,
+      "gamemodes": []
+    }
+  ],
+  "243-delete": [
+    {
+      "embed": {
+        "description": "🗑️ Deleted from the planner · added <t:1675209600:R>\n**[Artist 302 - Graved Mania](https://osu.ppy.sh/beatmapsets/302)**\nMapped by [Interested](https://osu.ppy.sh/users/17) <:mode_mania:4>",
+        "color": 15158332,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/302l.jpg"
+        },
+        "footer": {
+          "text": "Admin",
+          "icon_url": "https://a.ppy.sh/3"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "mania"
+      ]
+    }
+  ],
+  "244-delete-in-progress": [
+    {
+      "embed": {
+        "description": "🗑️ Deleted from the planner · added <t:1704448800:R>\n**[Artist 105 - Reset](https://osu.ppy.sh/beatmapsets/105)**\nMapped by [Interested](https://osu.ppy.sh/users/17) <:mode_catch:3>",
+        "color": 15158332,
+        "thumbnail": {
+          "url": "https://b.ppy.sh/thumb/105l.jpg"
+        },
+        "footer": {
+          "text": "Admin",
+          "icon_url": "https://a.ppy.sh/3"
+        }
+      },
+      "confidential": true,
+      "gamemodes": [
+        "fruits"
+      ]
+    }
+  ],
+  "302-login-callback": [
+    {
+      "embed": {
+        "description": "📗 Logged in",
+        "color": 3066993,
+        "thumbnail": {
+          "url": "https://a.ppy.sh/2"
+        },
+        "footer": {
+          "text": "Editor",
+          "icon_url": "https://a.ppy.sh/2"
+        }
+      },
+      "confidential": true,
+      "gamemodes": []
+    }
+  ],
+  "305-login-callback-elsewhere": [
+    {
+      "embed": {
+        "description": "📗 Logged in",
+        "color": 3066993,
+        "thumbnail": {
+          "url": "https://a.ppy.sh/3"
+        },
+        "footer": {
+          "text": "Admin",
+          "icon_url": "https://a.ppy.sh/3"
+        }
+      },
+      "confidential": true,
+      "gamemodes": []
+    }
+  ]
+}

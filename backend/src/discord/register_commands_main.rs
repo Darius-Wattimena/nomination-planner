@@ -1,7 +1,8 @@
 //! `cargo run --bin register-discord-commands`: registers the planner's slash commands with Discord, with the bot token of
-//! the settings (`discord.token`, or `DISCORD_TOKEN`), and removes the copies JDA registered in each server.
+//! the settings (`discord.token`, or `DISCORD_TOKEN`), removes the copies JDA registered in each server, and uploads the
+//! gamemode emojis the bot doesn't have yet (the PNGs of `discord-emojis/`, built into this binary).
 //!
-//! A step done by hand once for each bot (docs/rust-switch.md), and again only when the commands change.
+//! A step done by hand once for each bot (docs/rust-switch.md), and again only when the commands or emojis change.
 
 use std::process::ExitCode;
 
@@ -32,6 +33,14 @@ async fn main() -> ExitCode {
                 registered.application_id,
                 registered.cleared_guilds.len()
             );
+            if registered.uploaded_emojis.is_empty() {
+                println!("The bot has all gamemode emojis already");
+            } else {
+                println!(
+                    "Uploaded the emojis {}",
+                    registered.uploaded_emojis.join(", ")
+                );
+            }
             ExitCode::SUCCESS
         }
         Err(error) => {

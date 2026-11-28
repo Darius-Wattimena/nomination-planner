@@ -12,7 +12,8 @@ posts its messages with Discord's REST API. It still opens a gateway connection,
 | `planner.rs` | The planner's side: `DiscordCommands` and `DiscordListeners` on the store of the `discord` collection (`store::discord_listeners`), as `DiscordBotHandler` and `DiscordBotClient` used `DiscordEventListenerDataSource`. |
 | `commands.rs` | Registers `/planner` with Discord. |
 | `rest.rs` | Calls to Discord's API with the bot token, waiting as its rate limit headers say. |
-| `embed.rs` | The embeds and their colours, as JDA sent them. |
+| `embed.rs` | The embeds and their colours, in the layout of the messages (below). |
+| `emojis.rs` | The gamemode emojis: looked up when starting, uploaded by `register-discord-commands`. |
 | `presence.rs` | `Presence`: the gateway connection that shows the bot as online, and does nothing else. |
 
 The game modes are the model's `Gamemode`, and a channel is the store's `DiscordEventListener` (`Listener` is another name
@@ -32,6 +33,8 @@ for it).
 `bnplanner::build` (`src/lib.rs`) does it when `discord.enabled` is true:
 
 - loads the `discord` collection into a `DiscordListenerStore`, shared by the sender and the commands;
+- looks up the bot's gamemode emojis (below); without them, or when Discord doesn't answer within 15 seconds, the messages name
+  the gamemodes in text and the log says so once. It never stops the backend from starting;
 - starts a `RestDiscordClient` with the bot token on that store and gives it to `Services`, so every message the planner sends
   (changes, syncs, logins, created users, role changes, the weekly summary) is posted;
 - merges the interactions endpoint into the router, outside the login, CORS and headers layers, since Discord signs its
@@ -46,8 +49,60 @@ Registering a channel again replaces its game mode and keeps it confidential whe
 when the channel's listener is no longer in the database, and removing when nothing was deleted, as in Kotlin.
 
 Tests: `tests/discord_bot.rs` ports `DiscordBotTest` and `DiscordContextTest` with signed interactions against the router of
-`build` and a fake Discord (`tests/fake_discord/`). The contract replay (`tests/contract.rs`) records the planner's messages
-with `TestHooks::discord` and compares each step's with the messages the Kotlin backend sent (`tests/contract/discord.rs`).
+`build` and a fake Discord (`tests/fake_discord/`). `tests/discord_sending.rs` covers the embeds, sending and the emoji lookup,
+`tests/discord_commands.rs` registering with the emoji upload. The contract replay (`tests/contract.rs`) records the planner's
+messages with `TestHooks::discord` and compares each step's with `tests/contract/discord-messages.json`
+(`tests/contract/discord.rs`; `CONTRACT_RECORD_DISCORD=1 cargo test --test contract` records them anew).
+
+## The messages
+
+Every message about a beatmap has the same shape, all in the description:
+
+```
+✅ Added rew0825 <osu!catch emoji>
+**Artist - Title**                          (a link to the beatmap set)
+Mapped by Mapper <the beatmap's gamemode emojis>
+```
+
+- **The changes first**, a line each, ending with the icons of the gamemodes they apply to: `✅ Added <user>`,
+  `❌ Removed <user>`, `🔄 Replaced <old> with <new>`, `🔵 Status: Qualified` (a nomination from osu! ends with its gamemodes),
+  `📝 Note: …` (on one line, cut off at 150 characters, its markdown shown as text), `🌟 Added to the planner`,
+  `🗑️ Deleted from the planner · added <t:…:R>` (a Discord timestamp, shown in the reader's words like "2 years ago"). For a
+  disqualification or reset by someone the planner knows, a line with their name and why: the reason of an old event, or a
+  link to the discussion, as osu!'s newer events only name it. User names link to their osu! profiles.
+- **Then the beatmap** as a bold link, `Artist - Title`, and `Mapped by <mapper> <icons>` with the icons of all its gamemodes.
+- **The cover** as the thumbnail, and **who did it in the footer** with their osu! avatar: `osu!` for osu!'s events, the
+  planner leaves it out for an editor it doesn't know.
+- **Colours**: a nominator added is green, removed red, replaced orange. The other kinds keep theirs (note and status orange,
+  added beatmap green, deleted red, osu!'s events by status).
+
+Messages about a user have the same shape with the user in place of the beatmap: `👤 New user, found on osu!` or
+`✅ Joined Beatmap Nominators <icons>` / `❌ Left … <icons>` (green, red, orange for both), then the user as a bold link, their
+avatar as the thumbnail and `osu!` in the footer. A login is `📗 Logged in` with the user in the footer. The weekly summary
+of each gamemode keeps its title, like `osu!taiko weekly summary`.
+
+When the bot lacks an emoji, the gamemodes are named in brackets instead, like `✅ Added rew0825 (osu!catch)`.
+
+The words and icons are in `src/service/text.rs`, osu!'s names of the gamemodes (osu!, osu!taiko, osu!catch, osu!mania) in
+`Gamemode::osu_name`. Which channels get a message didn't change: confidential messages go to the confidential channels,
+public ones to the channels of their gamemodes.
+
+### The gamemode emojis
+
+The icons are **application emojis** of the bot, named `mode_osu`, `mode_taiko`, `mode_catch` and `mode_mania`: a white
+icon of the website on a grey disc, the PNGs of [`discord-emojis/`](../../../discord-emojis). Each bot application (test,
+beta, production) has emojis of its own with ids of its own, so:
+
+- the backend looks them up by name when it starts (`GET /applications/@me` for the application's id, then
+  `GET /applications/{id}/emojis`) and writes `<:mode_osu:ID>`; one it doesn't find is named in text instead. A bot that got
+  its emojis while the backend ran needs a restart of the backend to show them;
+- `register-discord-commands` uploads the ones the bot doesn't have yet (the PNGs are built into the binary) and leaves the
+  ones it has, also when they look different.
+
+`cargo run --example emojis` draws the PNGs again from `frontend/src/assets/{osu,taiko,catch,mania}.svg` (128×128, a full
+`#5c5f6e` disc, the white icon at 0.78 of it); `cargo run --example emojis -- --check` only compares them with the
+committed ones. To change an emoji on a bot that has it, delete it in the developer portal (*the bot → Emojis*) and run
+`register-discord-commands` again.
 
 ## Being online
 
@@ -99,12 +154,16 @@ over the gateway, and both backends would post every change.
    ```
 
    This registers `/planner` for the whole application, so every server gets it, also servers added later, and removes
-   the copies JDA registered in each server; else each server would show `/planner` twice. Running it again does no harm.
-   It's only needed again when the commands change.
+   the copies JDA registered in each server; else each server would show `/planner` twice. It also uploads the gamemode
+   emojis the bot doesn't have yet; restart the backend once after that, as it looks them up when it starts. Running it
+   again does no harm. It's only needed again when the commands or emojis change.
 5. Try `/planner register` and `/planner remove` in the test server.
 
 ## What works differently than in the Kotlin backend
 
+- **The messages look different**: shorter, with gamemode emojis and colours for what happened, see
+  [The messages](#the-messages). The contract replay
+  compares them with messages recorded from the Rust backend since then.
 - **Online with a connection of its own.** JDA's gateway connection did everything; now it is only for being online, shown
   as *Watching the planner*, and a `discord.presence: false` leaves the bot offline without changing anything else.
 - **Commands are registered once for the application** instead of by JDA in every server each time it connected. They are

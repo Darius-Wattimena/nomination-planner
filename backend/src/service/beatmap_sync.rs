@@ -10,17 +10,20 @@ use std::sync::Arc;
 
 use jiff::Timestamp;
 
-use super::text::{describe, readable_gamemodes, readable_status, status_icon};
+use super::text::{
+    REASON_ICON, beatmap_embed, beatmap_title, footer_of, readable_status, short_text, status_icon,
+    user_link, with_modes,
+};
 use super::{
     Result, ServiceError, UserService, discord_gamemodes, from_osu_gamemode, gamemode, osu_id,
     planner_id,
 };
-use crate::discord::{DiscordClient, EmbedColor, EmbedFooter, EmbedThumbnail};
+use crate::discord::{DiscordClient, EmbedColor, EmbedFooter};
 use crate::model::{
     Beatmap, BeatmapEvent, BeatmapEventType, BeatmapGamemode, BeatmapNominator, BeatmapPage,
     BeatmapStatus, BeatmapsetEventType, Gamemode, Id, Time,
 };
-use crate::osu::model::{BeatmapSet, BeatmapsetEvent};
+use crate::osu::model::{BeatmapSet, BeatmapsetEvent, Comment};
 use crate::osu::{Clock, OsuClient, OsuWait};
 use crate::store::{BeatmapEventStore, BeatmapStore};
 
@@ -739,7 +742,7 @@ impl BeatmapSync {
             .await?;
         tracing::info!(
             "[IMPORT] Added {} from osu!, {} (osuId = {osu_id})",
-            describe(&beatmap),
+            beatmap_title(&beatmap),
             beatmap.status
         );
         Ok(self.find_beatmap(osu_id))
@@ -811,8 +814,15 @@ impl BeatmapSync {
             changed.status,
             event.id
         );
-        self.log_osu_event(&changed, kind, user_id.as_ref(), &gamemodes, at)
-            .await?;
+        self.log_osu_event(
+            &changed,
+            kind,
+            user_id.as_ref(),
+            &gamemodes,
+            event.comment.as_ref(),
+            at,
+        )
+        .await?;
         Ok(Some(changed))
     }
 
@@ -822,6 +832,7 @@ impl BeatmapSync {
         kind: BeatmapsetEventType,
         user_id: Option<&Id>,
         gamemodes: &[Gamemode],
+        comment: Option<&Comment>,
         at: Time,
     ) -> Result<()> {
         // Already told by the reset or disqualification itself
@@ -840,38 +851,63 @@ impl BeatmapSync {
             .await?;
 
         let user = user_id.and_then(|it| self.users.find_user_by_id(it));
-        let gamemode_text = if gamemodes.is_empty() {
-            String::new()
-        } else {
-            format!(" [{}]", readable_gamemodes(gamemodes.iter().copied()))
-        };
         let color = match beatmap.status {
             BeatmapStatus::Ranked => EmbedColor::Green,
             BeatmapStatus::Disqualified | BeatmapStatus::Reset => EmbedColor::Orange,
             _ => EmbedColor::Blue,
         };
-        let message = format!(
-            "{} **Updated status to {}**{gamemode_text}{}",
-            status_icon(beatmap.status),
-            readable_status(beatmap.status),
-            describe(beatmap)
+        let icons = self.discord.icons();
+        // A nomination ends with the gamemodes it is for
+        let change = with_modes(
+            &format!(
+                "{} Status: {}",
+                status_icon(beatmap.status),
+                readable_status(beatmap.status)
+            ),
+            &icons,
+            gamemodes.iter().copied(),
         );
-        let footer = match user {
-            Some(user) => {
-                EmbedFooter::with_icon(&*user.username, format!("https://a.ppy.sh/{}", user.osu_id))
-            }
-            None => EmbedFooter::new("osu!"),
+        let reason = match (kind, &user) {
+            (
+                BeatmapsetEventType::Disqualify | BeatmapsetEventType::NominationReset,
+                Some(user),
+            ) => reason_line(user, &beatmap.osu_id, comment),
+            _ => None,
         };
-        self.discord.send(
-            &message,
-            color,
-            EmbedThumbnail::new(format!("https://b.ppy.sh/thumb/{}l.jpg", beatmap.osu_id)),
-            footer,
+        // Whoever did it on osu!, or osu! itself
+        let footer = footer_of(user.as_deref()).unwrap_or_else(EmbedFooter::osu);
+        let lines = [Some(change), reason];
+        self.discord.send_embed(
+            beatmap_embed(
+                beatmap,
+                color,
+                Some(footer),
+                &icons,
+                lines.into_iter().flatten(),
+            ),
             true,
             &discord_gamemodes(beatmap.gamemodes.iter().map(|it| it.gamemode)),
         );
         Ok(())
     }
+}
+
+/// Who disqualified or reset a beatmap and why: the reason of an old event, or a link to the discussion of a newer one,
+/// whose comment only names it. `None` when osu! told neither.
+fn reason_line(
+    user: &crate::model::User,
+    beatmap_id: &Id,
+    comment: Option<&Comment>,
+) -> Option<String> {
+    let comment = comment?;
+    let why = match (&comment.reason, comment.beatmap_discussion_id) {
+        (Some(reason), _) if !reason.trim().is_empty() => short_text(reason),
+        (_, Some(discussion)) => format!(
+            "[see the discussion](https://osu.ppy.sh/beatmapsets/{beatmap_id}/discussion/-/generalAll#/{discussion})"
+        ),
+        _ => return None,
+    };
+    Some(format!("{REASON_ICON} {}: {why}", user_link(user)))
 }
 
 /// A gamemode osu! added later is left out, the planner can't show it

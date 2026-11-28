@@ -85,6 +85,11 @@ impl FakeDiscord {
         self.requests.lock().unwrap().clone()
     }
 
+    /// Forgets the calls so far
+    pub fn clear(&self) {
+        self.requests.lock().unwrap().clear();
+    }
+
     /// Waits until at least `count` calls came in, for at most 5 seconds.
     pub async fn wait_for(&self, count: usize) -> Vec<Recorded> {
         let deadline = Instant::now() + Duration::from_secs(5);

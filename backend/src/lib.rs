@@ -122,7 +122,13 @@ pub async fn build(config: &config::Config, hooks: TestHooks) -> Result<App, Err
             None => DiscordApi::new(&config.discord.token),
         };
         let listeners = Arc::new(DiscordListenerStore::load(&db).await?);
-        let sender = Arc::new(RestDiscordClient::start(api.clone(), listeners.clone()));
+        // The gamemode emojis of this bot, or the gamemodes in text without them; never stops the backend from starting
+        let icons = discord::emojis::lookup(&api).await;
+        let sender = Arc::new(RestDiscordClient::start(
+            api.clone(),
+            listeners.clone(),
+            icons,
+        ));
         // Only shows the bot as online, in the background: whatever happens to it, the planner and the interactions
         // endpoint carry on
         let presence_on =

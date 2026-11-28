@@ -9,12 +9,12 @@ use std::sync::Arc;
 
 use super::beatmap_sync::{find_main_gamemodes, replace_nominator, time};
 use super::text::{
-    ADDED_NOMINATOR_ICON, CHANGE_BEATMAP_NOTE_ICON, CREATED_BEATMAP_ICON, DELETED_BEATMAP_ICON,
-    REMOVED_NOMINATOR_ICON, describe, readable_gamemode, readable_gamemodes, readable_status,
-    status_icon,
+    ADDED_BEATMAP_ICON, ADDED_ICON, DELETED_BEATMAP_ICON, NOTE_ICON, REMOVED_ICON, REPLACED_ICON,
+    beatmap_embed, footer_of, readable_status, relative_time, short_text, status_icon, user_link,
+    with_modes,
 };
 use super::{BeatmapSync, Result, UserService, discord_gamemodes, osu_id, planner_id};
-use crate::discord::{DiscordClient, Editor, EmbedColor, EmbedFooter, EmbedThumbnail};
+use crate::discord::{DiscordClient, EmbedColor, ModeIcons};
 use crate::model::{
     Beatmap, BeatmapEvent, BeatmapEventType, BeatmapGamemode, BeatmapNominator, BeatmapStatus,
     Gamemode, Id, NewBeatmap, Time, User,
@@ -115,54 +115,38 @@ pub fn nominator_events(
     added.into_iter().chain(nominator).chain(removed).collect()
 }
 
-/// The lines of a Discord message about a changed nominator, `getChangedNominatorText`. The gamemode is only mentioned when
-/// the beatmap has several.
-pub fn changed_nominator_text(
+/// The line of a Discord message saying how a nominator changed, ending with the icon of the gamemode, and the colour of
+/// the message: `✅ Added <user>` in green, `❌ Removed <user>` in red, `🔄 Replaced <old> with <new>` in orange. `None` when
+/// nothing changed. An open spot is `None` or a user with the missing id.
+pub fn changed_nominator_line(
     new: Option<&User>,
     old: Option<&User>,
-    several_gamemodes: bool,
-    gamemode: Option<Gamemode>,
-) -> String {
-    // Nothing to tell when nothing changed in the first place
-    if new.map(|it| &it.osu_id) == old.map(|it| &it.osu_id) {
-        return String::new();
-    }
-    let mentioned = match gamemode {
-        Some(gamemode) if several_gamemodes => format!(" [{}]", readable_gamemode(gamemode)),
-        _ => String::new(),
+    gamemode: Gamemode,
+    icons: &ModeIcons,
+) -> Option<(String, EmbedColor)> {
+    let new = new.filter(|it| !it.osu_id.is_missing());
+    let old = old.filter(|it| !it.osu_id.is_missing());
+    let (line, color) = match (new, old) {
+        (Some(new), Some(old)) if new.osu_id == old.osu_id => return None,
+        (None, None) => return None,
+        (Some(new), None) => (
+            format!("{ADDED_ICON} Added {}", user_link(new)),
+            EmbedColor::Green,
+        ),
+        (None, Some(old)) => (
+            format!("{REMOVED_ICON} Removed {}", user_link(old)),
+            EmbedColor::Red,
+        ),
+        (Some(new), Some(old)) => (
+            format!(
+                "{REPLACED_ICON} Replaced {} with {}",
+                user_link(old),
+                user_link(new)
+            ),
+            EmbedColor::Orange,
+        ),
     };
-
-    let mut lines = Vec::new();
-    if let Some(new) = new.filter(|it| !it.osu_id.is_missing()) {
-        lines.push(format!(
-            "{ADDED_NOMINATOR_ICON} **Added [{}](https://osu.ppy.sh/users/{})**{mentioned}",
-            new.username, new.osu_id
-        ));
-    }
-    if let Some(old) = old.filter(|it| !it.osu_id.is_missing()) {
-        lines.push(format!(
-            "{REMOVED_NOMINATOR_ICON} **Removed [{}](https://osu.ppy.sh/users/{})**{mentioned}",
-            old.username, old.osu_id
-        ));
-    }
-    lines.join("\n")
-}
-
-/// A note as shown in a code block of a Discord message: a line starting with at least two spaces loses them, and a ``` in
-/// the note itself would end the code block, so a zero width space in between keeps it as text
-fn note_in_code_block(note: &str) -> String {
-    let mut text = String::with_capacity(note.len());
-    let mut rest = note;
-    while let Some(at) = rest.find('\n') {
-        text.push_str(&rest[..=at]);
-        rest = &rest[at + 1..];
-        let spaces = rest.len() - rest.trim_start_matches(' ').len();
-        if spaces >= 2 {
-            rest = &rest[spaces..];
-        }
-    }
-    text.push_str(rest);
-    text.replace("```", "`\u{200B}`\u{200B}`")
+    Some((with_modes(&line, icons, [gamemode]), color))
 }
 
 impl BeatmapChanges {
@@ -281,16 +265,11 @@ impl BeatmapChanges {
             username(editor.as_deref()),
             beatmap.osu_id
         );
-        let description = format!(
-            "{CREATED_BEATMAP_ICON} **Created**\nGame modes: {}{}",
-            readable_gamemodes(gamemodes.iter().copied()),
-            describe(&beatmap)
-        );
         self.send_update(
             &beatmap,
-            &description,
             EmbedColor::Green,
             editor.as_deref(),
+            [format!("{ADDED_BEATMAP_ICON} Added to the planner")],
             true,
             &gamemodes,
         );
@@ -326,12 +305,14 @@ impl BeatmapChanges {
             username(editor.as_deref()),
             beatmap.osu_id
         );
-        let description = format!("{DELETED_BEATMAP_ICON} **Deleted**{}", describe(&beatmap));
         self.send_update(
             &beatmap,
-            &description,
             EmbedColor::Red,
             editor.as_deref(),
+            [format!(
+                "{DELETED_BEATMAP_ICON} Deleted from the planner · added {}",
+                relative_time(beatmap.date_added)
+            )],
             true,
             &gamemodes_of(&beatmap),
         );
@@ -371,19 +352,15 @@ impl BeatmapChanges {
                 beatmap.osu_id
             );
             let note = if beatmap.note.trim().is_empty() {
-                format!("{CHANGE_BEATMAP_NOTE_ICON} **Removed note**")
+                format!("{NOTE_ICON} Note removed")
             } else {
-                format!(
-                    "{CHANGE_BEATMAP_NOTE_ICON} **Updated note**\n```{}```",
-                    note_in_code_block(&beatmap.note)
-                )
+                format!("{NOTE_ICON} Note: {}", short_text(&beatmap.note))
             };
-            let description = format!("{note}{}", describe(&beatmap));
             self.send_update(
                 &beatmap,
-                &description,
                 EmbedColor::Orange,
                 editor.as_deref(),
+                [note],
                 true,
                 &gamemodes_of(&beatmap),
             );
@@ -436,17 +413,15 @@ impl BeatmapChanges {
                 beatmap.status,
                 beatmap.osu_id
             );
-            let description = format!(
-                "{} **Updated status to {}**{}",
-                status_icon(beatmap.status),
-                readable_status(beatmap.status),
-                describe(&beatmap)
-            );
             self.send_update(
                 &beatmap,
-                &description,
                 EmbedColor::Orange,
                 editor.as_deref(),
+                [format!(
+                    "{} Status: {}",
+                    status_icon(beatmap.status),
+                    readable_status(beatmap.status)
+                )],
                 true,
                 &gamemodes_of(&beatmap),
             );
@@ -489,64 +464,66 @@ impl BeatmapChanges {
         self.events.insert_all(&events).await?;
 
         let editor = self.users.find_user_by_id(by);
-        let old_nominator = self.users.find_user_by_id(old);
-        let new_nominator = self.users.find_user_by_id(new);
+        // Someone the planner doesn't know is named by their id
+        let nominator = |id: &Id| {
+            self.users.find_user_by_id(id).or_else(|| {
+                (!id.is_missing())
+                    .then(|| Arc::new(User::new(id.clone(), &id.to_string(), Vec::new())))
+            })
+        };
+        let old_nominator = nominator(old);
+        let new_nominator = nominator(new);
         // On removing a gamemode it is told to the removed one as well, on adding one to the existing and the new ones
         let to_message = if beatmap.gamemodes.len() > gamemodes_before.len() {
             gamemodes_of(&beatmap)
         } else {
             gamemodes_before
         };
-        let text = changed_nominator_text(
+        let change = changed_nominator_line(
             new_nominator.as_deref(),
             old_nominator.as_deref(),
-            to_message.len() > 1,
-            Some(gamemode),
+            gamemode,
+            &self.discord.icons(),
         );
         tracing::info!(
             "[UPDATE] {} changed nominators from {old} to {new} (beatmap = {})",
             username(editor.as_deref()),
             beatmap.osu_id
         );
-        let description = format!(
-            "{text}\nGame modes: {}{}",
-            readable_gamemodes(to_message.iter().copied()),
-            describe(&beatmap)
-        );
-        self.send_update(
-            &beatmap,
-            &description,
-            EmbedColor::Blue,
-            editor.as_deref(),
-            false,
-            &to_message,
-        );
+        // Nothing to tell when the same nominator stays
+        if let Some((line, color)) = change {
+            self.send_update(
+                &beatmap,
+                color,
+                editor.as_deref(),
+                [line],
+                false,
+                &to_message,
+            );
+        }
 
         Ok(NominatorChange::Changed(beatmap))
     }
 
-    /// A message about a change of a beatmap: its cover as the thumbnail, and who changed it in the footer when the planner
-    /// knows them
-    fn send_update(
+    /// A message about a change of a beatmap: the lines saying what changed, then the beatmap, with whoever changed it in the
+    /// footer
+    fn send_update<S: AsRef<str>>(
         &self,
         beatmap: &Beatmap,
-        description: &str,
         color: EmbedColor,
         editor: Option<&User>,
+        lines: impl IntoIterator<Item = S>,
         confidential: bool,
         gamemodes: &[Gamemode],
     ) {
-        let editor = editor.and_then(|user| {
-            osu_id(&user.osu_id).map(|osu_id| Editor {
-                username: &user.username,
-                osu_id,
-            })
-        });
-        self.discord.send(
-            description,
-            color,
-            EmbedThumbnail::new(format!("https://b.ppy.sh/thumb/{}l.jpg", beatmap.osu_id)),
-            EmbedFooter::editor(editor),
+        self.discord.send_embed(
+            beatmap_embed(
+                beatmap,
+                color,
+                footer_of(editor),
+                &self.discord.icons(),
+                lines,
+            ),
             confidential,
             &discord_gamemodes(gamemodes.iter().copied()),
         );
@@ -560,25 +537,4 @@ fn gamemodes_of(beatmap: &Beatmap) -> Vec<Gamemode> {
 /// As Kotlin's `editor?.username` writes it
 fn username(user: Option<&User>) -> &str {
     user.map_or("null", |it| &it.username)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn trims_lines_starting_with_two_spaces() {
-        assert_eq!(
-            note_in_code_block("first\n    second\n third\n\n  \nlast"),
-            "first\nsecond\n third\n\n\nlast"
-        );
-    }
-
-    #[test]
-    fn keeps_code_blocks_as_text() {
-        assert_eq!(
-            note_in_code_block("a ```b``` c"),
-            "a `\u{200B}`\u{200B}`b`\u{200B}`\u{200B}` c"
-        );
-    }
 }

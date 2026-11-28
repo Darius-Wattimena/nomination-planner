@@ -38,13 +38,20 @@ async fn should_read_the_beatmap_events_of_osu() {
             event_type: "nominate".to_owned(),
             comment: Some(Comment {
                 modes: Some(vec!["mania".to_owned()]),
+                ..Comment::default()
             }),
             created_at: time("2026-11-26T18:51:07Z"),
             user_id: Some(34587251),
             beatmapset: Some(EventBeatmapset { id: 2527957 }),
         }
     );
-    assert_eq!(events[6].comment, Some(Comment { modes: None }));
+    assert_eq!(
+        events[6].comment,
+        Some(Comment {
+            beatmap_discussion_id: Some(5887075),
+            ..Comment::default()
+        })
+    );
     let mut kinds = Vec::new();
     for kind in events.iter().filter_map(BeatmapsetEvent::kind) {
         if !kinds.contains(&kind) {
@@ -140,8 +147,15 @@ async fn should_read_a_comment_that_is_only_a_text() {
             .map(|it| it.comment.clone())
             .collect::<Vec<_>>(),
         vec![
-            Some(Comment { modes: None }),
-            Some(Comment { modes: None }),
+            // An old event's whole comment is its reason
+            Some(Comment {
+                reason: Some("Unsnapped notes".to_owned()),
+                ..Comment::default()
+            }),
+            Some(Comment {
+                beatmap_discussion_id: Some(5),
+                ..Comment::default()
+            }),
             None
         ]
     );

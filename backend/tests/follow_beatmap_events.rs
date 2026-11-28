@@ -258,8 +258,8 @@ async fn should_apply_the_newer_events_oldest_first_and_continue_there_after_a_r
         .sent()
         .iter()
         .map(|it| {
-            let after = it.description.split("status to ").nth(1).unwrap();
-            after.split('*').next().unwrap().to_owned()
+            let after = it.description.split("Status: ").nth(1).unwrap();
+            after.split([' ', '\n']).next().unwrap().to_owned()
         })
         .collect();
     assert_eq!(

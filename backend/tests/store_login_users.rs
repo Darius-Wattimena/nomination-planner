@@ -143,18 +143,19 @@ async fn should_leave_what_it_knows_when_osu_is_unavailable() {
 
 // LoginServiceTest: telling the developer who logged in
 
+/// By whoever logged in, the planner when that failed
 fn login(description: &str, color: EmbedColor, user: Option<&User>) -> Sent {
-    let avatar = user.map(|it| format!("https://a.ppy.sh/{}", it.osu_id));
     Sent {
         description: description.to_owned(),
         color,
         confidential: true,
         gamemodes: Vec::<discord::Gamemode>::new(),
-        thumbnail: avatar.clone(),
-        footer: Some((
-            user.map(|it| it.username.to_string()).unwrap_or_default(),
-            avatar,
+        thumbnail: user.map(|it| format!("https://a.ppy.sh/{}", it.osu_id)),
+        footer: Some(user.map_or_else(
+            || "Nomination Planner".to_owned(),
+            |it| it.username.to_string(),
         )),
+        title: None,
     }
 }
 
@@ -170,8 +171,12 @@ async fn should_report_a_login() {
     users.report_login(LoginReport::LoggedIn(&user)).await;
 
     assert_eq!(
-        login("📗 **LOGIN:** BN logged in", EmbedColor::Green, Some(&user)),
+        login("📗 Logged in", EmbedColor::Green, Some(&user)),
         discord.single()
+    );
+    assert_eq!(
+        discord.embeds()[0].footer.clone().unwrap().icon_url,
+        Some("https://a.ppy.sh/5".to_owned())
     );
 }
 
@@ -185,8 +190,7 @@ async fn should_report_a_failed_login() {
 
     assert_eq!(
         vec![login(
-            "📕 **ERROR:** Unexpected error occurred while logging in
-osu! refused",
+            "📕 Logging in failed: osu! refused",
             EmbedColor::Red,
             None
         )],

@@ -1,9 +1,11 @@
-//! Registering the slash commands: the same command JDA registered, and the calls to Discord's API.
+//! Registering the slash commands: the same command JDA registered, and the calls to Discord's API, uploading the gamemode
+//! emojis the bot doesn't have yet.
 
 mod fake_discord;
 
 use bnplanner::discord::DiscordApi;
 use bnplanner::discord::commands::{Registered, planner_command, register_commands};
+use bnplanner::discord::emojis::{EMOJI_IMAGES, base64};
 use fake_discord::{Answer, FakeDiscord};
 use serde_json::{Map, Value, json};
 
@@ -48,7 +50,7 @@ fn the_command_is_only_offered_in_servers() {
 }
 
 #[tokio::test]
-async fn registering_replaces_the_global_commands_and_removes_jdas_copies() {
+async fn registering_replaces_the_global_commands_removes_jdas_copies_and_uploads_missing_emojis() {
     let discord =
         FakeDiscord::start(
             |request| match (request.method.as_str(), request.path.as_str()) {
@@ -64,6 +66,14 @@ async fn registering_replaces_the_global_commands_and_removes_jdas_copies() {
                 }
                 ("GET", "/applications/app-1/guilds/guild-2/commands") => Answer::ok(json!([])),
                 ("PUT", "/applications/app-1/guilds/guild-1/commands") => Answer::ok(json!([])),
+                // The bot has the osu! and mania emojis already
+                ("GET", "/applications/app-1/emojis") => Answer::ok(json!({ "items": [
+                    { "id": "1", "name": "mode_osu" },
+                    { "id": "4", "name": "mode_mania" }
+                ] })),
+                ("POST", "/applications/app-1/emojis") => {
+                    Answer::status(201, json!({ "id": "new", "name": request.body["name"] }))
+                }
                 _ => Answer::status(404, json!({ "message": "404: Not Found", "code": 0 })),
             },
         )
@@ -78,6 +88,7 @@ async fn registering_replaces_the_global_commands_and_removes_jdas_copies() {
         Registered {
             application_id: "app-1".into(),
             cleared_guilds: vec!["guild-1".into()],
+            uploaded_emojis: vec!["mode_taiko", "mode_catch"],
         }
     );
     let calls: Vec<(String, String, Value)> = discord
@@ -111,8 +122,46 @@ async fn registering_replaces_the_global_commands_and_removes_jdas_copies() {
                 "/applications/app-1/guilds/guild-2/commands",
                 Value::Null
             ),
+            call("GET", "/applications/app-1/emojis", Value::Null),
+            call(
+                "POST",
+                "/applications/app-1/emojis",
+                json!({ "name": "mode_taiko", "image": format!("data:image/png;base64,{}", base64(EMOJI_IMAGES[1].1)) })
+            ),
+            call(
+                "POST",
+                "/applications/app-1/emojis",
+                json!({ "name": "mode_catch", "image": format!("data:image/png;base64,{}", base64(EMOJI_IMAGES[2].1)) })
+            ),
         ]
     );
+}
+
+#[tokio::test]
+async fn registering_again_leaves_the_emojis_the_bot_has() {
+    let discord =
+        FakeDiscord::start(
+            |request| match (request.method.as_str(), request.path.as_str()) {
+                ("GET", "/applications/@me") => Answer::ok(json!({ "id": "app-1" })),
+                ("GET", "/users/@me/guilds?limit=200") => Answer::ok(json!([])),
+                ("GET", "/applications/app-1/emojis") => Answer::ok(json!({ "items": [
+            { "id": "1", "name": "mode_osu" },
+            { "id": "2", "name": "mode_taiko" },
+            { "id": "3", "name": "mode_catch" },
+            { "id": "4", "name": "mode_mania" }
+        ] })),
+                ("PUT", _) => Answer::ok(json!([])),
+                _ => Answer::status(404, json!({ "message": "404: Not Found", "code": 0 })),
+            },
+        )
+        .await;
+
+    let registered = register_commands(&DiscordApi::with_base_url("test-token", &discord.url))
+        .await
+        .unwrap();
+
+    assert!(registered.uploaded_emojis.is_empty());
+    assert!(discord.requests().iter().all(|it| it.method != "POST"));
 }
 
 #[tokio::test]

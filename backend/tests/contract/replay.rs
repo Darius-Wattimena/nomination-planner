@@ -18,7 +18,7 @@ use tokio::sync::OwnedRwLockWriteGuard;
 use super::compare::{
     Context, Difference, canonical, compare_json, matches_text, same_content_type, shorten, show,
 };
-use super::discord::RecordingDiscord;
+use super::discord::{RecordingDiscord, Sent};
 use super::fake_osu::FakeOsu;
 use super::files::{Step, contract_dir};
 
@@ -116,6 +116,10 @@ pub struct Replay {
     held: Option<OwnedRwLockWriteGuard<()>>,
     /// Takes Discord's place in the backend, to compare the messages of each step
     discord: Arc<RecordingDiscord>,
+    /// The messages each step should send (`tests/contract/discord-messages.json`), `None` to record them instead
+    discord_expected: Option<BTreeMap<String, Vec<Sent>>>,
+    /// The messages each step sent
+    pub discord_sent: BTreeMap<String, Vec<Sent>>,
 }
 
 impl Replay {
@@ -125,6 +129,7 @@ impl Replay {
         jobs: Arc<bnplanner::service::OsuJobs>,
         developer: DeveloperTools,
         discord: Arc<RecordingDiscord>,
+        discord_expected: Option<BTreeMap<String, Vec<Sent>>>,
     ) -> Self {
         let client = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
@@ -142,6 +147,8 @@ impl Replay {
             jobs,
             developer,
             discord,
+            discord_expected,
+            discord_sent: BTreeMap::new(),
             held: None,
         }
     }
@@ -355,7 +362,15 @@ impl Replay {
         }
         let osu_actual = self.osu.take_requests();
         let mut result = self.check(step, &prepared, answer, osu_actual);
-        let differences = super::discord::compare(&step.discord, &self.discord.take());
+        let sent = self.discord.take();
+        let differences = match &self.discord_expected {
+            Some(expected) => super::discord::compare(
+                expected.get(&step.id()).map_or(&[][..], Vec::as_slice),
+                &sent,
+            ),
+            None => Vec::new(),
+        };
+        self.discord_sent.insert(step.id(), sent);
         if !differences.is_empty() {
             result.outcome = match result.outcome {
                 Outcome::Passed => Outcome::Failed(differences),

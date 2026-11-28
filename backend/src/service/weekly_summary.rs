@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use super::text::readable_gamemode;
+use super::text::{beatmap_title, beatmap_url, escape_markdown, relative_time};
 use super::{Result, Services, UserService, discord_gamemodes};
-use crate::discord::{DiscordClient, EmbedColor, EmbedFooter, EmbedThumbnail};
+use crate::discord::{DiscordClient, Embed, EmbedColor, EmbedFooter};
 use crate::model::{Beatmap, BeatmapStatus, Gamemode, Id, Time};
 use crate::osu::Clock;
 use crate::store::{BeatmapEventStore, BeatmapStore};
@@ -18,6 +18,15 @@ pub const OLD_DAYS: i64 = 90;
 pub const WEEK_DAYS: i64 = 7;
 pub const MAX_QUIET_SHOWN: usize = 10;
 pub const MAX_WAITING_SHOWN: usize = 5;
+
+/// How the summary writes when something happened
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Times {
+    /// As a Discord timestamp, which Discord shows in the reader's words, like "3 days ago"
+    Discord,
+    /// In whole days, like "3 days ago", for the preview on the website
+    Text,
+}
 
 pub struct WeeklySummaryService {
     beatmaps: Arc<BeatmapStore>,
@@ -61,25 +70,25 @@ impl WeeklySummaryService {
     }
 
     /// For each gamemode, in the order of [`Gamemode::ALL`]
-    pub async fn summarize(&self, now: Time) -> Result<Vec<(Gamemode, String)>> {
+    pub async fn summarize(&self, now: Time, times: Times) -> Result<Vec<(Gamemode, String)>> {
         let mut summaries = Vec::with_capacity(Gamemode::ALL.len());
         for gamemode in Gamemode::ALL.iter().copied() {
-            summaries.push((gamemode, self.summarize_mode(gamemode, now).await?));
+            summaries.push((gamemode, self.summarize_mode(gamemode, now, times).await?));
         }
         Ok(summaries)
     }
 
-    /// Everything that would be posted right now, with the gamemode it goes to
+    /// Everything that would be posted right now, with the gamemode it goes to, the times written out
     pub async fn preview(&self) -> Result<String> {
         self.preview_at(self.now()).await
     }
 
     pub async fn preview_at(&self, now: Time) -> Result<String> {
         Ok(self
-            .summarize(now)
+            .summarize(now, Times::Text)
             .await?
             .into_iter()
-            .map(|(gamemode, text)| format!("# {}\n{text}", readable_gamemode(gamemode)))
+            .map(|(gamemode, text)| format!("# {}\n{text}", gamemode.osu_name()))
             .collect::<Vec<_>>()
             .join("\n\n"))
     }
@@ -90,12 +99,12 @@ impl WeeklySummaryService {
     }
 
     pub async fn post_at(&self, now: Time) -> Result<()> {
-        for (gamemode, text) in self.summarize(now).await? {
-            self.discord.send(
-                &text,
-                EmbedColor::Blue,
-                EmbedThumbnail::new(""),
-                EmbedFooter::new(format!("Weekly summary of {}", readable_gamemode(gamemode))),
+        for (gamemode, text) in self.summarize(now, Times::Discord).await? {
+            self.discord.send_embed(
+                Embed::new(EmbedColor::Blue)
+                    .title(&format!("{} weekly summary", gamemode.osu_name()))
+                    .lines([text])
+                    .footer(EmbedFooter::planner()),
                 false,
                 &discord_gamemodes([gamemode]),
             );
@@ -103,7 +112,11 @@ impl WeeklySummaryService {
         Ok(())
     }
 
-    async fn summarize_mode(&self, gamemode: Gamemode, now: Time) -> Result<String> {
+    async fn summarize_mode(&self, gamemode: Gamemode, now: Time, times: Times) -> Result<String> {
+        let ago = |time: Time| match times {
+            Times::Discord => relative_time(time),
+            Times::Text => days_ago(time, now),
+        };
         let age = |beatmap: &Beatmap| now.millis() - beatmap.date_updated.millis();
         // Qualified ones only wait for osu!
         let open = self.beatmaps.find_all(|beatmap| {
@@ -133,27 +146,27 @@ impl WeeklySummaryService {
 
         Ok([
             section(
-                &format!("Gone quiet (no change for {QUIET_DAYS} to {OLD_DAYS} days)"),
+                &format!("Gone quiet (no change for {QUIET_DAYS}+ days)"),
                 &quiet,
                 MAX_QUIET_SHOWN,
                 "Nothing has gone quiet.",
-                |beatmap| format!("{}, {}", link(beatmap), days(beatmap, now)),
+                |beatmap| format!("{} · changed {}", link(beatmap), ago(beatmap.date_updated)),
             ),
             section(
-                "Longest waiting for a second nominator",
+                "Waiting for a second nominator",
                 &waiting,
                 MAX_WAITING_SHOWN,
                 "Nobody is waiting for a second nominator.",
                 |beatmap| {
                     format!(
-                        "{}, with {} for {}",
+                        "{} · {} since {}",
                         link(beatmap),
-                        self.partner_name(beatmap, gamemode),
-                        days(beatmap, now)
+                        escape_markdown(&self.partner_name(beatmap, gamemode)),
+                        ago(beatmap.date_updated)
                     )
                 },
             ),
-            format!("**Last 7 days:** {qualified} qualified, {ranked} ranked"),
+            format!("**Last 7 days:** {qualified} qualified · {ranked} ranked"),
         ]
         .join("\n\n"))
     }
@@ -239,19 +252,19 @@ fn waits_for_second_nominator(beatmap: &Beatmap, gamemode: Gamemode) -> bool {
             == 1
 }
 
-fn link(beatmap: &Beatmap) -> String {
-    format!(
-        "[{} - {}](https://osu.ppy.sh/beatmapsets/{})",
-        beatmap.artist, beatmap.title, beatmap.osu_id
-    )
+/// Whole days since then, like `Duration.toDays`
+fn days_ago(time: Time, now: Time) -> String {
+    match (now.millis() - time.millis()) / DAY_MILLIS {
+        0 => "today".to_owned(),
+        1 => "1 day ago".to_owned(),
+        days => format!("{days} days ago"),
+    }
 }
 
-/// Whole days since the last change, like `Duration.toDays`
-fn days(beatmap: &Beatmap, now: Time) -> String {
-    let days = (now.millis() - beatmap.date_updated.millis()) / DAY_MILLIS;
-    if days == 1 {
-        "1 day".to_owned()
-    } else {
-        format!("{days} days")
-    }
+fn link(beatmap: &Beatmap) -> String {
+    format!(
+        "[{}]({})",
+        escape_markdown(&beatmap_title(beatmap)),
+        beatmap_url(beatmap)
+    )
 }

@@ -414,7 +414,7 @@ async fn should_preview_the_weekly_summary_for_admins_only() {
             .starts_with("text/plain")
     );
     assert!(
-        preview.body.starts_with("# osu\n**Gone quiet"),
+        preview.body.starts_with("# osu!\n**Gone quiet"),
         "{}",
         preview.body
     );

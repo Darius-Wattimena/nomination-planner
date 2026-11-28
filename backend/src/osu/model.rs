@@ -115,12 +115,18 @@ impl BeatmapsetEvent {
     }
 }
 
-/// The comment of an event. Old resets and disqualifications have only their reason as the comment, which says nothing of
-/// use here, so that is read as a comment without modes.
+/// The comment of an event. Old resets and disqualifications have only their reason as the comment, read as a comment
+/// without modes; newer ones name the discussion that holds the reason.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
 pub struct Comment {
     /// The gamemodes of a nomination
     pub modes: Option<Vec<String>>,
+    /// The discussion of a newer reset or disqualification
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub beatmap_discussion_id: Option<u64>,
+    /// The reason of an old reset or disqualification, which was the whole comment
+    #[serde(skip)]
+    pub reason: Option<String>,
 }
 
 impl<'de> Deserialize<'de> for Comment {
@@ -129,21 +135,28 @@ impl<'de> Deserialize<'de> for Comment {
         struct Object {
             #[serde(default)]
             modes: Option<Vec<String>>,
+            #[serde(default)]
+            beatmap_discussion_id: Option<u64>,
         }
 
         #[derive(Deserialize)]
         #[serde(untagged)]
         enum Either {
             Object(Object),
-            #[allow(dead_code)]
             Text(String),
         }
 
         Ok(match Either::deserialize(deserializer)? {
             Either::Object(object) => Self {
                 modes: object.modes,
+                beatmap_discussion_id: object.beatmap_discussion_id,
+                reason: None,
             },
-            Either::Text(_) => Self { modes: None },
+            Either::Text(reason) => Self {
+                modes: None,
+                beatmap_discussion_id: None,
+                reason: Some(reason),
+            },
         })
     }
 }

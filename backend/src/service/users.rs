@@ -4,9 +4,12 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use super::text::readable_gamemodes;
+use super::text::{
+    ADDED_ICON, CHANGED_ROLE_ICON, NEW_USER_ICON, REMOVED_ICON, RESTRICTED_USER_ICON, user_link,
+    with_modes,
+};
 use super::{Result, ServiceError, gamemode, osu_id, planner_id};
-use crate::discord::{DiscordClient, EmbedColor, EmbedFooter, EmbedThumbnail};
+use crate::discord::{DiscordClient, Embed, EmbedColor, EmbedFooter, EmbedThumbnail};
 use crate::model::{Beatmap, BeatmapStatus, Gamemode, Id, Role, User, UserGamemode};
 use crate::osu::model::{GroupEvent, GroupEventType, Me, MeGroup};
 use crate::osu::{OsuClient, OsuWait, USERS_PER_CALL};
@@ -176,17 +179,24 @@ impl UserService {
             None => None,
         };
 
-        let thumbnail = || EmbedThumbnail::new(format!("https://a.ppy.sh/{osu_id}"));
+        // What happened, then the user, found on osu!
+        let message = |color, line: String, user: &User| {
+            Embed::new(color)
+                .lines([line, format!("**{}**", user_link(user))])
+                .thumbnail(EmbedThumbnail::avatar(osu_id))
+                .footer(EmbedFooter::osu())
+        };
         let Some(found) = found else {
             // Only when the user is restricted or the id is not valid
             let user = self.save_from_osu(restricted(osu_id)).await?;
             tracing::info!("[CREATE] Added restricted user (osuId = {osu_id})");
             if log_to_discord {
-                self.discord.send(
-                    &format!("Could not find user with id {osu_id}, created restricted user"),
-                    EmbedColor::Orange,
-                    thumbnail(),
-                    EmbedFooter::new("Nomination Planner"),
+                self.discord.send_embed(
+                    message(
+                        EmbedColor::Orange,
+                        format!("{RESTRICTED_USER_ICON} Not found on osu!, saved as restricted"),
+                        &user,
+                    ),
                     true,
                     &[],
                 );
@@ -201,11 +211,12 @@ impl UserService {
         }
 
         tracing::info!("[CREATE] Added user {} (osuId = {osu_id})", user.username);
-        self.discord.send(
-            &format!("Created user {osu_id}, with username: {}", user.username),
-            EmbedColor::Blue,
-            thumbnail(),
-            EmbedFooter::new("Nomination Planner"),
+        self.discord.send_embed(
+            message(
+                EmbedColor::Blue,
+                format!("{NEW_USER_ICON} New user, found on osu!"),
+                &user,
+            ),
             true,
             &[],
         );
@@ -464,46 +475,53 @@ impl UserService {
             .group_name
             .clone()
             .unwrap_or_else(|| event.group_id.to_string());
+        // A line for each change, ending with the gamemodes, then the user
+        let icons = self.discord.icons();
         let mut changes = Vec::new();
         if !added.is_empty() {
-            changes.push(format!(
-                "Added to {group} [{}]",
-                readable_gamemodes(added.iter().copied())
+            changes.push(with_modes(
+                &format!("{ADDED_ICON} Joined {group}"),
+                &icons,
+                added.iter().copied(),
             ));
         }
         if !removed.is_empty() {
-            changes.push(format!(
-                "Removed from {group} [{}]",
-                readable_gamemodes(removed.iter().copied())
+            changes.push(with_modes(
+                &format!("{REMOVED_ICON} Left {group}"),
+                &icons,
+                removed.iter().copied(),
             ));
         }
         if changes.is_empty() {
-            changes.push("Updated".to_owned());
+            changes.push(format!("{CHANGED_ROLE_ICON} Updated in {group}"));
         }
+        let logged: Vec<String> = [(added, "added"), (removed, "removed")]
+            .into_iter()
+            .filter(|(modes, _)| !modes.is_empty())
+            .map(|(modes, what)| format!("{what} {modes:?}"))
+            .collect();
 
         tracing::info!(
-            "[OSU] {} {}: {} (osuId = {}, event = {} at {})",
+            "[OSU] {} {} in {group}: {} (osuId = {}, event = {} at {})",
             event.event_type,
             user.username,
-            changes.join(", "),
+            logged.join(", "),
             user.osu_id,
             event.id,
             event.created_at
         );
-        self.discord.send(
-            &format!(
-                "**[{}](https://osu.ppy.sh/users/{})**\n{}",
-                user.username,
-                user.osu_id,
-                changes.join("\n")
-            ),
-            if removed.is_empty() {
-                EmbedColor::Green
-            } else {
-                EmbedColor::Red
-            },
-            EmbedThumbnail::new(format!("https://a.ppy.sh/{}", user.osu_id)),
-            EmbedFooter::new("osu!"),
+        // Like the nominators: joined green, left red, both orange
+        let color = match (added.is_empty(), removed.is_empty()) {
+            (_, true) => EmbedColor::Green,
+            (true, false) => EmbedColor::Red,
+            (false, false) => EmbedColor::Orange,
+        };
+        changes.push(format!("**{}**", user_link(user)));
+        self.discord.send_embed(
+            Embed::new(color)
+                .lines(changes)
+                .thumbnail(EmbedThumbnail::avatar(&user.osu_id))
+                .footer(EmbedFooter::osu()),
             true,
             &[],
         );

@@ -76,7 +76,10 @@ async fn the_backend_gives_the_recorded_answers() {
     let discord = Arc::new(RecordingDiscord::default());
     let (planner, jobs, developer) = start_rust_backend(&osu.url, mongo, discord.clone()).await;
 
-    let mut replay = Replay::new(&planner, osu, jobs, developer, discord);
+    // The Discord messages, recorded anew with CONTRACT_RECORD_DISCORD=1 (tests/contract/discord.rs)
+    let record_discord = std::env::var_os(discord::RECORD_VARIABLE).is_some();
+    let discord_expected = (!record_discord).then(discord::read_expected);
+    let mut replay = Replay::new(&planner, osu, jobs, developer, discord, discord_expected);
     replay.log_in_roles().await;
     let results = replay.run(&steps).await;
     let mut report = report::build(&results, &passing, &replay.login_failures());
@@ -96,6 +99,13 @@ async fn the_backend_gives_the_recorded_answers() {
         }
     }
 
+    if record_discord {
+        discord::write_expected(&replay.discord_sent);
+        println!(
+            "Recorded the Discord messages in {}",
+            discord::expected_file().display()
+        );
+    }
     println!("{}", report.text);
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("target")

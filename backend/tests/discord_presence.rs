@@ -697,6 +697,14 @@ async fn presence_can_be_turned_off() {
     let app = bnplanner::build(&config, hooks).await.unwrap();
     assert!(app.discord.as_ref().unwrap().presence.is_none());
     tokio::time::sleep(Duration::from_millis(100)).await;
-    assert!(discord.requests().is_empty());
+    // Only the gamemode emojis were looked up when starting, the gateway wasn't asked
+    assert!(
+        discord
+            .requests()
+            .iter()
+            .all(|it| it.path.starts_with("/applications/")),
+        "{:?}",
+        discord.requests()
+    );
     app.shutdown().await;
 }

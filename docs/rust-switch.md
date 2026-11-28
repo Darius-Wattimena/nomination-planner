@@ -176,8 +176,16 @@ At a quiet moment. Tell the users they'll have to log in again.
    $env:DISCORD_TOKEN = "<bot token>"; cargo run --bin register-discord-commands
    ```
 
-   This also removes the copies JDA registered in each server, so `/planner` shows once. Try `/planner register` and
-   `/planner remove` in a test channel (`backend/src/discord/README.md` has the details).
+   This also removes the copies JDA registered in each server, so `/planner` shows once, and uploads the four gamemode emojis
+   the messages show (`mode_osu`, `mode_taiko`, `mode_catch`, `mode_mania`, built into the command) when the bot doesn't have
+   them yet. The backend looks the emojis up when it starts, so restart it once after their first upload; until then the
+   messages name the gamemodes in text, like `osu!taiko`:
+
+   ```powershell
+   aws elasticbeanstalk restart-app-server --region eu-west-1 --profile admin --environment-name bnplanner-beta-rs
+   ```
+
+   Try `/planner register` and `/planner remove` in a test channel (`backend/src/discord/README.md` has the details).
 
 5. **Check it:**
 
@@ -248,7 +256,8 @@ What differs:
   it without protection.
 - [ ] **The website:** Release → Run workflow, `production`, `deploy`.
 - [ ] **Discord:** the Interactions Endpoint URL `https://bnplanner.greaper.net/v2/discord/interactions` and
-      `cargo run --bin register-discord-commands` with production's bot token, as in step 4 of the move.
+      `cargo run --bin register-discord-commands` with production's bot token, as in step 4 of the move. It uploads the
+      gamemode emojis to production's bot too; restart the backend once afterwards so it finds them.
 - [ ] Once it runs: the old Kotlin environment `bnplanner-env` and the rest of [Cleaning up afterwards](../infra/README.md#cleaning-up-afterwards).
 
 ## Watching it

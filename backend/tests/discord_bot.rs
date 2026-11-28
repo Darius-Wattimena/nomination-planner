@@ -19,7 +19,8 @@ use bnplanner::discord::commands::planner_command;
 use bnplanner::discord::embed::{AWT_GREEN, AWT_RED};
 use bnplanner::discord::interactions::INTERACTIONS_PATH;
 use bnplanner::discord::{
-    DiscordApi, DiscordClient, Editor, EmbedColor, EmbedFooter, EmbedThumbnail, RestDiscordClient,
+    DiscordApi, DiscordClient, Embed, EmbedColor, EmbedFooter, EmbedThumbnail, ModeIcons,
+    RestDiscordClient,
 };
 use bnplanner::model::{Gamemode, Id};
 use bnplanner::store::{DiscordEventListener, DiscordListenerStore};
@@ -55,9 +56,16 @@ fn listener(channel: &str, gamemode: Option<Gamemode>, confidential: bool) -> Di
 }
 
 /// Answers posts to channels as Discord does: `gone` was deleted, `elsewhere` is in a server that removed the bot, `broken`
-/// fails. Everything else is posted.
+/// fails. Everything else is posted. The bot has the four gamemode emojis, with ids 11 to 14.
 fn discord_answers(request: &Recorded) -> Answer {
     match request.path.as_str() {
+        "/applications/@me" => Answer::ok(json!({ "id": "app-1" })),
+        "/applications/app-1/emojis" => Answer::ok(json!({ "items": [
+            { "id": "11", "name": "mode_osu" },
+            { "id": "12", "name": "mode_taiko" },
+            { "id": "13", "name": "mode_catch" },
+            { "id": "14", "name": "mode_mania" }
+        ] })),
         "/channels/gone/messages" => {
             Answer::status(404, json!({ "message": "Unknown Channel", "code": 10003 }))
         }
@@ -121,6 +129,17 @@ impl Bot {
             ..Default::default()
         };
         let app = bnplanner::build(&config, hooks).await.unwrap();
+        // Starting looked up the gamemode emojis; the tests count what comes after
+        let startup: Vec<String> = discord
+            .requests()
+            .iter()
+            .map(|it| format!("{} {}", it.method, it.path))
+            .collect();
+        assert_eq!(
+            startup,
+            ["GET /applications/@me", "GET /applications/app-1/emojis"]
+        );
+        discord.clear();
         Self { app, discord, db }
     }
 
@@ -537,8 +556,10 @@ async fn send(bot: &Bot, confidential: bool, gamemodes: &[Gamemode]) -> Vec<Stri
         bot,
         confidential,
         gamemodes,
-        "https://a.ppy.sh/1",
-        EmbedFooter::new("osu!"),
+        Embed::new(EmbedColor::Blue)
+            .footer(EmbedFooter::osu())
+            .thumbnail(EmbedThumbnail::new("https://a.ppy.sh/1"))
+            .lines(["text"]),
     )
     .await
 }
@@ -547,23 +568,16 @@ async fn send_with(
     bot: &Bot,
     confidential: bool,
     gamemodes: &[Gamemode],
-    thumbnail: &str,
-    footer: EmbedFooter,
+    embed: Embed,
 ) -> Vec<String> {
     let before = bot.discord.requests().len();
     // A client of its own on the same channels, to wait for: the planner's keeps running
     let client = RestDiscordClient::start(
         DiscordApi::with_base_url(TOKEN, &bot.discord.url),
         bot.store().clone(),
+        ModeIcons::text(),
     );
-    client.send(
-        "text",
-        EmbedColor::Blue,
-        EmbedThumbnail::new(thumbnail),
-        footer,
-        confidential,
-        gamemodes,
-    );
+    client.send_embed(embed, confidential, gamemodes);
     client.shutdown().await;
     delivered(&bot.discord.requests()[before..])
 }
@@ -621,57 +635,14 @@ async fn should_send_an_event() {
             "footer": { "text": "osu!" },
         }] })
     );
-
-    send_with(
-        &bot,
-        false,
-        &[],
-        "",
-        EmbedFooter::with_icon("", "https://a.ppy.sh/2"),
-    )
-    .await;
-    assert_eq!(
-        bot.discord.requests().last().unwrap().body,
-        json!({ "embeds": [{
-            "description": "text",
-            "color": 3447003,
-            "footer": { "text": "", "icon_url": "https://a.ppy.sh/2" },
-        }] })
-    );
 }
 
 #[tokio::test]
-async fn should_send_a_beatmap_event() {
+async fn the_planner_sends_with_the_gamemode_emojis_of_the_bot() {
     let bot = Bot::start().await;
-    bot.create(listener("1", None, false)).await;
-    let editor = Editor {
-        username: "Editor",
-        osu_id: 99,
-    };
-    bot.sender().send_beatmap_update(
-        "text",
-        EmbedColor::Red,
-        7,
-        Some(editor),
-        false,
-        &[Gamemode::Osu],
-    );
-    bot.sender()
-        .send_beatmap_update("text", EmbedColor::Red, 7, None, false, &[]);
-    let requests = bot.discord.wait_for(2).await;
-
     assert_eq!(
-        requests[0].body,
-        json!({ "embeds": [{
-            "description": "text",
-            "color": 15158332,
-            "thumbnail": { "url": "https://b.ppy.sh/thumb/7l.jpg" },
-            "footer": { "text": "Editor", "icon_url": "https://a.ppy.sh/99" },
-        }] })
-    );
-    assert_eq!(
-        requests[1].body["embeds"][0]["footer"],
-        json!({ "text": "" })
+        bot.sender().icons(),
+        ModeIcons::with_ids(["11", "12", "13", "14"])
     );
 }
 
@@ -708,14 +679,8 @@ async fn should_cut_off_a_description_that_is_too_long_for_discord() {
     let bot = Bot::start().await;
     bot.create(listener("1", None, false)).await;
     for text in ["a".repeat(5000), "b".repeat(4096)] {
-        bot.sender().send(
-            &text,
-            EmbedColor::Blue,
-            EmbedThumbnail::new(""),
-            EmbedFooter::new("footer"),
-            false,
-            &[],
-        );
+        bot.sender()
+            .send_embed(Embed::new(EmbedColor::Blue).lines([text]), false, &[]);
     }
 
     let descriptions: Vec<Value> = bot
@@ -785,11 +750,17 @@ async fn should_send_messages_to_discord() {
         embed["footer"],
         json!({ "text": "Editor", "icon_url": "https://a.ppy.sh/2" })
     );
+    let description = embed["description"].as_str().unwrap();
     assert!(
-        embed["description"]
-            .as_str()
-            .unwrap()
-            .contains("**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**")
+        description.starts_with("🗑️ Deleted from the planner · added <t:"),
+        "{description}"
+    );
+    // The beatmap, and its mapper with the bot's emoji of its gamemode
+    assert!(
+        description.ends_with(
+            "\n**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10) <:mode_osu:11>"
+        ),
+        "{description}"
     );
 }
 
@@ -820,10 +791,13 @@ async fn a_changed_nominator_is_posted_to_the_channels_following_its_gamemode() 
     assert_eq!(delivered(&requests), ["all", "osu"]);
     assert_eq!(requests[0].body, requests[1].body);
     let embed = &requests[0].body["embeds"][0];
-    assert_eq!(embed["color"], EmbedColor::Blue.value());
-    assert_eq!(
-        embed["footer"],
-        json!({ "text": "Editor", "icon_url": "https://a.ppy.sh/2" })
+    // Added is green
+    assert_eq!(embed["color"], EmbedColor::Green.value());
+    assert_eq!(embed["footer"]["text"], "Editor");
+    let description = embed["description"].as_str().unwrap();
+    assert!(
+        description.starts_with("✅ Added [Admin](https://osu.ppy.sh/users/3) <:mode_osu:11>\n"),
+        "{description}"
     );
 }
 
@@ -832,11 +806,8 @@ async fn a_command_changes_the_channels_the_planner_posts_to() {
     let bot = Bot::start().await;
     bot.slash_command("register", Some("osu"), Some(ADMIN))
         .await;
-    bot.sender().send(
-        "osu",
-        EmbedColor::Blue,
-        EmbedThumbnail::new(""),
-        EmbedFooter::new(""),
+    bot.sender().send_embed(
+        Embed::new(EmbedColor::Blue).lines(["osu"]),
         false,
         &[Gamemode::Osu],
     );

@@ -21,8 +21,9 @@ pub struct Sent {
     pub confidential: bool,
     pub gamemodes: Vec<discord::Gamemode>,
     pub thumbnail: Option<String>,
-    /// The text and icon
-    pub footer: Option<(String, Option<String>)>,
+    /// The text of the footer: who did it
+    pub footer: Option<String>,
+    pub title: Option<String>,
 }
 
 impl Sent {
@@ -32,15 +33,16 @@ impl Sent {
         gamemodes: &[discord::Gamemode],
         thumbnail: &str,
         footer: &str,
-        icon: Option<&str>,
+        title: &str,
     ) -> Self {
         Sent {
             description: description.to_owned(),
             color,
             confidential: true,
             gamemodes: gamemodes.to_vec(),
-            thumbnail: Some(thumbnail.to_owned()),
-            footer: Some((footer.to_owned(), icon.map(str::to_owned))),
+            thumbnail: (!thumbnail.is_empty()).then(|| thumbnail.to_owned()),
+            footer: Some(footer.to_owned()),
+            title: (!title.is_empty()).then(|| title.to_owned()),
         }
     }
 }
@@ -63,10 +65,8 @@ impl RecordingDiscord {
                 confidential: *confidential,
                 gamemodes: gamemodes.clone(),
                 thumbnail: embed.thumbnail.as_ref().map(|it| it.url.clone()),
-                footer: embed
-                    .footer
-                    .as_ref()
-                    .map(|it| (it.text.clone(), it.icon_url.clone())),
+                footer: embed.footer.as_ref().map(|it| it.text.clone()),
+                title: embed.title.clone(),
             })
             .collect()
     }
@@ -90,12 +90,33 @@ fn color_of(value: u32) -> discord::EmbedColor {
         .unwrap_or_else(|| panic!("a colour the services use, not {value}"))
 }
 
+impl RecordingDiscord {
+    /// The embeds as sent
+    pub fn embeds(&self) -> Vec<Embed> {
+        self.sent
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|it| it.0.clone())
+            .collect()
+    }
+}
+
+/// The gamemode emojis of the recorded messages: `<:mode_osu:1>`, `<:mode_taiko:2>`, `<:mode_catch:3>`, `<:mode_mania:4>`
+pub fn icons() -> discord::ModeIcons {
+    discord::ModeIcons::with_ids(["1", "2", "3", "4"])
+}
+
 impl DiscordClient for RecordingDiscord {
     fn send_embed(&self, embed: Embed, confidential: bool, gamemodes: &[discord::Gamemode]) {
         self.sent
             .lock()
             .unwrap()
             .push((embed, confidential, gamemodes.to_vec()));
+    }
+
+    fn icons(&self) -> discord::ModeIcons {
+        icons()
     }
 }
 

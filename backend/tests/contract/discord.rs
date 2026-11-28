@@ -1,20 +1,30 @@
-//! The Discord messages of each step: what the Kotlin backend sent (the `discord` of a recorded step, from its
-//! `RecordingDiscord`) against what the Rust backend sends, both as the JSON posted to Discord.
+//! The Discord messages of each step: what the Rust backend sends, as the JSON posted to Discord, against
+//! `tests/contract/discord-messages.json`.
 //!
-//! A recorded `sendBeatmapUpdate` (with `beatmapId` and `editor`) becomes the embed `DiscordBotClient.sendBeatmapUpdate`
-//! built: the beatmap's cover as thumbnail, the editor and their avatar in the footer. A recorded `send` keeps its thumbnail
-//! and footer. Fields are left out as JDA's `MessageEmbed.toData()` does: no thumbnail with an empty url, no `icon_url`
-//! without one.
+//! Until the messages were reworked this compared them with the messages the Kotlin backend sent (the `discord` of each
+//! recorded step). The planner's messages now look different on purpose (see `intended.md`), so the expected ones are
+//! recorded from the Rust backend itself: `CONTRACT_RECORD_DISCORD=1 cargo test --test contract` writes the file anew, to
+//! look over in the diff before committing it.
+//!
+//! The gamemode emojis are the made-up `<:mode_osu:1>`, `<:mode_taiko:2>`, `<:mode_catch:3>` and `<:mode_mania:4>`. A Discord
+//! timestamp of the last hour, like a beatmap added during the replay, is written `<t:<now>:R>`.
 
-use std::sync::Mutex;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
 
-use bnplanner::discord::{DiscordClient, Embed, Gamemode};
-use serde_json::{Value, json};
+use bnplanner::discord::{DiscordClient, Embed, Gamemode, ModeIcons};
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use super::compare::Difference;
 
+/// Set to record the messages instead of comparing them
+pub const RECORD_VARIABLE: &str = "CONTRACT_RECORD_DISCORD";
+
 /// One message: the embed as posted, whether it was confidential and for which game modes.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Sent {
     pub embed: Value,
     pub confidential: bool,
@@ -36,97 +46,70 @@ impl RecordingDiscord {
 
 impl DiscordClient for RecordingDiscord {
     fn send_embed(&self, embed: Embed, confidential: bool, gamemodes: &[Gamemode]) {
+        let mut embed = serde_json::to_value(&embed).expect("an embed is JSON");
+        if let Some(description) = embed["description"].as_str() {
+            embed["description"] = Value::String(recent_as_now(description));
+        }
         self.sent.lock().unwrap().push(Sent {
-            embed: serde_json::to_value(&embed).expect("an embed is JSON"),
+            embed,
             confidential,
             gamemodes: gamemodes.iter().map(|it| it.as_str().to_string()).collect(),
         });
     }
-}
 
-/// The values of Kotlin's `EmbedColor`, by name.
-fn color(name: &str) -> Option<u32> {
-    Some(match name {
-        "AQUA" => 1752220,
-        "GREEN" => 3066993,
-        "BLUE" => 3447003,
-        "PURPLE" => 10181046,
-        "GOLD" => 15844367,
-        "ORANGE" => 15105570,
-        "RED" => 15158332,
-        "GREY" => 9807270,
-        "DARKER_GREY" => 8359053,
-        "NAVY" => 3426654,
-        "DARK_AQUA" => 1146986,
-        "DARK_GREEN" => 2067276,
-        "DARK_BLUE" => 2123412,
-        "DARK_PURPLE" => 7419530,
-        "DARK_GOLD" => 12745742,
-        "DARK_ORANGE" => 11027200,
-        "DARK_RED" => 10038562,
-        "DARK_GREY" => 9936031,
-        "LIGHT_GREY" => 12370112,
-        "DARK_NAVY" => 2899536,
-        "LUMINOUS_VIVID_PINK" => 16580705,
-        "DARK_VIVID_PINK" => 12320855,
-        _ => return None,
-    })
-}
-
-fn text(value: &Value) -> Option<&str> {
-    value.as_str()
-}
-
-/// A recorded message as the JSON JDA posted for it.
-pub fn expected(recorded: &Value) -> Sent {
-    let description = text(&recorded["description"]).unwrap_or_default();
-    let color_name = text(&recorded["color"]).unwrap_or_default();
-    let mut embed = json!({
-        "description": description,
-        "color": color(color_name).map_or_else(|| json!(color_name), |value| json!(value)),
-    });
-    if let Some(beatmap_id) = text(&recorded["beatmapId"]) {
-        embed["thumbnail"] = json!({ "url": format!("https://b.ppy.sh/thumb/{beatmap_id}l.jpg") });
-        embed["footer"] = match recorded["editor"].as_object() {
-            Some(editor) => json!({
-                "text": editor["username"],
-                "icon_url": format!("https://a.ppy.sh/{}", text(&editor["osuId"]).unwrap_or_default()),
-            }),
-            None => json!({ "text": "" }),
-        };
-    } else {
-        if let Some(url) = text(&recorded["thumbnail"]["url"]).filter(|url| !url.is_empty()) {
-            embed["thumbnail"] = json!({ "url": url });
-        }
-        let mut footer = json!({ "text": text(&recorded["footer"]["text"]).unwrap_or_default() });
-        if let Some(icon) = text(&recorded["footer"]["icon_url"]) {
-            footer["icon_url"] = json!(icon);
-        }
-        embed["footer"] = footer;
-    }
-    Sent {
-        embed,
-        confidential: recorded["confidential"].as_bool().unwrap_or_default(),
-        gamemodes: recorded["gamemodes"]
-            .as_array()
-            .map(|modes| {
-                modes
-                    .iter()
-                    .filter_map(|it| it.as_str().map(str::to_string))
-                    .collect()
-            })
-            .unwrap_or_default(),
+    fn icons(&self) -> ModeIcons {
+        ModeIcons::with_ids(["1", "2", "3", "4"])
     }
 }
 
-/// Where the messages of a step differ from those recorded, message by message.
-pub fn compare(recorded: &[Value], actual: &[Sent]) -> Vec<Difference> {
-    let expected: Vec<Sent> = recorded.iter().map(expected).collect();
+/// A timestamp of the last hour (or the next) becomes `<t:<now>:R>`, as it differs every run
+fn recent_as_now(text: &str) -> String {
+    static TIMESTAMP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<t:(-?\d+):R>").unwrap());
+    let now = jiff::Timestamp::now().as_second();
+    TIMESTAMP
+        .replace_all(text, |found: &regex::Captures| {
+            let seconds: i64 = found[1].parse().unwrap_or(i64::MIN);
+            if seconds.abs_diff(now) <= 3600 {
+                "<t:<now>:R>".to_string()
+            } else {
+                found[0].to_string()
+            }
+        })
+        .into_owned()
+}
+
+/// `tests/contract/discord-messages.json`
+pub fn expected_file() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/contract/discord-messages.json")
+}
+
+/// The expected messages by step, as `passing.txt` names the steps. A step that isn't there sends none.
+pub fn read_expected() -> BTreeMap<String, Vec<Sent>> {
+    let file = expected_file();
+    let text = std::fs::read_to_string(&file)
+        .unwrap_or_else(|error| panic!("can't read {}: {error}", file.display()));
+    serde_json::from_str(&text)
+        .unwrap_or_else(|error| panic!("can't read {}: {error}", file.display()))
+}
+
+/// Writes the messages the steps sent as the expected ones, leaving out steps without any.
+pub fn write_expected(sent: &BTreeMap<String, Vec<Sent>>) {
+    let file = expected_file();
+    let with_messages: BTreeMap<&String, &Vec<Sent>> =
+        sent.iter().filter(|(_, it)| !it.is_empty()).collect();
+    let mut text = serde_json::to_string_pretty(&with_messages).expect("messages are JSON");
+    text.push('\n');
+    std::fs::write(&file, text)
+        .unwrap_or_else(|error| panic!("can't write {}: {error}", file.display()));
+}
+
+/// Where the messages of a step differ from those expected, message by message.
+pub fn compare(expected: &[Sent], actual: &[Sent]) -> Vec<Difference> {
     let mut differences = Vec::new();
     if expected.len() != actual.len() {
         differences.push(Difference::new(
             "discord",
-            format!("{} messages: {}", expected.len(), show(&expected)),
+            format!("{} messages: {}", expected.len(), show(expected)),
             format!("{} messages: {}", actual.len(), show(actual)),
         ));
         return differences;

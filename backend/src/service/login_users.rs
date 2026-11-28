@@ -3,10 +3,11 @@
 use std::sync::Arc;
 
 use crate::auth::{BoxFuture, LoginReport, LoginUsers};
-use crate::discord::{DiscordClient, EmbedColor, EmbedFooter, EmbedThumbnail};
+use crate::discord::{DiscordClient, Embed, EmbedColor, EmbedFooter, EmbedThumbnail};
 use crate::model::{Id, User};
 use crate::osu::OsuWait;
 use crate::service::UserService;
+use crate::service::text::{footer_of, short_text};
 
 pub const LOGIN_ICON: &str = "📗";
 pub const LOGIN_FAILED_ICON: &str = "📕";
@@ -24,21 +25,19 @@ impl StoreLoginUsers {
     }
 }
 
-/// The message to the developer about a login, `AuthService.logLogin`
-pub fn login_message(report: LoginReport<'_>) -> (String, EmbedColor, Option<&User>) {
+/// The message to the developer about a login, by whoever logged in
+pub fn login_message(report: LoginReport<'_>) -> Embed {
     match report {
-        LoginReport::LoggedIn(user) => (
-            format!("{LOGIN_ICON} **LOGIN:** {} logged in", user.username),
-            EmbedColor::Green,
-            Some(user),
-        ),
-        LoginReport::Failed(reason) => (
-            format!(
-                "{LOGIN_FAILED_ICON} **ERROR:** Unexpected error occurred while logging in\n{reason}"
-            ),
-            EmbedColor::Red,
-            None,
-        ),
+        LoginReport::LoggedIn(user) => Embed::new(EmbedColor::Green)
+            .lines([format!("{LOGIN_ICON} Logged in")])
+            .thumbnail(EmbedThumbnail::avatar(&user.osu_id))
+            .footer(footer_of(Some(user))),
+        LoginReport::Failed(reason) => Embed::new(EmbedColor::Red)
+            .footer(EmbedFooter::planner())
+            .lines([format!(
+                "{LOGIN_FAILED_ICON} Logging in failed: {}",
+                short_text(reason)
+            )]),
     }
 }
 
@@ -74,20 +73,7 @@ impl LoginUsers for StoreLoginUsers {
             LoginReport::LoggedIn(user) => tracing::info!("{} logged in", user.username),
             LoginReport::Failed(reason) => tracing::warn!("Logging in failed: {reason}"),
         }
-        let (description, color, user) = login_message(report);
-        let avatar = user.map(|it| format!("https://a.ppy.sh/{}", it.osu_id));
-        let footer = match (user, &avatar) {
-            (Some(user), Some(avatar)) => EmbedFooter::with_icon(user.username.to_string(), avatar),
-            _ => EmbedFooter::new(""),
-        };
-        self.discord.send(
-            &description,
-            color,
-            EmbedThumbnail::new(avatar.clone().unwrap_or_default()),
-            footer,
-            true,
-            &[],
-        );
+        self.discord.send_embed(login_message(report), true, &[]);
         Box::pin(async {})
     }
 }

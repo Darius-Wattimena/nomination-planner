@@ -12,7 +12,8 @@ use serde_json::json;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
-use super::embed::{Editor, Embed, EmbedColor, EmbedFooter, EmbedThumbnail};
+use super::embed::Embed;
+use super::emojis::ModeIcons;
 use super::rest::{DiscordApi, codes};
 use super::{DiscordEventListener, Gamemode};
 
@@ -26,41 +27,9 @@ pub trait DiscordClient: Send + Sync {
     /// Sends `embed` to each channel that follows these game modes, or only to the confidential channels.
     fn send_embed(&self, embed: Embed, confidential: bool, gamemodes: &[Gamemode]);
 
-    /// A change of a beatmap: its cover as the thumbnail and who changed it in the footer.
-    fn send_beatmap_update(
-        &self,
-        description: &str,
-        color: EmbedColor,
-        beatmap_id: u32,
-        editor: Option<Editor<'_>>,
-        confidential: bool,
-        gamemodes: &[Gamemode],
-    ) {
-        self.send(
-            description,
-            color,
-            EmbedThumbnail::beatmap(beatmap_id),
-            EmbedFooter::editor(editor),
-            confidential,
-            gamemodes,
-        );
-    }
-
-    /// Any message. An empty thumbnail url leaves the thumbnail out.
-    fn send(
-        &self,
-        description: &str,
-        color: EmbedColor,
-        thumbnail: EmbedThumbnail,
-        footer: EmbedFooter,
-        confidential: bool,
-        gamemodes: &[Gamemode],
-    ) {
-        self.send_embed(
-            Embed::new(description, color, thumbnail, footer),
-            confidential,
-            gamemodes,
-        );
+    /// How the messages show the gamemodes: the bot's emojis, or their names when it has none.
+    fn icons(&self) -> ModeIcons {
+        ModeIcons::text()
     }
 }
 
@@ -118,11 +87,17 @@ pub struct RestDiscordClient {
     /// `None` once shut down
     queue: RwLock<Option<mpsc::Sender<Outgoing>>>,
     worker: Mutex<Option<JoinHandle<()>>>,
+    icons: ModeIcons,
 }
 
 impl RestDiscordClient {
-    /// Starts the background task posting the messages. Needs a tokio runtime.
-    pub fn start<L: DiscordListeners>(api: Arc<DiscordApi>, listeners: L) -> Self {
+    /// Starts the background task posting the messages, showing the gamemodes with `icons` (see [`super::emojis::lookup`]).
+    /// Needs a tokio runtime.
+    pub fn start<L: DiscordListeners>(
+        api: Arc<DiscordApi>,
+        listeners: L,
+        icons: ModeIcons,
+    ) -> Self {
         let (queue, mut receiver) = mpsc::channel::<Outgoing>(QUEUE_SIZE);
         let worker = tokio::spawn(async move {
             while let Some(message) = receiver.recv().await {
@@ -132,6 +107,7 @@ impl RestDiscordClient {
         Self {
             queue: RwLock::new(Some(queue)),
             worker: Mutex::new(Some(worker)),
+            icons,
         }
     }
 
@@ -163,6 +139,10 @@ impl DiscordClient for RestDiscordClient {
         if let Err(error) = queue.try_send(message) {
             tracing::error!("Could not queue a Discord message, dropping it: {error}");
         }
+    }
+
+    fn icons(&self) -> ModeIcons {
+        self.icons.clone()
     }
 }
 

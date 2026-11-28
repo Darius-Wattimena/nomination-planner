@@ -23,14 +23,15 @@ async fn force(planner: &Planner, id: &str, log: bool) -> Option<User> {
         .map(|it| (*it).clone())
 }
 
-fn sent(description: &str, color: EmbedColor) -> Sent {
+/// A message about user 5, found on osu!
+fn sent(description: &str, color: EmbedColor, name: &str) -> Sent {
     Sent::new(
-        description,
+        &format!("{description}\n**[{name}](https://osu.ppy.sh/users/5)**"),
         color,
         &[],
         "https://a.ppy.sh/5",
-        "Nomination Planner",
-        None,
+        "osu!",
+        "",
     )
 }
 
@@ -69,7 +70,7 @@ async fn should_find_a_user_at_osu_and_save_it() {
         planner.services.users.list_stored().await.unwrap()
     );
     assert_eq!(
-        sent("Created user 5, with username: BN", EmbedColor::Blue),
+        sent("👤 New user, found on osu!", EmbedColor::Blue, "BN"),
         planner.discord.single()
     );
 }
@@ -142,8 +143,9 @@ async fn should_save_a_user_osu_does_not_know_as_restricted() {
     );
     assert_eq!(
         sent(
-            "Could not find user with id 5, created restricted user",
-            EmbedColor::Orange
+            "⚠️ Not found on osu!, saved as restricted",
+            EmbedColor::Orange,
+            "RESTRICTED"
         ),
         planner.discord.single()
     );

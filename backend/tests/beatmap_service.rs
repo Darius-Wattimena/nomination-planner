@@ -19,11 +19,12 @@ use bnplanner::model::{
 };
 use bnplanner::osu::OsuError;
 use bnplanner::service::beatmap_changes::{
-    AddResult, BeatmapChanges, NominatorChange, changed_nominator_text,
+    AddResult, BeatmapChanges, NominatorChange, changed_nominator_line,
 };
+use bnplanner::service::text::relative_time;
 use bnplanner::service::{ServiceError, discord_gamemodes};
-use common::planner::{beatmap, mode, mode_nominated, updated};
-use planner::{OsuBeatmap, Planner, Sent, id, nominator};
+use common::planner::{added, beatmap, mode, mode_nominated, updated};
+use planner::{OsuBeatmap, Planner, Sent, icons, id, nominator};
 
 const TOKEN: &str = "made-up-token";
 
@@ -32,7 +33,18 @@ fn login() -> Id {
     id("99")
 }
 
-const FOOTER: &str = "\n**[Artist 1 - Title 1](https://osu.ppy.sh/beatmapsets/1)**\nMapped by [Mapper](https://osu.ppy.sh/users/10)";
+/// The last lines of a message about beatmap 1, with the icons of its gamemodes
+fn beatmap_1(icons: &str) -> String {
+    format!(
+        "\n**[Artist 1 - Title 1](https://osu.ppy.sh/beatmapsets/1)**\nMapped by [Mapper](https://osu.ppy.sh/users/10) {icons}"
+    )
+}
+
+/// The same for beatmap 1 with only osu!
+const MAPPER_OSU: &str = "\n**[Artist 1 - Title 1](https://osu.ppy.sh/beatmapsets/1)**\nMapped by [Mapper](https://osu.ppy.sh/users/10) <:mode_osu:1>";
+const OSU: &str = "<:mode_osu:1>";
+const CATCH: &str = "<:mode_catch:3>";
+const MANIA: &str = "<:mode_mania:4>";
 
 /// The planner with the editor (99) and the mapper (10) known
 async fn planner() -> Planner {
@@ -64,13 +76,12 @@ fn open(gamemode: Gamemode) -> BeatmapGamemode {
     mode(gamemode, "0", "0")
 }
 
-/// A message about a change of beatmap 1, by the editor unless `by` says otherwise
-fn update_by(
+/// A message about a change of beatmap 1 by the editor
+fn update(
     description: &str,
     color: EmbedColor,
     confidential: bool,
     gamemodes: &[Gamemode],
-    by: Option<(&str, &str)>,
 ) -> Sent {
     Sent {
         description: description.to_owned(),
@@ -78,34 +89,13 @@ fn update_by(
         confidential,
         gamemodes: discord_gamemodes(gamemodes.iter().copied()),
         thumbnail: Some("https://b.ppy.sh/thumb/1l.jpg".to_owned()),
-        footer: Some(match by {
-            Some((name, id)) => (name.to_owned(), Some(format!("https://a.ppy.sh/{id}"))),
-            None => (String::new(), None),
-        }),
+        footer: Some("Editor".to_owned()),
+        title: None,
     }
 }
 
-fn update(
-    description: &str,
-    color: EmbedColor,
-    confidential: bool,
-    gamemodes: &[Gamemode],
-) -> Sent {
-    update_by(
-        description,
-        color,
-        confidential,
-        gamemodes,
-        Some(("Editor", "99")),
-    )
-}
-
-fn added(id: &str) -> String {
-    format!("✅ **Added [User {id}](https://osu.ppy.sh/users/{id})**")
-}
-
-fn removed(id: &str) -> String {
-    format!("❌ **Removed [User {id}](https://osu.ppy.sh/users/{id})**")
+fn link(id: &str) -> String {
+    format!("[User {id}](https://osu.ppy.sh/users/{id})")
 }
 
 fn new_beatmap(id: &str, gamemodes: &[Gamemode]) -> NewBeatmap {
@@ -172,7 +162,11 @@ async fn should_delete_a_beatmap() {
     assert_eq!(vec![beatmap("2")], planner.beatmaps());
     assert_eq!(
         update(
-            &format!("🐒 **Deleted**{FOOTER}"),
+            &format!(
+                "🗑️ Deleted from the planner · added {}{}",
+                relative_time(added()),
+                beatmap_1(&format!("{OSU} {MANIA}"))
+            ),
             EmbedColor::Red,
             true,
             &[Gamemode::Osu, Gamemode::Mania]
@@ -221,7 +215,10 @@ async fn should_add_a_beatmap() {
     );
     assert_eq!(
         update(
-            &format!("🌟 **Created**\nGame modes: catch, osu{FOOTER}"),
+            &format!(
+                "🌟 Added to the planner{}",
+                beatmap_1(&format!("{CATCH} {OSU}"))
+            ),
             EmbedColor::Green,
             true,
             &[Gamemode::Fruits, Gamemode::Osu]
@@ -439,9 +436,9 @@ async fn should_update_the_note() {
     assert_eq!("first\n    second\n third", &*planner.stored("1").note);
     assert_eq!(planner.now(), planner.stored("1").date_updated);
     assert_eq!(
-        // Only a line starting with at least two spaces is trimmed
+        // On one line
         update(
-            &format!("🗒 **Updated note**\n```first\nsecond\n third```{FOOTER}"),
+            &format!("📝 Note: first second third{MAPPER_OSU}"),
             EmbedColor::Orange,
             true,
             &[Gamemode::Osu]
@@ -451,19 +448,23 @@ async fn should_update_the_note() {
 }
 
 #[tokio::test]
-async fn should_keep_a_code_block_in_the_note_as_text() {
+async fn should_shorten_the_note_and_keep_its_markdown_as_text() {
     let planner = planner().await;
     planner.save(beatmap("1")).await;
 
     changes(&planner)
-        .update_beatmap_note(&login(), &id("1"), "a ```b``` c")
+        .update_beatmap_note(
+            &login(),
+            &id("1"),
+            &format!("a ```b``` **c** {}", "long ".repeat(40)),
+        )
         .await
         .unwrap();
+    // 150 characters in all, before escaping
+    let shortened = format!("{}lon…", "long ".repeat(26));
     assert_eq!(
         update(
-            &format!(
-                "🗒 **Updated note**\n```a `\u{200B}`\u{200B}`b`\u{200B}`\u{200B}` c```{FOOTER}"
-            ),
+            &format!("📝 Note: a \\`\\`\\`b\\`\\`\\` \\*\\*c\\*\\* {shortened}{MAPPER_OSU}"),
             EmbedColor::Orange,
             true,
             &[Gamemode::Osu]
@@ -491,7 +492,7 @@ async fn should_clear_the_note() {
     assert_eq!("", &*planner.stored("1").note);
     assert_eq!(
         update(
-            &format!("🗒 **Removed note**{FOOTER}"),
+            &format!("📝 Note removed{MAPPER_OSU}"),
             EmbedColor::Orange,
             true,
             &[Gamemode::Osu]
@@ -532,13 +533,13 @@ async fn should_not_update_an_unchanged_note_or_an_unknown_beatmap() {
 #[tokio::test]
 async fn should_update_the_status() {
     for (status, icon, name) in [
-        (BeatmapStatus::Qualified, "❤", "Qualified"),
-        (BeatmapStatus::Nominated, "💭", "Nominated"),
-        (BeatmapStatus::Disqualified, "💔", "Disqualified"),
-        (BeatmapStatus::Reset, "🗯", "Reset"),
-        (BeatmapStatus::Ranked, "💖", "Ranked"),
-        (BeatmapStatus::Graved, "🗑", "Graveyard"),
-        (BeatmapStatus::Unfinished, "🔨", "Unfinished"),
+        (BeatmapStatus::Qualified, "🔵", "Qualified"),
+        (BeatmapStatus::Nominated, "🟣", "Nominated"),
+        (BeatmapStatus::Disqualified, "🔴", "Disqualified"),
+        (BeatmapStatus::Reset, "🟤", "Reset"),
+        (BeatmapStatus::Ranked, "🟢", "Ranked"),
+        (BeatmapStatus::Graved, "⚫", "Graveyard"),
+        (BeatmapStatus::Unfinished, "🟠", "Unfinished"),
     ] {
         let planner = planner().await;
         planner.save(beatmap("1")).await;
@@ -559,7 +560,7 @@ async fn should_update_the_status() {
         assert_eq!(planner.now(), stored.date_updated);
         assert_eq!(
             update(
-                &format!("{icon} **Updated status to {name}**{FOOTER}"),
+                &format!("{icon} Status: {name}{MAPPER_OSU}"),
                 EmbedColor::Orange,
                 true,
                 &[Gamemode::Osu]
@@ -591,7 +592,7 @@ async fn should_update_the_status_to_pending() {
     assert_eq!(None, planner.stored("1").date_ranked);
     assert_eq!(
         update(
-            &format!("⏳ **Updated status to Pending**{FOOTER}"),
+            &format!("🟡 Status: Pending{MAPPER_OSU}"),
             EmbedColor::Orange,
             true,
             &[Gamemode::Osu]
@@ -638,40 +639,46 @@ async fn should_not_update_an_unchanged_status_or_an_unknown_beatmap() {
 
 // Nominators
 
-#[tokio::test]
-async fn should_only_mention_the_gamemode_of_a_changed_nominator_when_there_are_several() {
-    let new = User::new("5", "User 5", Vec::new());
-    let old = User::new("6", "User 6", Vec::new());
+#[test]
+fn should_say_how_a_nominator_changed_with_its_colour() {
+    let five = User::new("5", "User 5", Vec::new());
+    let six = User::new("6", "User 6", Vec::new());
     let none = User::new("0", "None", Vec::new());
+    let icons = icons();
+    let line = |new: Option<&User>, old: Option<&User>| {
+        changed_nominator_line(new, old, Gamemode::Fruits, &icons)
+    };
 
-    let mentioned = format!("{} [catch]\n{} [catch]", added("5"), removed("6"));
-    let not_mentioned = format!("{}\n{}", added("5"), removed("6"));
     assert_eq!(
-        mentioned,
-        changed_nominator_text(Some(&new), Some(&old), true, Some(Gamemode::Fruits))
+        Some((format!("✅ Added {} {CATCH}", link("5")), EmbedColor::Green)),
+        line(Some(&five), Some(&none))
     );
     assert_eq!(
-        not_mentioned,
-        changed_nominator_text(Some(&new), Some(&old), false, Some(Gamemode::Fruits))
+        Some((format!("❌ Removed {} {CATCH}", link("6")), EmbedColor::Red)),
+        line(None, Some(&six))
     );
     assert_eq!(
-        not_mentioned,
-        changed_nominator_text(Some(&new), Some(&old), true, None)
+        Some((
+            format!("🔄 Replaced {} with {} {CATCH}", link("6"), link("5")),
+            EmbedColor::Orange
+        )),
+        line(Some(&five), Some(&six))
     );
+    assert_eq!(None, line(None, Some(&none)));
+    assert_eq!(None, line(Some(&five), Some(&five)));
+    // Without the emoji, osu!'s name of the gamemode
     assert_eq!(
-        not_mentioned,
-        changed_nominator_text(Some(&new), Some(&old), false, None)
+        Some((
+            format!("✅ Added {} (osu!catch)", link("5")),
+            EmbedColor::Green
+        )),
+        changed_nominator_line(
+            Some(&five),
+            None,
+            Gamemode::Fruits,
+            &bnplanner::discord::ModeIcons::text()
+        )
     );
-    assert_eq!(
-        added("5"),
-        changed_nominator_text(Some(&new), None, false, None)
-    );
-    assert_eq!(
-        removed("6"),
-        changed_nominator_text(None, Some(&old), false, None)
-    );
-    assert_eq!("", changed_nominator_text(None, Some(&none), false, None));
-    assert_eq!("", changed_nominator_text(None, None, false, None));
 }
 
 async fn update_nominator(
@@ -718,8 +725,12 @@ async fn should_update_the_first_nominator() {
     assert_eq!(vec!["7", "6"], nominator_ids(&beatmap, 0));
     assert_eq!(
         update(
-            &format!("{}\n{}\nGame modes: osu{FOOTER}", added("7"), removed("5")),
-            EmbedColor::Blue,
+            &format!(
+                "🔄 Replaced {} with {} {OSU}{MAPPER_OSU}",
+                link("5"),
+                link("7")
+            ),
+            EmbedColor::Orange,
             false,
             &[Gamemode::Osu]
         ),
@@ -746,8 +757,8 @@ async fn should_update_the_second_nominator() {
     );
     assert_eq!(
         update(
-            &format!("{}\nGame modes: osu{FOOTER}", removed("6")),
-            EmbedColor::Blue,
+            &format!("❌ Removed {} {OSU}{MAPPER_OSU}", link("6")),
+            EmbedColor::Red,
             false,
             &[Gamemode::Osu]
         ),
@@ -810,8 +821,12 @@ async fn should_add_a_gamemode_when_setting_its_nominator() {
     );
     assert_eq!(
         update(
-            &format!("{} [catch]\nGame modes: osu, catch{FOOTER}", added("5")),
-            EmbedColor::Blue,
+            &format!(
+                "✅ Added {} {CATCH}{}",
+                link("5"),
+                beatmap_1(&format!("{OSU} {CATCH}"))
+            ),
+            EmbedColor::Green,
             false,
             &[Gamemode::Osu, Gamemode::Fruits]
         ),
@@ -853,8 +868,8 @@ async fn should_remove_a_gamemode_without_nominators_when_there_are_others() {
     // Also reported to the removed gamemode
     assert_eq!(
         update(
-            &format!("{} [osu]\nGame modes: osu, catch{FOOTER}", removed("5")),
-            EmbedColor::Blue,
+            &format!("❌ Removed {} {OSU}{}", link("5"), beatmap_1(CATCH)),
+            EmbedColor::Red,
             false,
             &[Gamemode::Osu, Gamemode::Fruits]
         ),
@@ -946,7 +961,7 @@ async fn should_change_nothing_when_an_open_spot_stays_open() {
 }
 
 #[tokio::test]
-async fn should_report_without_an_editor_the_planner_does_not_know() {
+async fn should_report_an_editor_the_planner_does_not_know_without_a_footer() {
     let planner = planner().await;
     planner
         .save(with("1", vec![mode(Gamemode::Osu, "5", "0")]))
@@ -975,11 +990,7 @@ async fn should_report_without_an_editor_the_planner_does_not_know() {
 
     let sent = planner.discord.sent();
     assert_eq!(5, sent.len());
-    assert!(
-        sent.iter()
-            .all(|it| it.footer == Some((String::new(), None))),
-        "{sent:?}"
-    );
+    assert!(sent.iter().all(|it| it.footer.is_none()), "{sent:?}");
 }
 
 #[tokio::test]

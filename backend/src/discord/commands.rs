@@ -4,14 +4,18 @@
 //! application ("global" commands), which every server the bot is in gets, also servers added later. The copies JDA
 //! registered in each server are removed at the same time, else every server would show the command twice.
 //!
+//! It also uploads the gamemode emojis the bot doesn't have yet (`super::emojis`), so a new bot gets them with the same
+//! command.
+//!
 //! Run it with `cargo run --bin register-discord-commands` (see `backend/src/discord/README.md`). Registering again is
-//! harmless: Discord replaces the commands with the same ones.
+//! harmless: Discord replaces the commands with the same ones, and emojis the bot has are left as they are.
 
 use reqwest::Method;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::Gamemode;
+use super::emojis;
 use super::rest::{DiscordApi, DiscordError};
 
 /// Option types of Discord's API
@@ -64,11 +68,8 @@ pub struct Registered {
     pub application_id: String,
     /// The servers JDA's copies of the commands were removed from
     pub cleared_guilds: Vec<String>,
-}
-
-#[derive(Deserialize)]
-struct Application {
-    id: String,
+    /// The gamemode emojis uploaded, the ones the bot didn't have yet
+    pub uploaded_emojis: Vec<&'static str>,
 }
 
 #[derive(Deserialize)]
@@ -76,26 +77,24 @@ struct PartialGuild {
     id: String,
 }
 
-/// Registers the commands for the whole application and removes the per-server copies JDA made.
+/// Registers the commands for the whole application, removes the per-server copies JDA made and uploads the missing
+/// gamemode emojis.
 pub async fn register_commands(api: &DiscordApi) -> Result<Registered, DiscordError> {
-    let application: Application = api.call(Method::GET, "/applications/@me", None).await?;
+    let application_id = emojis::application_id(api).await?;
     let commands = json!([planner_command()]);
     api.call_ignoring_answer(
         Method::PUT,
-        &format!("/applications/{}/commands", application.id),
+        &format!("/applications/{application_id}/commands"),
         Some(&commands),
     )
     .await?;
-    tracing::info!(
-        "Registered the slash commands of application {}",
-        application.id
-    );
+    tracing::info!("Registered the slash commands of application {application_id}");
 
     let mut cleared_guilds = Vec::new();
     for guild in guilds(api).await? {
         let path = format!(
-            "/applications/{}/guilds/{}/commands",
-            application.id, guild.id
+            "/applications/{application_id}/guilds/{}/commands",
+            guild.id
         );
         let existing: Vec<Value> = api.call(Method::GET, &path, None).await?;
         if !existing.is_empty() {
@@ -105,9 +104,11 @@ pub async fn register_commands(api: &DiscordApi) -> Result<Registered, DiscordEr
             cleared_guilds.push(guild.id);
         }
     }
+    let uploaded_emojis = emojis::upload_missing(api, &application_id).await?;
     Ok(Registered {
-        application_id: application.id,
+        application_id,
         cleared_guilds,
+        uploaded_emojis,
     })
 }
 

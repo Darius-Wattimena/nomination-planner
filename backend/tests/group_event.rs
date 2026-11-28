@@ -42,14 +42,15 @@ fn gamemodes(role: Role, gamemodes: &[Gamemode]) -> Vec<UserGamemode> {
         .collect()
 }
 
+/// A message about tilda (40), from osu!'s group history
 fn message(text: &str, color: EmbedColor) -> Sent {
     Sent::new(
-        &format!("**[tilda](https://osu.ppy.sh/users/40)**\n{text}"),
+        &format!("{text}\n**[tilda](https://osu.ppy.sh/users/40)**"),
         color,
         &[],
         "https://a.ppy.sh/40",
         "osu!",
-        None,
+        "",
     )
 }
 
@@ -79,7 +80,10 @@ async fn should_add_someone_the_planner_does_not_know_yet() {
         seed::stored_documents(&planner.test.db, "users").await
     );
     assert_eq!(
-        message("Added to Beatmap Nominators [osu]", EmbedColor::Green),
+        message(
+            "✅ Joined Beatmap Nominators <:mode_osu:1>",
+            EmbedColor::Green
+        ),
         planner.discord.single()
     );
     assert!(planner.osu.calls().is_empty());
@@ -118,8 +122,8 @@ async fn should_replace_the_gamemodes_of_the_group_only_keeping_the_other_groups
     );
     assert_eq!(
         message(
-            "Added to Beatmap Nominators [catch]\nRemoved from Beatmap Nominators [osu]",
-            EmbedColor::Red
+            "✅ Joined Beatmap Nominators <:mode_catch:3>\n❌ Left Beatmap Nominators <:mode_osu:1>",
+            EmbedColor::Orange
         ),
         planner.discord.single()
     );
@@ -139,7 +143,7 @@ async fn should_give_a_nat_member_without_a_gamemode_all_of_them() {
     );
     assert_eq!(
         message(
-            "Added to Nomination Assessment Team [osu, taiko, catch, mania]",
+            "✅ Joined Nomination Assessment Team <:mode_osu:1> <:mode_taiko:2> <:mode_catch:3> <:mode_mania:4>",
             EmbedColor::Green
         ),
         planner.discord.single()
@@ -195,9 +199,9 @@ async fn should_remove_someone_from_a_group_keeping_the_other_groups_as_a_former
     );
     assert_eq!(
         vec![
-            message("Removed from Beatmap Nominators [osu]", EmbedColor::Red),
+            message("❌ Left Beatmap Nominators <:mode_osu:1>", EmbedColor::Red),
             message(
-                &format!("Removed from {} [osu]", MeGroup::NAT),
+                &format!("❌ Left {} <:mode_osu:1>", MeGroup::NAT),
                 EmbedColor::Red
             ),
         ],
@@ -223,8 +227,11 @@ async fn should_follow_a_change_of_gamemodes() {
     );
     assert_eq!(
         vec![
-            message("Added to Beatmap Nominators [mania]", EmbedColor::Green),
-            message("Removed from Beatmap Nominators [osu]", EmbedColor::Red),
+            message(
+                "✅ Joined Beatmap Nominators <:mode_mania:4>",
+                EmbedColor::Green
+            ),
+            message("❌ Left Beatmap Nominators <:mode_osu:1>", EmbedColor::Red),
         ],
         planner.discord.sent()
     );
@@ -270,7 +277,10 @@ async fn should_no_longer_see_someone_as_restricted_once_they_join_but_keep_it_w
     );
     assert_eq!(Some(restricted("41")), planner.find_user("41"));
     assert_eq!(
-        message("Added to Beatmap Nominators [osu]", EmbedColor::Green),
+        message(
+            "✅ Joined Beatmap Nominators <:mode_osu:1>",
+            EmbedColor::Green
+        ),
         planner.discord.single()
     );
 }
@@ -286,7 +296,7 @@ async fn should_only_change_the_name_when_that_is_all_that_changed() {
 
     assert_eq!("tilda", &*planner.find_user("40").unwrap().username);
     assert_eq!(
-        message("Updated", EmbedColor::Green),
+        message("🔁 Updated in Beatmap Nominators", EmbedColor::Green),
         planner.discord.single()
     );
 }

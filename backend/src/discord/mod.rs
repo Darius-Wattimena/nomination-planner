@@ -5,18 +5,21 @@
 //! - [`planner`]: the slash commands and the channels to send to, on the store of the `discord` collection.
 //! - [`commands`]: registering the slash commands with Discord.
 //! - [`embed`]: the embeds, as Discord's API takes them.
+//! - [`emojis`]: the gamemode icons, application emojis looked up when starting and uploaded when registering.
 //! - [`presence`]: a gateway connection that only shows the bot as online.
 
 pub mod client;
 pub mod commands;
 pub mod embed;
+pub mod emojis;
 pub mod interactions;
 pub mod planner;
 pub mod presence;
 pub mod rest;
 
 pub use client::{DiscordClient, DiscordListeners, Listener, NoDiscord, RestDiscordClient};
-pub use embed::{Editor, Embed, EmbedColor, EmbedFooter, EmbedThumbnail};
+pub use embed::{Embed, EmbedColor, EmbedFooter, EmbedThumbnail};
+pub use emojis::ModeIcons;
 pub use interactions::{DiscordCommands, Interactions};
 pub use rest::DiscordApi;
 

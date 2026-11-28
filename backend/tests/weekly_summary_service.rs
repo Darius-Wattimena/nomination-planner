@@ -8,7 +8,8 @@ use std::sync::Arc;
 
 use bnplanner::discord::{EmbedColor, NoDiscord};
 use bnplanner::model::{Beatmap, BeatmapEvent, BeatmapEventType, BeatmapStatus, Gamemode, Time};
-use bnplanner::service::weekly_summary::WeeklySummaryService;
+use bnplanner::service::text::relative_time;
+use bnplanner::service::weekly_summary::{Times, WeeklySummaryService};
 use common::planner::{beatmap, mode};
 use planner::{Planner, Sent, nominator};
 
@@ -23,17 +24,22 @@ fn days_ago(days: i64) -> Time {
     now().plus_millis(-days * DAY)
 }
 
+/// As Discord shows it, like "3 days ago"
+fn ago(days: i64) -> String {
+    relative_time(days_ago(days))
+}
+
 fn link(id: &str) -> String {
     format!("[Artist {id} - Title {id}](https://osu.ppy.sh/beatmapsets/{id})")
 }
 
-const NOTHING: &str = "**Gone quiet (no change for 21 to 90 days)**
+const NOTHING: &str = "**Gone quiet (no change for 21+ days)**
 Nothing has gone quiet.
 
-**Longest waiting for a second nominator**
+**Waiting for a second nominator**
 Nobody is waiting for a second nominator.
 
-**Last 7 days:** 0 qualified, 0 ranked";
+**Last 7 days:** 0 qualified · 0 ranked";
 
 async fn planner() -> Planner {
     let planner = Planner::new().await;
@@ -61,7 +67,7 @@ fn updated(id: &str, days: i64) -> Beatmap {
 
 async fn summary_of(planner: &Planner, gamemode: Gamemode) -> String {
     service(planner)
-        .summarize(now())
+        .summarize(now(), Times::Discord)
         .await
         .unwrap()
         .into_iter()
@@ -103,9 +109,11 @@ async fn should_tell_what_went_quiet_oldest_first_leaving_out_what_is_qualified_
 
     assert_eq!(
         format!(
-            "**Gone quiet (no change for 21 to 90 days)**\n- {}, 40 days\n- {}, 21 days",
+            "**Gone quiet (no change for 21+ days)**\n- {} · changed {}\n- {} · changed {}",
             link("2"),
-            link("1")
+            ago(40),
+            link("1"),
+            ago(21)
         ),
         before_blank_line(&osu)
     );
@@ -121,8 +129,9 @@ async fn should_leave_out_what_nobody_changed_for_90_days_like_the_website() {
 
     assert_eq!(
         format!(
-            "**Gone quiet (no change for 21 to 90 days)**\n- {}, 89 days",
-            link("1")
+            "**Gone quiet (no change for 21+ days)**\n- {} · changed {}",
+            link("1"),
+            ago(89)
         ),
         before_blank_line(&osu)
     );
@@ -139,7 +148,7 @@ async fn should_only_show_the_oldest_that_went_quiet() {
     let quiet: Vec<&str> = before_blank_line(&osu).lines().collect();
 
     assert_eq!(12, quiet.len());
-    assert_eq!(format!("- {}, 42 days", link("12")), quiet[1]);
+    assert_eq!(format!("- {} · changed {}", link("12"), ago(42)), quiet[1]);
     assert_eq!("and 2 more", *quiet.last().unwrap());
 }
 
@@ -188,18 +197,23 @@ async fn should_tell_the_five_longest_waiting_for_a_second_nominator_in_a_mode_t
 
     assert_eq!(
         format!(
-            "**Longest waiting for a second nominator**
-- {}, with Unknown for 10 days
-- {}, with Rory for 6 days
-- {}, with Rory for 5 days
-- {}, with Rory for 4 days
-- {}, with Rory for 3 days
+            "**Waiting for a second nominator**
+- {} · Unknown since {}
+- {} · Rory since {}
+- {} · Rory since {}
+- {} · Rory since {}
+- {} · Rory since {}
 and 3 more",
             link("8"),
+            ago(10),
             link("6"),
+            ago(6),
             link("5"),
+            ago(5),
             link("4"),
-            link("3")
+            ago(4),
+            link("3"),
+            ago(3)
         ),
         osu.split("\n\n").nth(1).unwrap()
     );
@@ -277,11 +291,11 @@ async fn should_count_what_qualified_and_ranked_last_week_in_a_mode() {
     let taiko = summary_of(&planner, Gamemode::Taiko).await;
 
     assert_eq!(
-        "**Last 7 days:** 2 qualified, 1 ranked",
+        "**Last 7 days:** 2 qualified · 1 ranked",
         osu.lines().last().unwrap()
     );
     assert_eq!(
-        "**Last 7 days:** 0 qualified, 1 ranked",
+        "**Last 7 days:** 0 qualified · 1 ranked",
         taiko.lines().last().unwrap()
     );
 }
@@ -299,20 +313,21 @@ async fn should_preview_every_mode() {
     let preview = service(&planner).preview_at(now()).await.unwrap();
 
     assert_eq!(
-        format!("# osu\n{NOTHING}"),
-        preview.split("\n\n# taiko").next().unwrap()
+        format!("# osu!\n{NOTHING}"),
+        preview.split("\n\n# osu!taiko").next().unwrap()
     );
     assert_eq!(
-        vec!["# osu", "# taiko", "# catch", "# mania"],
+        vec!["# osu!", "# osu!taiko", "# osu!catch", "# osu!mania"],
         preview
             .lines()
             .filter(|it| it.starts_with("# "))
             .collect::<Vec<_>>()
     );
     assert_eq!(
-        format!("- {}, with Rory for 1 day", link("1")),
+        // The times written out, which the website shows as text
+        format!("- {} · Rory since 1 day ago", link("1")),
         preview
-            .split("# mania")
+            .split("# osu!mania")
             .nth(1)
             .unwrap()
             .lines()
@@ -333,21 +348,14 @@ async fn should_post_every_mode_to_its_own_channels() {
 
     let expected: Vec<Sent> = Gamemode::ALL
         .iter()
-        .map(|gamemode| {
-            let readable = if *gamemode == Gamemode::Fruits {
-                "catch"
-            } else {
-                gamemode.as_str()
-            };
-            Sent {
-                description: NOTHING.to_owned(),
-                color: EmbedColor::Blue,
-                confidential: false,
-                gamemodes: vec![*gamemode],
-                // An empty thumbnail is left out
-                thumbnail: None,
-                footer: Some((format!("Weekly summary of {readable}"), None)),
-            }
+        .map(|gamemode| Sent {
+            description: NOTHING.to_owned(),
+            color: EmbedColor::Blue,
+            confidential: false,
+            gamemodes: vec![*gamemode],
+            thumbnail: None,
+            footer: Some("Nomination Planner".to_owned()),
+            title: Some(format!("{} weekly summary", gamemode.osu_name())),
         })
         .collect();
     assert_eq!(expected, planner.discord.sent());

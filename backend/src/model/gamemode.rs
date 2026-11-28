@@ -16,4 +16,14 @@ impl Gamemode {
             other => other.as_str(),
         }
     }
+
+    /// As osu! itself names it: osu!, osu!taiko, osu!catch, osu!mania
+    pub const fn osu_name(self) -> &'static str {
+        match self {
+            Gamemode::Osu => "osu!",
+            Gamemode::Taiko => "osu!taiko",
+            Gamemode::Fruits => "osu!catch",
+            Gamemode::Mania => "osu!mania",
+        }
+    }
 }

@@ -31,6 +31,7 @@ pub fn event(
         event_type: kind.to_owned(),
         comment: modes.map(|it| Comment {
             modes: Some(it.iter().map(|mode| (*mode).to_owned()).collect()),
+            ..Comment::default()
         }),
         created_at: "2026-11-26T18:51:07Z".parse().unwrap(),
         user_id: user,
@@ -58,25 +59,22 @@ fn with(gamemodes: Vec<BeatmapGamemode>, status: BeatmapStatus) -> Beatmap {
     }
 }
 
-fn message(
-    text: &str,
-    color: EmbedColor,
-    footer: (&str, Option<&str>),
-    gamemodes: &[DiscordGamemode],
-) -> Sent {
+/// A message about beatmap 1, by `author`
+fn message(text: &str, color: EmbedColor, author: &str, gamemodes: &[DiscordGamemode]) -> Sent {
     Sent::new(
-        &format!(
-            "{text}\n**[Artist 1 - Title 1](https://osu.ppy.sh/beatmapsets/1)**\nMapped by [Mapper](https://osu.ppy.sh/users/10)"
-        ),
+        text,
         color,
         gamemodes,
         "https://b.ppy.sh/thumb/1l.jpg",
-        footer.0,
-        footer.1,
+        author,
+        "",
     )
 }
 
-const OSU: (&str, Option<&str>) = ("osu!", None);
+/// What osu! did itself
+const OSU: &str = "osu!";
+/// The last lines of a message about beatmap 1, with its only gamemode
+const MAPPER_OSU: &str = "\n**[Artist 1 - Title 1](https://osu.ppy.sh/beatmapsets/1)**\nMapped by [Mapper](https://osu.ppy.sh/users/10) <:mode_osu:1>";
 
 async fn planner() -> Planner {
     let planner = Planner::new().await;
@@ -130,9 +128,9 @@ async fn should_mark_the_nomination_of_a_planned_nominator() {
     assert_eq!(expected, planner.stored("1"));
     assert_eq!(
         message(
-            "💭 **Updated status to Nominated** [osu]",
+            &format!("🟣 Status: Nominated <:mode_osu:1>{MAPPER_OSU}"),
             EmbedColor::Blue,
-            ("Nominator 21", Some("https://a.ppy.sh/21")),
+            "Nominator 21",
             &[DiscordGamemode::Osu]
         ),
         planner.discord.single()
@@ -300,7 +298,7 @@ async fn should_qualify() {
     assert_eq!(BeatmapStatus::Qualified, planner.stored("1").status);
     assert_eq!(
         message(
-            "❤ **Updated status to Qualified**",
+            &format!("🔵 Status: Qualified{MAPPER_OSU}"),
             EmbedColor::Blue,
             OSU,
             &[DiscordGamemode::Osu]
@@ -337,7 +335,7 @@ async fn should_rank_removing_the_gamemodes_without_nominations_like_a_sync() {
     );
     assert_eq!(
         message(
-            "💖 **Updated status to Ranked**",
+            &format!("🟢 Status: Ranked{MAPPER_OSU}"),
             EmbedColor::Green,
             OSU,
             &[DiscordGamemode::Osu]
@@ -391,7 +389,7 @@ async fn should_reset_every_nomination() {
     );
     assert_eq!(
         message(
-            "\u{1F5EF} **Updated status to Reset**",
+            &format!("🟤 Status: Reset{MAPPER_OSU}"),
             EmbedColor::Orange,
             OSU,
             &[DiscordGamemode::Osu]
@@ -419,9 +417,78 @@ async fn should_disqualify() {
     assert_eq!(BeatmapStatus::Disqualified, planner.stored("1").status);
     assert_eq!(
         message(
-            "💔 **Updated status to Disqualified**",
+            &format!("🔴 Status: Disqualified{MAPPER_OSU}"),
             EmbedColor::Orange,
-            ("Nominator 22", Some("https://a.ppy.sh/22")),
+            "Nominator 22",
+            &[DiscordGamemode::Osu]
+        ),
+        planner.discord.single()
+    );
+}
+
+#[tokio::test]
+async fn should_tell_who_disqualified_and_where_they_said_why() {
+    let planner = planner().await;
+    planner
+        .save(with(
+            vec![mode_nominated(Gamemode::Osu, "20", "21", true, true)],
+            BeatmapStatus::Qualified,
+        ))
+        .await;
+
+    apply(
+        &planner,
+        BeatmapsetEvent {
+            comment: Some(Comment {
+                beatmap_discussion_id: Some(5887075),
+                ..Comment::default()
+            }),
+            ..by("disqualify", 22)
+        },
+    )
+    .await;
+
+    assert_eq!(
+        message(
+            &format!(
+                "🔴 Status: Disqualified\n💬 [Nominator 22](https://osu.ppy.sh/users/22): [see the discussion](https://osu.ppy.sh/beatmapsets/1/discussion/-/generalAll#/5887075){MAPPER_OSU}"
+            ),
+            EmbedColor::Orange,
+            "Nominator 22",
+            &[DiscordGamemode::Osu]
+        ),
+        planner.discord.single()
+    );
+}
+
+#[tokio::test]
+async fn should_tell_who_reset_and_why_from_an_old_event() {
+    let planner = planner().await;
+    planner
+        .save(with(
+            vec![mode_nominated(Gamemode::Osu, "20", "21", true, false)],
+            BeatmapStatus::Nominated,
+        ))
+        .await;
+    let old: BeatmapsetEvent = serde_json::from_value(serde_json::json!({
+        "id": 1,
+        "type": "nomination_reset",
+        "comment": "kiai *is* off\nin the last chorus",
+        "created_at": "2026-11-26T18:51:07Z",
+        "user_id": 22,
+        "beatmapset": { "id": 1 }
+    }))
+    .unwrap();
+
+    apply(&planner, old).await;
+
+    assert_eq!(
+        message(
+            &format!(
+                "🟤 Status: Reset\n💬 [Nominator 22](https://osu.ppy.sh/users/22): kiai \\*is\\* off in the last chorus{MAPPER_OSU}"
+            ),
+            EmbedColor::Orange,
+            "Nominator 22",
             &[DiscordGamemode::Osu]
         ),
         planner.discord.single()
