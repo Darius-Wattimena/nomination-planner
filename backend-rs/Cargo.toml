@@ -1,0 +1,37 @@
+[package]
+name = "bnplanner"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "The backend of the osu! Nomination Planner"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "bnplanner"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio", "query"] }
+# The default features use rustls with the ring provider and resolve mongodb+srv records, no OpenSSL
+mongodb = "3.10.2"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+serde_yaml_ng = "0.10.0"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "env-filter", "std"] }
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }
+
+[profile.release]
+# Small and lean over fast to build: one codegen unit with link-time optimisation and no symbols.
+# Panics still unwind: tokio catches a panic in a request or task and carries on, where "abort" would take the whole server
+# down, and with it the beatmaps kept in memory. Abort only saves about 3 MB of binary, which is barely loaded in memory.
+lto = true
+codegen-units = 1
+strip = true
