@@ -99,11 +99,12 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 
 ### 3. Logging in
 
-- [ ] osu! login with OAuth2, the callback, logout.
-- [ ] Sessions, cached in memory, with the same lifetime and cookie settings (`SameSite=Lax`, secure behind https).
-- [ ] CSRF with the `X-CSRF-Token` header as today, CORS for the website.
-- [ ] Roles: viewer, editor, admin and developer, worked out from osu! groups like `RoleUtil`.
-- [ ] The osu! tokens of logged-in users, stored like `OsuLoginStore`, so their actions use their own token.
+- [x] osu! login with OAuth2 and PKCE, the callback, logout.
+- [x] Sessions, cached in memory, with the same lifetime and cookie settings (`SameSite=Lax`, secure behind https), no session
+      before someone logs in.
+- [x] CSRF with the `X-CSRF-Token` header as today, CORS for the website.
+- [x] Roles: viewer, editor, admin and developer, worked out from osu! groups like `RoleUtil`.
+- [x] The osu! tokens of logged-in users, stored like `OsuLoginStore`, so their actions use their own token.
 
 ### 4. Changing things
 
@@ -113,8 +114,9 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 ### 5. osu!
 
 - [x] The osu! client with its rate limit, waiting and backing off, and a reusable fake osu! server for tests.
-- [ ] The jobs queue.
-- [ ] Syncing users and beatmaps, importing missing ones, following beatmap events and groups, the role history.
+- [x] The jobs queue.
+- [x] Syncing users and beatmaps, importing missing ones, following beatmap events and groups, the role history. A sync
+      where osu! reports nothing new writes, marks and sends nothing.
 - [ ] Background sync at a lower rate, since following events already catches most changes.
 
 ### 6. Discord
@@ -221,9 +223,9 @@ looks at them then.
 | 0. Groundwork | done |
 | 1. Data | done |
 | 2. Reading | not started |
-| 3. Logging in | not started |
+| 3. Logging in | done |
 | 4. Changing things | not started |
-| 5. osu! | client done |
+| 5. osu! | done |
 | 6. Discord | client done |
 | 7. Developer tools | not started |
 | 8. Running side by side | not started |
