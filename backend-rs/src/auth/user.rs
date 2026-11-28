@@ -1,43 +1,15 @@
 //! Who someone is and what they may do: the users logging in needs (`UserService`), and the roles of `RoleUtil`.
+//!
+//! The users are the data layer's [`User`] with their [`Role`]s; the planner's own [`LoginUsers`] on the user store is
+//! `service::login_users::StoreLoginUsers`.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 
 use super::BoxFuture;
-
-/// A user of the planner, as `/v2/session` answers it.
-///
-/// Mirrors the data layer's `model::User` (the Kotlin `User`), and is replaced by it once phase 1 is merged.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct User {
-    pub osu_id: String,
-    pub username: String,
-    pub gamemodes: Vec<UserGamemode>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub restricted: Option<bool>,
-    /// Modes chosen by the user themselves. Never gives permission.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub interests: Option<Vec<String>>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct UserGamemode {
-    pub gamemode: String,
-    pub role: OsuRole,
-}
-
-/// What someone is in a gamemode. Mirrors the data layer's `model::Role`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum OsuRole {
-    Mapper,
-    Former,
-    Nominator,
-    Probation,
-    NominationAssessment,
-}
+use crate::model::{Id, Role, User};
 
 /// What a role allows on the planner, as `@RolesAllowed` names them
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -54,7 +26,7 @@ pub enum Permission {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RolePermission {
-    pub osu_role: OsuRole,
+    pub osu_role: Role,
     /// In the order of the Kotlin backend's sets, which the website shows
     pub roles: Vec<Permission>,
 }
@@ -65,12 +37,12 @@ impl RolePermission {
     }
 
     /// `getRolePermissions`
-    pub fn of_role(osu_role: OsuRole) -> Self {
+    pub fn of_role(osu_role: Role) -> Self {
         use Permission::*;
         let roles = match osu_role {
-            OsuRole::Mapper | OsuRole::Former => vec![Viewer],
-            OsuRole::Nominator | OsuRole::Probation => vec![Viewer, Editor],
-            OsuRole::NominationAssessment => vec![Admin, Viewer, Editor],
+            Role::Mapper | Role::Former => vec![Viewer],
+            Role::Nominator | Role::Probation => vec![Viewer, Editor],
+            Role::NominationAssessment => vec![Admin, Viewer, Editor],
         };
         Self { osu_role, roles }
     }
@@ -79,10 +51,13 @@ impl RolePermission {
     /// highest role in any gamemode allows. Nobody known is a mapper.
     pub fn of_user(user: Option<&User>, developers: &[String]) -> Self {
         let Some(user) = user else {
-            return Self::of_role(OsuRole::Mapper);
+            return Self::of_role(Role::Mapper);
         };
-        if developers.contains(&user.osu_id) {
-            let mut admin = Self::of_role(OsuRole::NominationAssessment);
+        if developers
+            .iter()
+            .any(|developer| user.osu_id == developer.as_str())
+        {
+            let mut admin = Self::of_role(Role::NominationAssessment);
             admin.roles.push(Permission::Developer);
             return admin;
         }
@@ -91,17 +66,17 @@ impl RolePermission {
 }
 
 /// `getHighestRole`: a restricted user has no gamemodes, so is a mapper (quirk 7: they can log in with viewer rights)
-pub fn highest_role(roles: impl IntoIterator<Item = OsuRole>) -> OsuRole {
-    let roles: Vec<OsuRole> = roles.into_iter().collect();
+pub fn highest_role(roles: impl IntoIterator<Item = Role>) -> Role {
+    let roles: Vec<Role> = roles.into_iter().collect();
     [
-        OsuRole::NominationAssessment,
-        OsuRole::Nominator,
-        OsuRole::Probation,
-        OsuRole::Former,
+        Role::NominationAssessment,
+        Role::Nominator,
+        Role::Probation,
+        Role::Former,
     ]
     .into_iter()
     .find(|role| roles.contains(role))
-    .unwrap_or(OsuRole::Mapper)
+    .unwrap_or(Role::Mapper)
 }
 
 /// How a login went, for the message to the developer (`AuthService.logLogin`)
@@ -114,11 +89,11 @@ pub enum LoginReport<'a> {
 
 /// The users logging in needs.
 ///
-/// The data layer's `UserDataSource` (with `UserService`) implements this once it is merged; until then [`InMemoryUsers`]
-/// takes its place. Wired in `main.rs`.
+/// The planner's own is `service::login_users::StoreLoginUsers` on the user store, wired in `lib.rs`; [`InMemoryUsers`] is
+/// for the tests of logging in.
 pub trait LoginUsers: Send + Sync + 'static {
     /// `UserService.findUserById`: the user the planner knows, `None` for someone it doesn't, who is then not logged in.
-    fn find_user<'a>(&'a self, osu_id: &'a str) -> BoxFuture<'a, Option<User>>;
+    fn find_user<'a>(&'a self, osu_id: &'a str) -> BoxFuture<'a, Option<Arc<User>>>;
 
     /// `UserService.forceFindUserById(token, osuId, logEventToDiscord = false, wait = REQUEST)`: asks osu! about someone who
     /// is logging in, with their own token, and saves what osu! tells. `None` when osu! can't be asked, then logging in uses
@@ -127,7 +102,7 @@ pub trait LoginUsers: Send + Sync + 'static {
         &'a self,
         access_token: &'a str,
         osu_id: &'a str,
-    ) -> BoxFuture<'a, Option<User>>;
+    ) -> BoxFuture<'a, Option<Arc<User>>>;
 
     /// `AuthService.logLogin`: tells the developer on Discord who logged in, or that logging in failed. Logs it by default.
     fn report_login<'a>(&'a self, report: LoginReport<'a>) -> BoxFuture<'a, ()> {
@@ -139,12 +114,12 @@ pub trait LoginUsers: Send + Sync + 'static {
     }
 }
 
-/// Users kept in memory, for the tests, and for `main.rs` until the data layer is merged.
+/// Users kept in memory, for the tests of logging in.
 #[derive(Default)]
 pub struct InMemoryUsers {
-    users: Mutex<HashMap<String, User>>,
+    users: Mutex<HashMap<Id, Arc<User>>>,
     /// What osu! tells about someone logging in, `None` for osu! being unavailable
-    on_osu: Mutex<HashMap<String, User>>,
+    on_osu: Mutex<HashMap<Id, User>>,
     reports: Mutex<Vec<String>>,
 }
 
@@ -158,11 +133,11 @@ impl InMemoryUsers {
     }
 
     pub fn add(&self, user: User) {
-        lock(&self.users).insert(user.osu_id.clone(), user);
+        lock(&self.users).insert(user.osu_id.clone(), Arc::new(user));
     }
 
     pub fn remove(&self, osu_id: &str) {
-        lock(&self.users).remove(osu_id);
+        lock(&self.users).remove(&Id::from(osu_id));
     }
 
     /// What osu! answers about this user while they log in; without it osu! is unavailable
@@ -177,8 +152,8 @@ impl InMemoryUsers {
 }
 
 impl LoginUsers for InMemoryUsers {
-    fn find_user<'a>(&'a self, osu_id: &'a str) -> BoxFuture<'a, Option<User>> {
-        let user = lock(&self.users).get(osu_id).cloned();
+    fn find_user<'a>(&'a self, osu_id: &'a str) -> BoxFuture<'a, Option<Arc<User>>> {
+        let user = lock(&self.users).get(&Id::from(osu_id)).cloned();
         Box::pin(async move { user })
     }
 
@@ -186,11 +161,13 @@ impl LoginUsers for InMemoryUsers {
         &'a self,
         _access_token: &'a str,
         osu_id: &'a str,
-    ) -> BoxFuture<'a, Option<User>> {
-        let user = lock(&self.on_osu).get(osu_id).cloned();
-        if let Some(user) = &user {
-            self.add(user.clone());
-        }
+    ) -> BoxFuture<'a, Option<Arc<User>>> {
+        let found = lock(&self.on_osu).get(&Id::from(osu_id)).cloned();
+        let user = found.map(|user| {
+            let user = Arc::new(user);
+            lock(&self.users).insert(user.osu_id.clone(), user.clone());
+            user
+        });
         Box::pin(async move { user })
     }
 
@@ -214,29 +191,22 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::{Gamemode, UserGamemode};
 
-    fn user(id: &str, roles: &[OsuRole]) -> User {
-        User {
-            osu_id: id.into(),
-            username: id.into(),
-            gamemodes: roles
-                .iter()
-                .map(|role| UserGamemode {
-                    gamemode: "osu".into(),
-                    role: *role,
-                })
-                .collect(),
-            restricted: None,
-            interests: None,
-        }
+    fn user(id: &str, roles: &[Role]) -> User {
+        let gamemodes: Vec<UserGamemode> = roles
+            .iter()
+            .map(|role| UserGamemode::new(Gamemode::Osu, *role))
+            .collect();
+        User::new(id, id, gamemodes)
     }
 
     #[test]
     fn roles_like_role_util() {
-        use OsuRole::*;
         use Permission::*;
+        use Role::*;
         let developers = vec!["99".to_string()];
-        let of = |roles: &[OsuRole]| RolePermission::of_user(Some(&user("1", roles)), &developers);
+        let of = |roles: &[Role]| RolePermission::of_user(Some(&user("1", roles)), &developers);
 
         assert_eq!(of(&[]).roles, vec![Viewer]);
         assert_eq!(of(&[Former]).osu_role, Former);

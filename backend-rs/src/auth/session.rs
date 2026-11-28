@@ -19,7 +19,7 @@ use std::time::{Duration, SystemTime};
 
 use axum::extract::{Request, State};
 use axum::http::header::COOKIE;
-use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, Method};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use mongodb::bson::{DateTime, Document, doc};
@@ -435,9 +435,15 @@ pub async fn middleware(State(auth): State<Auth>, mut request: Request, next: Ne
             _ => false,
         };
         if !valid {
-            // TODO(quirk 1): the Kotlin backend answers a missing or wrong CSRF token with 401 and an empty body, so the
-            // website thinks the user isn't logged in. 403 would be right; copied until the user decides.
-            return StatusCode::UNAUTHORIZED.into_response();
+            // Someone logged in gets 403 like the other refusals of someone logged in, so the website reloads the session
+            // and retries with the new token. Kotlin quirk 1 fixed: the Kotlin backend answered 401 with an empty body, so
+            // the website thought the user had logged out (see tests/contract/intended.md). A browser that is still logging
+            // in isn't logged in: 401.
+            return match current {
+                CurrentSession::LoggedIn { .. } => super::AuthError::Forbidden,
+                _ => super::AuthError::NotLoggedIn,
+            }
+            .into_response();
         }
     }
 

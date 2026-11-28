@@ -1,14 +1,24 @@
 //! The HTTP endpoints, one file per controller of the Kotlin backend.
 
+pub mod beatmap;
+pub mod error;
 mod health;
 pub mod login;
+pub mod params;
+pub mod planner;
+pub mod profile;
 pub mod session;
 
+use std::sync::Arc;
+
 use axum::Router;
+use axum::http::{Method, StatusCode};
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use mongodb::Database;
 
 use crate::auth::{self, Auth};
+use crate::service::reading::Reading;
 
 /// What every endpoint can reach.
 #[derive(Clone)]
@@ -24,10 +34,25 @@ pub fn router(state: AppState) -> Router {
 
 /// Every route with logging in around them: security headers, CORS, the session and CSRF, see `auth`. An unknown path is
 /// refused like a route that needs a login.
-pub fn router_with_auth(state: AppState, auth: Auth) -> Router {
+pub fn router_with_auth(state: AppState, auth: Auth, reading: Arc<Reading>) -> Router {
     let routes = router(state)
         .merge(login::router())
         .merge(session::router())
-        .fallback(auth::extract::not_found);
+        .merge(planner::router(reading.clone()))
+        .merge(beatmap::router(reading.clone()))
+        .merge(profile::router(reading))
+        .fallback(auth::extract::not_found)
+        .method_not_allowed_fallback(method_not_allowed);
     auth::layer(routes, auth)
+}
+
+/// A path that is known with another method: 401 for anyone not logged in like every endpoint, else 405 as Spring answers
+async fn method_not_allowed(login: Option<auth::Login>, method: Method) -> Response {
+    if login.is_none() {
+        return auth::AuthError::NotLoggedIn.into_response();
+    }
+    auth::extract::problem(
+        StatusCode::METHOD_NOT_ALLOWED,
+        &format!("Method '{method}' is not supported."),
+    )
 }

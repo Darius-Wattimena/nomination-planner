@@ -6,7 +6,8 @@ use axum::routing::get;
 use axum::{Json, Router};
 use serde::Serialize;
 
-use crate::auth::{Login, RolePermission, User};
+use crate::auth::{Login, RolePermission};
+use crate::model::User;
 
 pub fn router() -> Router {
     Router::new().route("/v2/session", get(find))

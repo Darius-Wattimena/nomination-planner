@@ -2,6 +2,7 @@
 #![allow(dead_code)]
 
 pub mod planner;
+pub mod reading;
 pub mod seed;
 
 use std::sync::atomic::{AtomicU32, Ordering};

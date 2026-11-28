@@ -20,6 +20,10 @@ path = "src/discord/register_commands_main.rs"
 
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio", "query"] }
+# The ranked feed is kept and sent gzipped
+flate2 = "1.1.11"
+# Reading query strings the way Spring binds them, repeated and comma separated values included
+form_urlencoded = "1.2.3"
 # Checks the signature Discord puts on each interaction it sends
 ed25519-dalek = "3.0.0"
 # The default features use rustls with the ring provider and resolve mongodb+srv records, no OpenSSL

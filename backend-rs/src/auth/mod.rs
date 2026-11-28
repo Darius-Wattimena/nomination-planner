@@ -11,7 +11,8 @@
 //!    roles, [`Login`] for anyone logged in, or `Option<Login>` for `/v2/session`.
 //!
 //! Logging in itself is in `routes/login.rs`, with the osu! side in [`oauth`] and the osu! tokens of logged-in users in
-//! [`tokens`]. The users come from a [`LoginUsers`], which the data layer's `UserDataSource` implements once it is merged.
+//! [`tokens`]. The users come from a [`LoginUsers`], the planner's own being `service::login_users::StoreLoginUsers` on the
+//! user store.
 //!
 //! # What Spring Security did without being asked, and how this covers it
 //!
@@ -26,7 +27,7 @@
 //! | **Forged or unknown session cookies** | Not found, so not logged in | Not found, so not logged in, without asking MongoDB: every live session is in memory |
 //! | **Session lifetime** | 30 days without using it, 30 minutes for a login in progress | The same. Expiry is checked on every request; MongoDB removes expired sessions with a TTL index |
 //! | **Logout** | `POST /v2/logout` (CSRF checked), ends the session, clears the cookie, 204 | The same |
-//! | **CSRF** on changes | Token in the session, `X-CSRF-TOKEN` header on every method but GET, HEAD, TRACE and OPTIONS, only once there is a session | The same, compared in constant time. A missing or wrong token answers 401 with an empty body like the Kotlin backend (quirk 1, see `session.rs`) |
+//! | **CSRF** on changes | Token in the session, `X-CSRF-TOKEN` header on every method but GET, HEAD, TRACE and OPTIONS, only once there is a session | The same, compared in constant time. A missing or wrong token answers 403 "You are not allowed to do this", like the other refusals of someone logged in, where the Kotlin backend answered 401 with an empty body (quirk 1, fixed) |
 //! | **No session without logging in** | Every anonymous request to a protected endpoint made one (quirk 2) | Fixed: only starting a login makes one, and it is kept in memory only, at most [`session::MAX_LOGINS_IN_PROGRESS`] |
 //! | **Authorization header** | Ignored, only the session counts | Ignored, only the cookie is read |
 //! | **Every endpoint needs a login unless it says otherwise** | `anyRequest().authenticated()` | Each route takes an extractor stating its role; an unknown path answers 401 to anyone not logged in ([`extract::not_found`]). A route without an extractor is public, so a new route has to state one (see "Needs" below) |
@@ -39,18 +40,18 @@
 //!
 //! # Differences on purpose
 //!
+//! - A missing or wrong CSRF token answers 403 instead of Kotlin's 401 (quirk 1), so the website retries with a new token
+//!   instead of thinking the user logged out.
 //! - No session until someone starts logging in (quirk 2); a login in progress is not written to MongoDB, so a restart during
 //!   a login sends that browser to `/login?failed`.
 //! - Sessions are kept in memory and loaded once at the start, so the backend runs as one instance, as it already does for
 //!   the beatmaps. Each is written when it starts and ends, and its expiry at most once a day ([`session`]).
 //! - Sessions are in `rustSessions`, so the Kotlin backend's `sessions` stay as they are. Everyone logs in once at the switch.
 //!
-//! # Needs the data layer
+//! # Still to do
 //!
-//! - A [`LoginUsers`] backed by the users in MongoDB (`UserDataSource`), and with it `forceFindUserById` asking osu! about
-//!   someone logging in. Until then `main.rs` uses an empty [`InMemoryUsers`], so nobody can log in.
-//! - [`User`] and [`OsuRole`] here mirror the data layer's `model::User` and `model::Role`, and are replaced by them.
-//! - The Discord message of a login (`AuthService.logLogin`) goes through [`LoginUsers::report_login`].
+//! - The Discord message of a login (`AuthService.logLogin`) goes through [`LoginUsers::report_login`], which only logs it
+//!   until the Discord messages of phase 4 are wired.
 
 pub mod cors;
 pub mod extract;
@@ -73,9 +74,7 @@ use mongodb::Database;
 pub use extract::{Admin, AuthError, Authorized, Developer, Editor, Login, Viewer};
 pub use session::CurrentSession;
 pub use tokens::TokenError;
-pub use user::{
-    InMemoryUsers, LoginReport, LoginUsers, OsuRole, Permission, RolePermission, User, UserGamemode,
-};
+pub use user::{InMemoryUsers, LoginReport, LoginUsers, Permission, RolePermission};
 
 use crate::config::Config;
 

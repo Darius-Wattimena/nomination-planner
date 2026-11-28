@@ -5,6 +5,7 @@ mod auth_support;
 mod common;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use auth_support::{
     App, Browser, PLANNER, assert_answer_like_recorded, assert_cookies_like_recorded,
@@ -12,8 +13,11 @@ use auth_support::{
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use bnplanner::auth::session::COLLECTION;
-use bnplanner::auth::{Auth, InMemoryUsers, OsuRole, User, UserGamemode};
+use bnplanner::auth::{Auth, InMemoryUsers};
+use bnplanner::model::{Gamemode, Role, User, UserGamemode};
 use bnplanner::routes::{self, AppState};
+use bnplanner::service::reading::ReadingOptions;
+use bnplanner::store::{BeatmapEventStore, BeatmapStore, UserStore};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
@@ -66,7 +70,7 @@ async fn gives_each_session_its_own_csrf_token() {
     };
     assert_eq!(
         app.post("/test/viewer", Some(&swapped)).await.status,
-        StatusCode::UNAUTHORIZED
+        StatusCode::FORBIDDEN
     );
 }
 
@@ -119,16 +123,11 @@ async fn uses_the_roles_someone_has_right_now() {
         StatusCode::OK
     );
 
-    app.users.add(User {
-        osu_id: EDITOR.into(),
-        username: "Editor".into(),
-        gamemodes: vec![UserGamemode {
-            gamemode: "osu".into(),
-            role: OsuRole::Mapper,
-        }],
-        restricted: None,
-        interests: None,
-    });
+    app.users.add(User::new(
+        EDITOR,
+        "Editor",
+        vec![UserGamemode::new(Gamemode::Osu, Role::Mapper)],
+    ));
     assert_eq!(
         app.get("/test/editor", Some(&editor)).await.status,
         StatusCode::FORBIDDEN
@@ -229,26 +228,35 @@ async fn refuses_unknown_paths_like_spring() {
 
 // CSRF
 
+fn assert_csrf_refused(answer: &auth_support::Answer) {
+    assert_eq!(answer.status, StatusCode::FORBIDDEN);
+    assert_eq!(
+        answer.header("content-type"),
+        Some("application/problem+json")
+    );
+    assert_eq!(answer.json()["detail"], "You are not allowed to do this");
+}
+
 #[tokio::test]
 async fn only_accepts_changes_with_the_token_of_the_session() {
     let app = App::start().await;
     let editor = app.log_in(EDITOR).await;
 
-    // TODO(quirk 1): 401 with an empty body like the Kotlin backend, until the user decides
+    // 403 like any refusal of someone logged in, so the website retries with a new token. The Kotlin backend answered 401
+    // with an empty body (quirk 1, steps 138 and 139 in tests/contract/intended.md)
     let without = app
         .post(
             "/test/viewer",
             Some(&Browser::without_token(&editor.cookie)),
         )
         .await;
-    assert_answer_like_recorded(&without, 138, &app.osu);
-    assert_cookies_like_recorded(&without, 138);
+    assert_csrf_refused(&without);
+    assert!(without.set_cookies().is_empty());
     let wrong = Browser {
         cookie: editor.cookie.clone(),
         csrf: "made-up".into(),
     };
-    let wrong = app.post("/test/viewer", Some(&wrong)).await;
-    assert_answer_like_recorded(&wrong, 139, &app.osu);
+    assert_csrf_refused(&app.post("/test/viewer", Some(&wrong)).await);
 
     let right = app.post("/test/viewer", Some(&editor)).await;
     assert_eq!(right.status, StatusCode::OK);
@@ -270,11 +278,7 @@ async fn only_accepts_changes_with_the_token_of_the_session() {
             .uri("/test/viewer")
             .header(header::HOST, auth_support::HOST)
             .header(header::COOKIE, format!("PLANNER_SESSION={}", editor.cookie));
-        assert_eq!(
-            app.send(request, Body::empty()).await.status,
-            StatusCode::UNAUTHORIZED,
-            "{method}"
-        );
+        assert_csrf_refused(&app.send(request, Body::empty()).await);
     }
 
     // Nothing to protect without a session, that is left to the login check
@@ -486,11 +490,18 @@ async fn serves_logging_in_next_to_the_other_routes() {
     let auth = Auth::new(auth_support::settings(&app.osu), &app.db.db, users)
         .await
         .unwrap();
+    let reading = Arc::new(bnplanner::service::reading::Reading::new(
+        Arc::new(BeatmapStore::load(&app.db.db).await.unwrap()),
+        Arc::new(UserStore::load(&app.db.db).await.unwrap()),
+        Arc::new(BeatmapEventStore::new(&app.db.db).await.unwrap()),
+        ReadingOptions::new(Duration::from_millis(400)),
+    ));
     let router = routes::router_with_auth(
         AppState {
             db: app.db.db.clone(),
         },
         auth,
+        reading,
     );
     let call = |path: &str| {
         router.clone().oneshot(

@@ -1,15 +1,8 @@
 //! Starts everything: reads the settings, connects to MongoDB and answers HTTP until stopped.
 
 use std::process::ExitCode;
-use std::sync::Arc;
 
-use bnplanner::auth::{Auth, AuthSettings, InMemoryUsers};
 use bnplanner::config::Config;
-use bnplanner::discord::NoDiscord;
-use bnplanner::osu::SystemClock;
-use bnplanner::routes::{self, AppState};
-use bnplanner::service::Services;
-use bnplanner::{store, tasks};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
@@ -34,27 +27,14 @@ async fn main() -> ExitCode {
 }
 
 async fn run(config: Config) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let db = store::connect(&config.mongodb).await?;
-    // TODO(data layer): the users in MongoDB (UserDataSource) instead, until then nobody can log in
-    let users = Arc::new(InMemoryUsers::default());
-    let auth = Auth::new(AuthSettings::from_config(&config), &db, users).await?;
-
-    // The background tasks of osu!, when any is turned on. Discord isn't wired up yet, so they send no messages.
-    let background = if tasks::any_enabled(&config.osu) {
-        let services =
-            Services::load(&config, &db, Arc::new(NoDiscord), Arc::new(SystemClock)).await?;
-        tasks::start(&config.osu, &services)
-    } else {
-        Vec::new()
-    };
-
+    let app = bnplanner::build(&config, bnplanner::TestHooks::default()).await?;
     let listener = TcpListener::bind(("0.0.0.0", config.server.port)).await?;
     tracing::info!("Listening on {}", listener.local_addr()?);
 
-    axum::serve(listener, routes::router_with_auth(AppState { db }, auth))
+    axum::serve(listener, app.router)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
-    for task in background {
+    for task in app.tasks {
         task.abort();
     }
     tracing::info!("Stopped");

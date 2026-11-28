@@ -11,7 +11,7 @@ use auth_support::{
 };
 use axum::http::StatusCode;
 use bnplanner::auth::session::{COLLECTION, SESSION_LIFETIME};
-use bnplanner::auth::{OsuRole, User, UserGamemode};
+use bnplanner::model::{Gamemode, Role, User, UserGamemode};
 use mongodb::bson::{DateTime, doc};
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
@@ -263,16 +263,11 @@ async fn does_not_log_in_someone_unknown_when_osu_can_not_tell_more() {
 #[tokio::test]
 async fn brings_what_the_planner_knows_up_to_date_with_osu() {
     let app = App::start().await;
-    app.users.on_osu(User {
-        osu_id: "5".into(),
-        username: "New BN".into(),
-        gamemodes: vec![UserGamemode {
-            gamemode: "osu".into(),
-            role: OsuRole::Nominator,
-        }],
-        restricted: None,
-        interests: None,
-    });
+    app.users.on_osu(User::new(
+        "5",
+        "New BN",
+        vec![UserGamemode::new(Gamemode::Osu, Role::Nominator)],
+    ));
 
     let browser = app.log_in("5").await;
     let session = app.get("/v2/session", Some(&browser)).await.json();
@@ -388,7 +383,12 @@ async fn logs_out_like_the_recorded_logout() {
     let without_token = app
         .post("/v2/logout", Some(&Browser::without_token(&viewer.cookie)))
         .await;
-    assert_answer_like_recorded(&without_token, 140, &app.osu);
+    // 403, where the Kotlin backend answered 401 (quirk 1, step 140 in tests/contract/intended.md)
+    assert_eq!(without_token.status, StatusCode::FORBIDDEN);
+    assert_eq!(
+        without_token.json()["detail"],
+        "You are not allowed to do this"
+    );
     assert_eq!(
         app.get("/test/viewer", Some(&viewer)).await.status,
         StatusCode::OK

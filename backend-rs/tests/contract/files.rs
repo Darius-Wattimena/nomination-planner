@@ -171,3 +171,75 @@ pub async fn load_seed(db: &Database) {
         }
     }
 }
+
+pub fn intended_file() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/contract/intended.md")
+}
+
+/// A step the Rust backend answers differently from the Kotlin backend on purpose, from `tests/contract/intended.md`
+#[derive(Debug, Clone)]
+pub struct Intended {
+    pub id: String,
+    pub response: Response,
+    pub why: String,
+}
+
+/// The rows of the table of `tests/contract/intended.md`
+pub fn read_intended() -> Vec<Intended> {
+    let file = intended_file();
+    let text = std::fs::read_to_string(&file)
+        .unwrap_or_else(|error| panic!("can't read {}: {error}", file.display()));
+    text.lines()
+        .filter_map(|line| line.trim().strip_prefix('|')?.strip_suffix('|'))
+        .map(|row| row.split('|').map(str::trim).collect::<Vec<_>>())
+        // Rows of steps, not the header or its line
+        .filter(|cells| {
+            cells
+                .first()
+                .is_some_and(|it| it.starts_with(|c: char| c.is_ascii_digit()))
+        })
+        .map(|cells| {
+            assert_eq!(
+                cells.len(),
+                5,
+                "a row of {} has 5 columns: {cells:?}",
+                file.display()
+            );
+            let body = cells[3].trim_matches('`');
+            let body = serde_json::from_str(body).unwrap_or_else(|error| {
+                panic!(
+                    "the body of {} in {} isn't JSON: {error}",
+                    cells[0],
+                    file.display()
+                )
+            });
+            Intended {
+                id: cells[0].to_string(),
+                response: Response {
+                    status: cells[1].parse().expect("a status"),
+                    content_type: (cells[2] != "-").then(|| cells[2].to_string()),
+                    body,
+                    body_encoding: None,
+                },
+                why: cells[4].to_string(),
+            }
+        })
+        .collect()
+}
+
+/// Puts the intended answers in place of the recorded ones. Every intended step has to be a step.
+pub fn apply_intended(steps: &mut [Step], intended: &[Intended]) {
+    for difference in intended {
+        let step = steps
+            .iter_mut()
+            .find(|step| step.id() == difference.id)
+            .unwrap_or_else(|| {
+                panic!(
+                    "{} of {} is not a step",
+                    difference.id,
+                    intended_file().display()
+                )
+            });
+        step.response = difference.response.clone();
+    }
+}

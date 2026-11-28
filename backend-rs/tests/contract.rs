@@ -60,8 +60,9 @@ fn settings(osu_url: &str) -> Vec<(String, String)> {
 async fn the_backend_gives_the_recorded_answers() {
     // reqwest is built without a TLS provider of its own (the osu! and Discord clients pick ring), so this test picks it too
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let steps = files::read_steps();
+    let mut steps = files::read_steps();
     let passing = files::read_passing();
+    let intended = files::read_intended();
 
     // The seed is in MongoDB before the backend starts, as some of it is only read then
     let test_db = TestDb::new().await;
@@ -73,6 +74,10 @@ async fn the_backend_gives_the_recorded_answers() {
     mongo.db = test_db.name().to_string();
     // Stopped when the test ends
     let _kotlin;
+    // The steps the Rust backend answers differently on purpose, see tests/contract/intended.md
+    if kotlin_jar.is_none() {
+        files::apply_intended(&mut steps, &intended);
+    }
     let planner = match &kotlin_jar {
         None => start_rust_backend(&osu.url, mongo).await,
         Some(jar) => {
@@ -85,7 +90,22 @@ async fn the_backend_gives_the_recorded_answers() {
     let mut replay = Replay::new(&planner, osu);
     replay.log_in_roles().await;
     let results = replay.run(&steps).await;
-    let report = report::build(&results, &passing, &replay.login_failures());
+    let mut report = report::build(&results, &passing, &replay.login_failures());
+    if kotlin_jar.is_none() && !intended.is_empty() {
+        report.text.push_str(
+            "
+## Answered differently from Kotlin on purpose (tests/contract/intended.md)
+
+",
+        );
+        for difference in &intended {
+            report.text.push_str(&format!(
+                "- {}: {} instead of the recorded answer. {}
+",
+                difference.id, difference.response.status, difference.why
+            ));
+        }
+    }
 
     println!("{}", report.text);
     let name = if kotlin_jar.is_some() {
@@ -142,7 +162,14 @@ async fn start_rust_backend(osu_url: &str, mongo: bnplanner::config::Mongo) -> S
     })
     .expect("the recorded settings are valid");
     config.mongodb = mongo;
-    let app = bnplanner::app(&config).await.expect("the backend starts");
+    // The ranked feed is always current, as the Kotlin test turns the 30 seconds off
+    let hooks = bnplanner::TestHooks {
+        ranked_rebuild_every: Some(Duration::ZERO),
+    };
+    let app = bnplanner::build(&config, hooks)
+        .await
+        .expect("the backend starts")
+        .router;
     let listener = TcpListener::bind("127.0.0.1:0")
         .await
         .expect("a free port for the backend");

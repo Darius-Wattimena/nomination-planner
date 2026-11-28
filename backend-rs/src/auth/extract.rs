@@ -22,7 +22,8 @@ use serde::Serialize;
 use super::Auth;
 use super::session::{CurrentSession, SessionKey};
 use super::tokens::TokenError;
-use super::user::{Permission, RolePermission, User};
+use super::user::{Permission, RolePermission};
+use crate::model::User;
 
 /// A problem as Spring's `ProblemDetail` writes it, in the order the recorded answers have
 pub fn problem(status: StatusCode, detail: &str) -> Response {
@@ -68,7 +69,7 @@ impl IntoResponse for AuthError {
 /// Someone logged in, whatever their roles (`authenticated()`), with what the planner knows of them right now.
 #[derive(Clone)]
 pub struct Login {
-    pub user: User,
+    pub user: std::sync::Arc<User>,
     pub permission: RolePermission,
     /// To send along in the `X-CSRF-TOKEN` header with every change
     pub csrf_token: String,
@@ -77,14 +78,14 @@ pub struct Login {
 }
 
 impl Login {
-    pub fn osu_id(&self) -> &str {
+    pub fn osu_id(&self) -> &crate::model::Id {
         &self.user.osu_id
     }
 
     /// Their own osu! token, to ask osu! something on their behalf. Renewed with osu! when needed, so only asked for when
     /// needed. When osu! no longer accepts the login, this ends the session: they have to log in again.
     pub async fn access_token(&self) -> Result<String, TokenError> {
-        let token = self.auth.tokens().find(self.osu_id()).await;
+        let token = self.auth.tokens().find(&self.osu_id().to_string()).await;
         if token == Err(TokenError::Expired) {
             self.auth.sessions().end(&self.session).await;
         }

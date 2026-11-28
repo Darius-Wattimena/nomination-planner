@@ -19,7 +19,8 @@ use crate::auth::oauth::{CALLBACK_PATH, page_to_return_to};
 use crate::auth::session::{
     LoginInProgress, random_secret, removed_session_cookie, session_cookie,
 };
-use crate::auth::{Auth, CurrentSession, Login, LoginReport, User};
+use crate::auth::{Auth, CurrentSession, Login, LoginReport};
+use crate::model::User;
 
 pub fn router() -> Router {
     Router::new()
@@ -114,7 +115,7 @@ async fn finish(
     current: &CurrentSession,
     started: &LoginInProgress,
     code: &str,
-) -> Result<(User, String), String> {
+) -> Result<(std::sync::Arc<User>, String), String> {
     let token = auth
         .osu()
         .exchange_code(code, &started.pkce_verifier, &started.redirect_uri)
@@ -132,13 +133,14 @@ async fn finish(
             .ok_or_else(|| "[unknown_user] osu! did not tell who logged in".to_string())?,
     };
 
+    let user_id = user.osu_id.to_string();
     auth.tokens()
-        .save_login(&user.osu_id, &token)
+        .save_login(&user_id, &token)
         .await
         .map_err(|error| format!("Can't keep the osu! tokens: {error}"))?;
     let id = auth
         .sessions()
-        .log_in(current.key(), &user.osu_id, &user.username)
+        .log_in(current.key(), &user_id, &user.username)
         .await
         .map_err(|error| format!("Can't keep the session: {error}"))?;
     Ok((user, id))

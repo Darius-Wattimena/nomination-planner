@@ -93,9 +93,13 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 
 ### 2. Reading
 
-- [ ] `/v2/session` (also when not logged in), the planner feed and its long-poll, the ranked feed, former nominators.
-- [ ] Beatmaps: one, its history, the table and its count. Pairings of a profile.
-- [ ] Recorded answers match.
+- [x] `/v2/session` (also when not logged in), the planner feed and its long-poll, the ranked feed, former nominators. The
+      ranked feed is kept gzipped and sent as it is with an `ETag` (and `304` for a browser that has it).
+- [x] Beatmaps: one, its history, the table and its count. Pairings of a profile, from an index of who nominated what.
+- [x] Recorded answers match: every reading step before the first change (015–095), 138 of 316 steps in all. The reads after
+      a change wait for phase 4 and 5.
+- [x] Logging in with the users in MongoDB, asking osu! about whoever logs in (a minimal `forceFindUserById`, replaced by
+      phase 5's `UserService`).
 
 ### 3. Logging in
 
@@ -155,7 +159,9 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 ## Checking it behaves the same
 
 The replay of `contract/` runs with `cargo test --test contract` and writes `backend-rs/target/contract-report.md`. Steps that
-pass are listed in `backend-rs/tests/contract/passing.txt`, so one that passed can't quietly break later.
+pass are listed in `backend-rs/tests/contract/passing.txt`, so one that passed can't quietly break later. Where the Rust backend answers
+differently on purpose, the step and its answer are in `backend-rs/tests/contract/intended.md`, the only place for such
+differences.
 
 Three things together:
 
@@ -194,8 +200,8 @@ Recorded as the Kotlin backend behaves today. For each, the Rust backend either 
 answer the website sees are decided one by one.
 
 1. A missing or wrong CSRF token gets 401 with an empty body instead of 403, so the website thinks the user isn't logged in.
-   *Decided: Rust answers 403, the standard status, which the website already handles by reloading the session and retrying
-   with the new token. Listed as an intended difference in the replay.*
+   *Fixed in Rust: 403 "You are not allowed to do this", the standard status and like every refusal of someone logged in, so
+   the website reloads the session and retries with the new token. Listed in `backend-rs/tests/contract/intended.md`.*
 2. Every anonymous request to a protected endpoint creates a session in MongoDB and a `JSESSIONID`, so anyone can fill the
    `sessions` collection. *Fix in Rust: no session until someone logs in.*
 3. Changing a nominator from nobody to nobody still moves `dateUpdated`, wakes every open planner and sends a Discord message.
@@ -222,7 +228,7 @@ looks at them then.
 |---|---|
 | 0. Groundwork | done |
 | 1. Data | done |
-| 2. Reading | not started |
+| 2. Reading | done |
 | 3. Logging in | done |
 | 4. Changing things | not started |
 | 5. osu! | done |

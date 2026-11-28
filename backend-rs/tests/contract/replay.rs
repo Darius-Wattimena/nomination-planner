@@ -259,8 +259,9 @@ impl Replay {
         // TODO: the Kotlin test holds background work during some steps and waits for it after others (README, "What the
         // Kotlin test does around some steps"): the import of missing beatmaps (import-missing to
         // sync-waiting-while-searching), the developer import (import-start to import-while-running), the ranked history
-        // import (history-start to history-stop, and history-modes), and the admin syncs. The Rust backend needs a hook for
-        // that once it has that background work.
+        // import (history-start to history-stop, and history-modes), and the admin syncs. The ranked feed's 30 seconds are
+        // off already (`bnplanner::TestHooks`). For the rest, `bnplanner::App::background` can be waited for once that work
+        // runs through it (phase 4/5); holding it needs a hook of its own.
         let prepared = match self.prepare(step).await {
             Ok(prepared) => prepared,
             Err(reason) => return unreachable(step, reason),

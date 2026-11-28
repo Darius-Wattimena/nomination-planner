@@ -13,7 +13,7 @@ use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use bnplanner::auth::{
-    self, Admin, Auth, AuthSettings, Authorized, Developer, Editor, InMemoryUsers, User, Viewer,
+    self, Admin, Auth, AuthSettings, Authorized, Developer, Editor, InMemoryUsers, Viewer,
 };
 use bnplanner::config::Config;
 use bnplanner::routes;
@@ -124,6 +124,8 @@ async fn answer(State(state): State<Arc<OsuState>>, request: Request) -> Respons
             ),
         },
         ("GET", "/api/v2/me") => (200, format!(r#"{{"id":"{me}","username":"Someone"}}"#)),
+        // Looking up who logs in: unavailable, so the planner uses what it knows of them
+        ("GET", path) if path.starts_with("/api/v2/users/") => (503, r#"{"error":null}"#.to_string()),
         _ => (404, r#"{"error":null}"#.to_string()),
     };
     (
@@ -137,7 +139,7 @@ async fn answer(State(state): State<Arc<OsuState>>, request: Request) -> Respons
 // The backend
 
 /// The users of the recorded answers, with string ids as stored
-pub fn seed_users() -> Vec<User> {
+pub fn seed_users() -> Vec<bnplanner::model::User> {
     let text = std::fs::read_to_string(contract_dir().join("seed/users.json")).unwrap();
     let documents: Vec<serde_json::Map<String, Value>> = serde_json::from_str(&text).unwrap();
     documents
@@ -179,6 +181,8 @@ pub struct App {
     pub users: Arc<InMemoryUsers>,
     pub osu: FakeOsu,
     pub db: TestDb,
+    /// Of the whole planner, see [`App::planner`]
+    pub reading: Option<Arc<bnplanner::service::reading::Reading>>,
 }
 
 /// The settings of the recorded answers (`contract/README.md`)
@@ -209,7 +213,59 @@ impl App {
             users,
             osu,
             db,
+            reading: None,
         }
+    }
+
+    /// The whole planner as `main.rs` starts it, on this database, with the users of the database logging in through the
+    /// fake osu!. `auth` and `users` are of their own and unused.
+    pub async fn planner(db: TestDb, hooks: bnplanner::TestHooks) -> Self {
+        let osu = FakeOsu::start().await;
+        let mut config = Config::default();
+        config.osu.client_id = "14229".into();
+        config.osu.client_secret = "made-up-secret".into();
+        config.osu.base_url = osu.url.clone();
+        config.osu.min_request_interval_millis = 0;
+        config.planner.developers = "2369776".into();
+        config.planner.wait_millis = 400;
+        config.mongodb = crate::common::test_mongo();
+        config.mongodb.db = db.name().to_string();
+        let planner = bnplanner::build(&config, hooks).await.unwrap();
+        let users = Arc::new(InMemoryUsers::default());
+        let auth = Auth::new(settings(&osu), &db.db, users.clone())
+            .await
+            .unwrap();
+        Self {
+            router: planner.router,
+            auth,
+            users,
+            osu,
+            db,
+            reading: Some(planner.reading),
+        }
+    }
+
+    /// A request with headers of its own
+    pub async fn get_with(
+        &self,
+        path: &str,
+        browser: Option<&Browser>,
+        headers: &[(&str, &str)],
+    ) -> Answer {
+        let mut request = browser_request("GET", path, browser);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        self.send(request, Body::empty()).await
+    }
+
+    /// Any method, with the CSRF token of the browser
+    pub async fn call(&self, method: &str, path: &str, browser: Option<&Browser>) -> Answer {
+        let mut request = browser_request(method, path, browser);
+        if let Some(browser) = browser {
+            request = request.header("X-CSRF-TOKEN", &browser.csrf);
+        }
+        self.send(request, Body::empty()).await
     }
 
     pub fn router(auth: &Auth) -> Router {
@@ -361,7 +417,9 @@ impl Browser {
 pub struct Answer {
     pub status: StatusCode,
     pub headers: HeaderMap,
+    /// As text, anything that isn't UTF-8 replaced
     pub body: String,
+    pub bytes: Vec<u8>,
 }
 
 impl Answer {
@@ -372,7 +430,8 @@ impl Answer {
         Self {
             status,
             headers,
-            body: String::from_utf8(body.to_vec()).unwrap(),
+            body: String::from_utf8_lossy(&body).into_owned(),
+            bytes: body.to_vec(),
         }
     }
 

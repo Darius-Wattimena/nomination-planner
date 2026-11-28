@@ -1,12 +1,21 @@
-//! The planner's rules: users, syncing with osu!, the jobs queue, the role history. Each service is shared as an `Arc` by the
-//! routes and the background tasks, see [`Services`].
+//! The planner's rules: beatmaps, users, syncing with osu!, the jobs queue, the role history, feeds and reading. Each service
+//! is shared as an `Arc` by the routes and the background tasks, see [`Services`].
 //!
 //! Like the stores, a service that finds nothing new changes nothing: it writes nothing, marks nothing in a change log and
 //! sends no Discord message.
 
+pub mod background;
+pub mod beatmap_reads;
 pub mod beatmap_sync;
+pub mod feed_tokens;
 pub mod jobs;
+pub mod live_updates;
+pub mod login_users;
 pub mod mode_guesser;
+pub mod planner;
+pub mod profile;
+pub mod ranked;
+pub mod reading;
 pub mod role_history;
 pub mod sync;
 pub mod text;

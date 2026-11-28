@@ -90,6 +90,10 @@ The summary is printed (with `--nocapture`) and written to `target/contract-repo
 - why steps can't be reached, and for each step that differs, where its answer differs (`.beatmaps[2].note: recorded "x", got
   "y"`), with what osu! was asked for information.
 
+Where the Rust backend answers differently from the Kotlin backend on purpose, like a CSRF token refused with 403 instead of
+401 (Kotlin quirk 1), the step and the answer expected instead are in [`tests/contract/intended.md`](tests/contract/intended.md),
+with why. The replay compares those steps with that answer, and the report lists them. It's the only place for such differences.
+
 The unit tests of the comparison itself are in [`tests/contract/compare.rs`](tests/contract/compare.rs), and run with the
 replay.
 
