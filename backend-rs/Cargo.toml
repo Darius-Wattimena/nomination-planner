@@ -17,14 +17,18 @@ path = "src/main.rs"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio", "query"] }
 # The default features use rustls with the ring provider and resolve mongodb+srv records, no OpenSSL
 mongodb = "3.10.2"
-serde = { version = "1.0.229", features = ["derive"] }
+# The caches shared between requests and background jobs, see store/
+parking_lot = "0.12.5"
+serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = "1.0.154"
 serde_yaml_ng = "0.10.0"
-tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "env-filter", "std"] }
 
 [dev-dependencies]
+# Keeps the fields of contract/seed/ in their order, so documents can be compared byte for byte. Tests only.
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
 http-body-util = "0.1.5"
 tower = { version = "0.5.3", features = ["util"] }
 

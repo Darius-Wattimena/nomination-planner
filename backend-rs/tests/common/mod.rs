@@ -1,6 +1,9 @@
 //! Helpers shared by the tests. Each test file that uses them starts with `mod common;`.
 #![allow(dead_code)]
 
+pub mod planner;
+pub mod seed;
+
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -51,6 +54,13 @@ impl TestDb {
 
     pub fn name(&self) -> &str {
         &self.mongo.db
+    }
+
+    /// A database with the documents of `contract/seed/`, as the Kotlin backend left them
+    pub async fn with_seed() -> Self {
+        let test = Self::new().await;
+        seed::load(&test.db).await;
+        test
     }
 
     pub fn state(&self) -> AppState {
