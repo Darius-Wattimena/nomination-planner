@@ -2,9 +2,24 @@ name: Release
 
 # A version tag, like v2.0.0, builds and checks the backend and frontend once. Each environment then waits for an
 # approval in GitHub before it gets exactly that build.
+#
+# Run workflow (on a tag, or a branch) does the same for one environment, or with upload only adds the backend as an
+# application version, for an environment that infra/planner.yml is about to create or replace (docs/rust-switch.md).
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: The GitHub environment, whose variables say where it goes
+        type: choice
+        options: [beta]
+        default: beta
+      action:
+        description: deploy runs the backend and the website, upload only adds the backend as a version
+        type: choice
+        options: [deploy, upload]
+        default: deploy
 
 permissions:
   contents: read
@@ -18,9 +33,11 @@ jobs:
 
   beta:
     needs: [backend, frontend]
+    if: github.event_name == 'push' || inputs.environment == 'beta'
     uses: ./.github/workflows/deploy.yml
     with:
       environment: beta
+      action: ${{ inputs.action || 'deploy' }}
     permissions:
       contents: read
       id-token: write

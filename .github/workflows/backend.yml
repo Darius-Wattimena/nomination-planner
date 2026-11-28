@@ -21,38 +21,83 @@ defaults:
   run:
     working-directory: backend
 
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: always
+
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    services:
+      # The tests give each test a database of its own on this MongoDB, as on a developer's machine
+      mongodb:
+        image: mongo:8
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: corretto
-          java-version: 21
+      # The version in rust-toolchain.toml, with rustfmt and clippy
+      - run: rustup toolchain install
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-
-      # The MongoDB the tests start, downloaded once
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.embedmongo
-          key: embedmongo-${{ runner.os }}-v1
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            backend/target
+          key: cargo-test-${{ runner.os }}-${{ hashFiles('backend/rust-toolchain.toml', 'backend/Cargo.lock') }}
+          restore-keys: cargo-test-${{ runner.os }}-
 
-      # Tests, formatting and the coverage check
-      - run: ./gradlew build
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+
+  # The binary Beanstalk runs on Graviton. Built on Amazon Linux 2023 itself, so it never needs a newer glibc than the
+  # servers have (Ubuntu 24.04's is newer).
+  release:
+    needs: test
+    runs-on: ubuntu-24.04-arm
+    container: amazonlinux:2023
+    steps:
+      - name: Install the build tools
+        working-directory: /
+        run: |
+          dnf install -y --setopt=install_weak_deps=False gcc tar gzip git zip findutils
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            backend/target
+          key: cargo-release-arm64-${{ hashFiles('backend/rust-toolchain.toml', 'backend/Cargo.lock') }}
+          restore-keys: cargo-release-arm64-
+
+      - run: rustup toolchain install
+      - run: cargo build --release --locked --target aarch64-unknown-linux-gnu
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
         with:
-          name: backend-test-results
-          path: backend/build/reports
+          name: backend-arm64
+          path: backend/target/aarch64-unknown-linux-gnu/release/bnplanner
           retention-days: 14
+
+      # What Beanstalk gets, see bundle.sh. Only the Release workflow deploys it.
+      - run: ./bundle.sh target/aarch64-unknown-linux-gnu/release/bnplanner bnplanner.zip
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: backend-bundle
-          path: backend/build/libs/bnplanner.zip
+          path: backend/bnplanner.zip
           retention-days: 14
-

@@ -1,70 +1,92 @@
-# Switching to the Rust backend, and back
+# The beta to Rust, and production on Rust
 
-The steps for phase 9 of [the rewrite](rust-rewrite.md), for the `beta` stack (`bnplanner-beta`, `beta-bnplanner.greaper.net`).
-Another stack works the same with its own names. Nothing here runs on its own: every step is a command you run or a button
-you press.
+Phase 9 of [the rewrite](rust-rewrite.md). The Rust backend in [`backend/`](../backend) is the planner's only backend: the Kotlin
+one is removed (its last commit is the local tag `kotlin-backend-final`). Two things are left to do in AWS, once each:
+
+1. **Move the beta** (`bnplanner-beta`, `beta-bnplanner.greaper.net`), which still runs the Kotlin backend on Tomcat, to the Rust
+   backend. There is no going back to Kotlin afterwards; going back means the previous Rust version.
+2. **Set up production** (`bnplanner.greaper.net`) with the same template, on Rust from the start.
+
+Nothing here runs on its own: every step is a command you run or a button you press.
 
 ## How it works
 
-| | Kotlin (today) | Rust |
+| | The beta today (Kotlin) | Rust, the beta after the move and production |
 |---|---|---|
 | Beanstalk platform | Tomcat 11 Corretto 21 on Amazon Linux 2023 | Go 1 on Amazon Linux 2023, only for nginx and the `Procfile`. The planner is a prebuilt binary. |
-| Bundle | `backend/build/libs/bnplanner.zip`: `ROOT.war` and `.platform/` | `bnplanner-rs.zip` from [`backend-rs/bundle.sh`](../backend-rs/bundle.sh): `Procfile`, `bin/bnplanner`, `.platform/` |
+| Bundle | `ROOT.war` and `.platform/` | `bnplanner.zip` from [`backend/bundle.sh`](../backend/bundle.sh): `Procfile`, `bin/bnplanner`, `.platform/` |
 | nginx → backend | `127.0.0.1:8080` | `127.0.0.1:5000`, the `PORT` the template sets |
 | Settings | `mongodb.host`, `osu.clientId`, … as Java properties | the same keys as environment variables: `MONGODB_HOST`, `OSU_CLIENTID`, … |
 | Memory settings | `Xms 512m`, `Xmx 1280m` | none |
 | Passwords | Secrets Manager → `/etc/bnplanner/secrets.yml` (readable by Tomcat) | the same secret and file, readable by `webapp` |
 | Certificate, CloudFront, security group | | unchanged |
 | Discord slash commands | gateway (a connection JDA keeps open) | Discord POSTs them to `/v2/discord/interactions` |
-| Beanstalk environment | `bnplanner-beta` | `bnplanner-beta-rs` |
-| Deployed by | Release (a `v*` tag) → [`deploy.yml`](../.github/workflows/deploy.yml) | **Deploy (Rust)** by hand → [`deploy-rs.yml`](../.github/workflows/deploy-rs.yml) |
+| Beanstalk environment | `bnplanner-beta` | `bnplanner-beta-rs`; production `bnplanner-production` |
+| Deployed by | Release (a `v*` tag) | Release (a `v*` tag, or Run workflow): [`release.yml`](../.github/workflows/release.yml) → [`deploy.yml`](../.github/workflows/deploy.yml) |
 
-`BackendLanguage` in [`infra/planner.yml`](../infra/planner.yml) picks one. CloudFormation can't move an environment to
-another platform in place (a new `SolutionStackName` replaces the environment, and a replacement needs a new name), so each
-backend has its own environment name. Changing `BackendLanguage`:
+[`infra/planner.yml`](../infra/planner.yml) only runs the Rust backend. CloudFormation can't move an environment to another
+platform in place: a new `SolutionStackName` replaces the environment, and a replacement needs a new name. So the beta's move
+gives the template a new `EnvironmentName`, `bnplanner-beta-rs`, and one `aws cloudformation deploy`:
 
 1. creates the new environment next to the old one, running `VersionLabel`, with its own instance and fixed IP address,
 2. points the origin address (`OriginRecord`) at the new IP address,
 3. removes the old environment.
 
-So the switch and the way back are the same one command, and if the new environment fails to start, CloudFormation rolls back
-and the old one keeps running untouched. Both take 10 to 20 minutes. The application versions belong to the application
-`bnplanner`, not to an environment, so the last Kotlin version stays there to go back to.
+If the new environment fails to start, CloudFormation rolls back and the old one keeps running untouched. It takes 10 to 20
+minutes. Both backends read and write the same MongoDB documents, so nothing is migrated. Sessions can't move between them:
+everyone logs in once more.
 
-The two backends read and write the same MongoDB documents, so nothing is migrated either way. Sessions can't move between
-them: everyone logs in once more after each switch.
+Production gets no `EnvironmentName` and is called `bnplanner-production`.
 
-## Once, well before
+## Deploying, and going back
 
-- [ ] **Apply the new template as it is**, with no new parameters, in a change set first. It must change nothing (all new
-      parameters default to today's values):
+The Release workflow is the one way to deploy, for every environment:
 
-  ```powershell
-  aws cloudformation create-change-set --region eu-west-1 --profile admin --stack-name bnplanner-beta --change-set-name parameterized --template-body file://infra/planner.yml --capabilities CAPABILITY_NAMED_IAM --parameters ParameterKey=CloudFrontCertificateArn,UsePreviousValue=true ParameterKey=MongoHost,UsePreviousValue=true ParameterKey=MongoUsername,UsePreviousValue=true ParameterKey=MongoPassword,UsePreviousValue=true ParameterKey=OsuClientId,UsePreviousValue=true ParameterKey=OsuClientSecret,UsePreviousValue=true ParameterKey=DiscordToken,UsePreviousValue=true
-  ```
+- **A `v*` tag** builds and tests `backend/` and the website once; each environment then waits for its approval and gets the
+  backend first, then the website.
+- **Run workflow** (GitHub → Actions → Release, on a tag or a branch) does the same for the environment you pick, with an
+  action:
+  - `deploy`: as for a tag.
+  - `upload`: only adds the backend as an application version and names it in the run's summary (like `v2.1.0-14-1`), for the
+    `VersionLabel` of an environment that `infra/planner.yml` is about to create or replace. Nothing runs it, the website
+    isn't touched.
 
-  ```powershell
-  aws cloudformation describe-change-set --region eu-west-1 --profile admin --stack-name bnplanner-beta --change-set-name parameterized --query "Changes[].ResourceChange.[Action,LogicalResourceId,Replacement]" --output table
-  ```
+A deploy waits until Beanstalk runs the new version, and goes back to the version that ran before when it doesn't come up
+healthy (the website isn't deployed then). An environment that doesn't exist stops the deploy before anything changes.
 
-  Execute it only when the list is empty (or only shows `Backend` as `Modify` with `Replacement: False`), otherwise delete it
-  and look at what differs. Add any other parameter the stack was created with to the list, with `UsePreviousValue=true`.
+**Going back** by hand, to the previous Rust version (a minute of downtime; the labels are in Beanstalk → Applications →
+bnplanner → Application versions):
 
-- [ ] **The Go platform's current name:** set `RustSolutionStackName` to the newest one.
+```powershell
+aws elasticbeanstalk update-environment --region eu-west-1 --profile admin --environment-name bnplanner-beta-rs --version-label <earlier label>
+```
+
+The website of that earlier version: Release → Run workflow on its tag, `deploy`. That builds the same code again and deploys
+backend and website together.
+
+## Moving the beta
+
+### Once, well before
+
+- [ ] **The Go platform's current name.** If it is newer than `GoSolutionStackName` in the template, pass it along when
+      moving (`GoSolutionStackName=...`):
 
   ```powershell
   aws elasticbeanstalk list-available-solution-stacks --region eu-west-1 --query "SolutionStacks[?contains(@, 'Amazon Linux 2023') && contains(@, 'running Go')]"
   ```
 
-- [ ] **The application's version lifecycle** must not delete the last Kotlin version (Beanstalk console → Applications →
-      bnplanner → Application versions → Settings). Off, or keeping at least the last 10 versions.
+- [ ] **The application's version lifecycle** must keep enough versions to go back to (Beanstalk console → Applications →
+      bnplanner → Application versions → Settings): off, or keeping at least the last 10 versions.
+
+- [ ] **Upload a Rust version:** GitHub → Actions → *Release* → Run workflow, on `master` once this is merged (or a tag on it),
+      environment `beta`, action `upload`, and approve it. The run's summary names it: the **label**.
 
 - [ ] **Rehearse on a throwaway environment**, about a week before. It proves the platform, the hooks, the passwords file, the
-      setting names and the start, without touching the running one. Upload a version first (*Deploy (Rust)* with `upload`,
-      see below), and use a copy of the database with everything that writes or posts turned off:
+      setting names and the start, without touching the running beta. Use a copy of the database with everything that writes
+      or posts turned off:
 
   ```powershell
-  aws elasticbeanstalk create-environment --region eu-west-1 --profile admin --application-name bnplanner --environment-name bnplanner-rehearsal --solution-stack-name "64bit Amazon Linux 2023 v4.11.4 running Go 1" --version-label <rs label> --option-settings Namespace=aws:elasticbeanstalk:environment,OptionName=EnvironmentType,Value=SingleInstance Namespace=aws:ec2:instances,OptionName=InstanceTypes,Value=t4g.small Namespace=aws:ec2:instances,OptionName=SupportedArchitectures,Value=arm64 Namespace=aws:autoscaling:launchconfiguration,OptionName=IamInstanceProfile,Value=bnplanner-beta-backend Namespace=aws:autoscaling:launchconfiguration,OptionName=DisableIMDSv1,Value=true Namespace=aws:elasticbeanstalk:application:environment,OptionName=CERTIFICATE_DOMAIN,Value=beta-bnplanner-origin.greaper.net Namespace=aws:elasticbeanstalk:application:environment,OptionName=SECRET_ID,Value=bnplanner-beta/backend Namespace=aws:elasticbeanstalk:application:environment,OptionName=PORT,Value=5000 Namespace=aws:elasticbeanstalk:application:environment,OptionName=MONGODB_HOST,Value=<host> Namespace=aws:elasticbeanstalk:application:environment,OptionName=MONGODB_USERNAME,Value=<user> Namespace=aws:elasticbeanstalk:application:environment,OptionName=MONGODB_DB,Value=<copy of the database>
+  aws elasticbeanstalk create-environment --region eu-west-1 --profile admin --application-name bnplanner --environment-name bnplanner-rehearsal --solution-stack-name "64bit Amazon Linux 2023 v4.11.4 running Go 1" --version-label <label> --option-settings Namespace=aws:elasticbeanstalk:environment,OptionName=EnvironmentType,Value=SingleInstance Namespace=aws:ec2:instances,OptionName=InstanceTypes,Value=t4g.small Namespace=aws:ec2:instances,OptionName=SupportedArchitectures,Value=arm64 Namespace=aws:autoscaling:launchconfiguration,OptionName=IamInstanceProfile,Value=bnplanner-beta-backend Namespace=aws:autoscaling:launchconfiguration,OptionName=DisableIMDSv1,Value=true Namespace=aws:elasticbeanstalk:application:environment,OptionName=CERTIFICATE_DOMAIN,Value=beta-bnplanner-origin.greaper.net Namespace=aws:elasticbeanstalk:application:environment,OptionName=SECRET_ID,Value=bnplanner-beta/backend Namespace=aws:elasticbeanstalk:application:environment,OptionName=PORT,Value=5000 Namespace=aws:elasticbeanstalk:application:environment,OptionName=MONGODB_HOST,Value=<host> Namespace=aws:elasticbeanstalk:application:environment,OptionName=MONGODB_USERNAME,Value=<user> Namespace=aws:elasticbeanstalk:application:environment,OptionName=MONGODB_DB,Value=<copy of the database>
   ```
 
   It gets the default security group (port 80 open) and no address in DNS, so check it from the instance itself: Session
@@ -77,34 +99,38 @@ them: everyone logs in once more after each switch.
   aws elasticbeanstalk terminate-environment --region eu-west-1 --profile admin --environment-name bnplanner-rehearsal
   ```
 
-## The day before
+### The day before
 
-- [ ] **Shorter DNS time for the origin address**, so CloudFront follows the new IP address within a minute instead of five:
+- [ ] **The Discord public key:** Discord developer portal → Applications → the beta's bot → General Information → Public Key.
+      Not a secret, it goes into the `DiscordPublicKey` parameter.
 
-  ```powershell
-  aws cloudformation deploy --region eu-west-1 --profile admin --stack-name bnplanner-beta --template-file infra/planner.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides OriginTtl=60
-  ```
-
-- [ ] **Upload the Rust version:** GitHub → Actions → *Deploy (Rust)* → Run workflow, on `rust-backend` (or a tag on it),
-      environment `beta`, action `upload`, and approve it. It builds and tests `backend-rs/`, then only adds the bundle as an
-      application version. The run's summary names it, like `rs-rust-backend-1a2b3c4-12-1`: the **rs label**.
-
-- [ ] **Write down the Kotlin version running now**, the **Kotlin label** to go back to:
+- [ ] **Optional, a shorter DNS time for the origin address.** CloudFront may keep reaching the old instance's address for up
+      to `OriginTtl` (300) seconds after the move, while CloudFormation removes it. To make that a minute, lower it with the
+      template the beta runs now, from the tag (the current template would already move it):
 
   ```powershell
-  aws elasticbeanstalk describe-environments --region eu-west-1 --environment-names bnplanner-beta --query "Environments[0].[VersionLabel,SolutionStackName]" --output text
+  git show kotlin-backend-final:infra/planner.yml > $env:TEMP\planner-kotlin.yml
   ```
 
-- [ ] **The Discord public key:** Discord developer portal → Applications → the planner's bot → General Information →
-      Public Key. Not a secret, it goes into the `DiscordPublicKey` parameter.
+  ```powershell
+  aws cloudformation create-change-set --region eu-west-1 --profile admin --stack-name bnplanner-beta --change-set-name ttl --template-body file://$env:TEMP\planner-kotlin.yml --capabilities CAPABILITY_NAMED_IAM --parameters ParameterKey=OriginTtl,ParameterValue=60 ParameterKey=CloudFrontCertificateArn,UsePreviousValue=true ParameterKey=MongoHost,UsePreviousValue=true ParameterKey=MongoUsername,UsePreviousValue=true ParameterKey=MongoPassword,UsePreviousValue=true ParameterKey=OsuClientId,UsePreviousValue=true ParameterKey=OsuClientSecret,UsePreviousValue=true ParameterKey=DiscordToken,UsePreviousValue=true
+  ```
 
-## The switch
+  ```powershell
+  aws cloudformation describe-change-set --region eu-west-1 --profile admin --stack-name bnplanner-beta --change-set-name ttl --query "Changes[].ResourceChange.[Action,LogicalResourceId,Replacement]" --output table
+  ```
+
+  Execute it (`aws cloudformation execute-change-set` with the same names) only when it changes `OriginRecord` and nothing is
+  replaced, otherwise delete it and skip this step. Add any other parameter the stack was created with, with
+  `UsePreviousValue=true`.
+
+### The move
 
 At a quiet moment. Tell the users they'll have to log in again.
 
 1. **Stop the Kotlin bot and background jobs**, so they never run next to the Rust ones (each change would be posted to
    Discord twice, and both would sync from osu!). This restarts Tomcat, about a minute; the planner itself keeps working.
-   The environment is removed in the next step anyway, so this change isn't kept anywhere.
+   The environment is removed in step 3 anyway, so this change isn't kept anywhere.
 
    ```powershell
    aws elasticbeanstalk update-environment --region eu-west-1 --profile admin --environment-name bnplanner-beta --option-settings Namespace=aws:elasticbeanstalk:application:environment,OptionName=discord.enabled,Value=false Namespace=aws:elasticbeanstalk:application:environment,OptionName=osu.follow-events.enabled,Value=false Namespace=aws:elasticbeanstalk:application:environment,OptionName=osu.follow-groups.enabled,Value=false Namespace=aws:elasticbeanstalk:application:environment,OptionName=osu.background-sync.enabled,Value=false
@@ -114,15 +140,18 @@ At a quiet moment. Tell the users they'll have to log in again.
    aws elasticbeanstalk wait environment-updated --region eu-west-1 --environment-names bnplanner-beta
    ```
 
-   From here until step 3, slash commands in Discord get no answer.
+   From here until step 4, slash commands in Discord get no answer.
 
-2. **Switch.** The passwords and every other parameter keep their values:
+2. **GitHub:** Settings → Environments → beta → Variables: `BEANSTALK_ENVIRONMENT` = `bnplanner-beta-rs`. A release in the
+   minutes until step 3 is done then stops at "Check the environment", instead of putting the Rust bundle on Tomcat.
+
+3. **Move.** The passwords and every other parameter keep their values:
 
    ```powershell
-   aws cloudformation deploy --region eu-west-1 --profile admin --stack-name bnplanner-beta --template-file infra/planner.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides BackendLanguage=rust VersionLabel=<rs label> DiscordPublicKey=<public key>
+   aws cloudformation deploy --region eu-west-1 --profile admin --stack-name bnplanner-beta --template-file infra/planner.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides EnvironmentName=bnplanner-beta-rs VersionLabel=<label> DiscordPublicKey=<public key>
    ```
 
-   What the template changes for the new environment, so nothing has to be set by hand in Beanstalk:
+   What the template sets on the new environment, so nothing has to be set by hand in Beanstalk:
    - the Go platform instead of Tomcat, and no `Xms`/`Xmx` (the Go platform would refuse the Tomcat settings),
    - `PORT=5000`, where nginx sends the requests,
    - every setting under its environment variable name (`MONGODB_HOST`, `OSU_CLIENTID`, `LOGIN_WEBSITEURL`,
@@ -132,25 +161,22 @@ At a quiet moment. Tell the users they'll have to log in again.
      `discord.token`) in the same file.
 
    If it fails, CloudFormation goes back on its own and `bnplanner-beta` runs Kotlin as before. Turn its bot and jobs back on
-   (step 1 with `true`) and look at the stack's events and `/var/log/eb-hooks.log` of the failed instance (it's in the
-   environment's logs in CloudWatch until it's removed).
+   (step 1 with `true`), set `BEANSTALK_ENVIRONMENT` back to `bnplanner-beta`, and look at the stack's events and
+   `/var/log/eb-hooks.log` of the failed instance (it's in the environment's logs in CloudWatch until it's removed). Until the
+   move works, don't push a tag: the beta can only run Rust versions from now on.
 
-3. **Discord:** developer portal → the planner's bot → General Information → **Interactions Endpoint URL** =
+4. **Discord:** developer portal → the beta's bot → General Information → **Interactions Endpoint URL** =
    `https://beta-bnplanner.greaper.net/v2/discord/interactions` → Save. Discord sends a PING and a call with a wrong signature
-   straight away, so this only saves once the Rust backend answers on the address (step 2 done, and up to a minute for the
+   straight away, so this only saves once the Rust backend answers on the address (step 3 done, and up to `OriginTtl` for the
    origin address). From then on Discord sends slash commands there instead of over the gateway. Then register the commands
-   once for the whole application, with the bot token from the secret, from `backend-rs/`:
+   once for the whole application, with the bot token from the secret, from `backend/`:
 
    ```powershell
    $env:DISCORD_TOKEN = "<bot token>"; cargo run --bin register-discord-commands
    ```
 
    This also removes the copies JDA registered in each server, so `/planner` shows once. Try `/planner register` and
-   `/planner remove` in a test channel (`backend-rs/src/discord/README.md` has the details).
-
-4. **GitHub:** Settings → Environments → beta → Variables: `BEANSTALK_ENVIRONMENT` = `bnplanner-beta-rs` (the stack's output
-   `BackendEnvironment`). From now on *Deploy (Rust)* with `deploy` puts new Rust versions on it, and a `v*` tag no longer
-   deploys anything: the Kotlin deploy stops at "Check the environment runs Tomcat". That includes the website, see Risks.
+   `/planner remove` in a test channel (`backend/src/discord/README.md` has the details).
 
 5. **Check it:**
 
@@ -165,9 +191,68 @@ At a quiet moment. Tell the users they'll have to log in again.
    Then log in on the website, open the planner, change something and see it arrive in another browser (the long-poll), and
    see that a beatmap change is posted to Discord once.
 
-6. **A few days later**, when going back is no longer likely: `OriginTtl=300` again, as on the day before.
+6. **Afterwards:** leave the version to the releases again, and the DNS time as it was if you lowered it. In a change set
+   first, which should only show `Backend` (and `OriginRecord`) as `Modify` with `Replacement: False`:
+
+   ```powershell
+   aws cloudformation deploy --region eu-west-1 --profile admin --stack-name bnplanner-beta --template-file infra/planner.yml --capabilities CAPABILITY_NAMED_IAM --no-execute-changeset --parameter-overrides VersionLabel="" OriginTtl=300
+   ```
+
+   Execute the change set it names (`aws cloudformation execute-change-set`) when it shows only that. Until then, any later
+   update of the stack would put the moved version back on the environment. Then a release (a tag, or
+   Run workflow with `deploy`) deploys the website along with the backend, as before.
+
+## Production on Rust
+
+The same template as the beta, following [Setting up beta in `infra/README.md`](../infra/README.md#setting-up-beta) with
+production's names, and its section [Moving bnplanner.greaper.net over](../infra/README.md#moving-bnplannergreapernet-over).
+What differs:
+
+- [ ] **Discord.** A Discord application has one Interactions Endpoint URL. Production needs its own bot application (its token
+      in `DiscordToken`, its public key in `DiscordPublicKey`), or takes over the beta's, which then gets no slash commands.
+      Messages to channels work for both either way.
+- [ ] **osu!:** its own OAuth application with the callback `https://bnplanner.greaper.net/login/oauth2/code/osu`.
+- [ ] **A version to start with.** Application versions belong to the application `bnplanner`, not to an environment, so the
+      label the beta runs works (or upload one with Release → Run workflow, `beta`, `upload`). Without one the environment
+      starts with Beanstalk's sample application, which doesn't get the certificate hook.
+- [ ] **Create the stack** (passwords read as in `infra/README.md`; `CreateGitHubOidcProvider=false`, as the beta's stack
+      already made the GitHub provider):
+
+  ```powershell
+  aws cloudformation deploy --region eu-west-1 --profile admin --stack-name bnplanner-production --template-file infra/planner.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Name=production Domain=bnplanner.greaper.net OriginDomain=bnplanner-origin.greaper.net CloudFrontCertificateArn=... MongoHost=... MongoDatabase=... MongoUsername=... "MongoPassword=$mongoPassword" OsuClientId=... "OsuClientSecret=$osuSecret" "DiscordToken=$discordToken" DiscordPublicKey=... GitHubEnvironment=production CreateGitHubOidcProvider=false VersionLabel=<label>
+  ```
+
+  The instance asks Let's Encrypt for its certificate as it starts, which only works once Namecheap hands
+  `bnplanner-origin.greaper.net` to the new Route 53 zone. The zone is made first, so add the NS records (the stack's
+  `OriginNameServers`) as soon as it shows in the stack's events; if the first start was too early, deploy the version again
+  once `nslookup -type=NS bnplanner-origin.greaper.net` shows the AWS name servers.
+- [ ] **GitHub:** an environment `production` with the stack's outputs as variables and you as reviewer (as for `beta`). Then
+      add it to [`release.yml`](../.github/workflows/release.yml): `production` in the `environment` options, and a job
+
+  ```yaml
+  production:
+    needs: [backend, frontend, beta]
+    # A tag reaches production only after the beta; Run workflow on production skips the beta
+    if: ${{ !cancelled() && !failure() && (github.event_name == 'push' || inputs.environment == 'production') }}
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      action: ${{ inputs.action || 'deploy' }}
+    permissions:
+      contents: read
+      id-token: write
+  ```
+
+  Add the job only once the GitHub environment has its reviewers: a job naming an environment that doesn't exist yet creates
+  it without protection.
+- [ ] **The website:** Release → Run workflow, `production`, `deploy`.
+- [ ] **Discord:** the Interactions Endpoint URL `https://bnplanner.greaper.net/v2/discord/interactions` and
+      `cargo run --bin register-discord-commands` with production's bot token, as in step 4 of the move.
+- [ ] Once it runs: the old Kotlin environment `bnplanner-env` and the rest of [Cleaning up afterwards](../infra/README.md#cleaning-up-afterwards).
 
 ## Watching it
+
+For the beta; production the same with `bnplanner-production`.
 
 - **Health:** Beanstalk console → `bnplanner-beta-rs` → Health (enhanced: requests, 5xx, latency p99 from the nginx log), or
   `describe-environment-health` above. A crashing binary shows as *Severe*, with the process restarting.
@@ -180,35 +265,9 @@ At a quiet moment. Tell the users they'll have to log in again.
 - **MongoDB Atlas:** the cluster's metrics (operations, connections) and the Real Time panel.
 - **Discord:** slash commands answer, messages arrive once.
 
-## Going back to Kotlin, in one step
-
-```powershell
-aws cloudformation deploy --region eu-west-1 --profile admin --stack-name bnplanner-beta --template-file infra/planner.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides BackendLanguage=kotlin VersionLabel=<Kotlin label>
-```
-
-That brings back `bnplanner-beta` on Tomcat with the Kotlin version, its bot and jobs on as the template says, and removes
-`bnplanner-beta-rs`, in 10 to 20 minutes. Then, as soon as it runs:
-
-- Discord developer portal: **clear** the Interactions Endpoint URL and save, so slash commands go over the gateway again.
-  JDA registers `/planner` in each server again when it connects; remove the global one from step 3, else it shows twice:
-  `PUT https://discord.com/api/v10/applications/<application id>/commands` with the body `[]` and the header
-  `Authorization: Bot <token>`.
-- GitHub: `BEANSTALK_ENVIRONMENT` = `bnplanner-beta` again.
-- Everyone logs in again.
-
-Afterwards `VersionLabel` can be set back to empty (`VersionLabel=""`), so the stack leaves the version to the deploys again;
-that changes nothing on the environment.
-
-To go back to an earlier **Rust** version instead, without changing platform: *Deploy (Rust)* goes back on its own when a
-deploy doesn't come up healthy, and by hand it's one command (a minute of downtime):
-
-```powershell
-aws elasticbeanstalk update-environment --region eu-west-1 --profile admin --environment-name bnplanner-beta-rs --version-label <earlier rs label>
-```
-
 ## Measuring afterwards
 
-Compare with the same days of the week before the switch, and write the numbers into the Progress of [the rewrite](rust-rewrite.md).
+On the beta, compared with the same days of the week before the move, written into the Progress of [the rewrite](rust-rewrite.md).
 
 - [ ] **Memory** of the planner with the whole ranked history loaded. The goal is under 100 MB (Kotlin: about 500 MB). On the
       instance: `ps -o rss=,etime=,cmd= -C bnplanner` (RSS in KB), right after the start, after the first full sync and after a
@@ -227,25 +286,22 @@ Compare with the same days of the week before the switch, and write the numbers 
 
 ## Risks
 
-- **No pause between "running" and "switched".** CloudFormation moves the origin address as soon as the new environment is
+- **No pause between "running" and "moved".** CloudFormation moves the origin address as soon as the new environment is
   created. A binary that installs fine but crashes or can't reach MongoDB still counts as created, and the old environment is
-  then removed. The rehearsal is there to catch that; otherwise it's the 10 to 20 minutes of going back.
+  then removed. The rehearsal is there to catch that; otherwise it's a fix and a new release, as Kotlin isn't coming back.
 - **Setting names.** The Go platform hands the settings over as environment variables, where AWS only promises names like
-  `[A-Z_][A-Z0-9_]*`, so the template switches to `MONGODB_HOST` and the like, which `backend-rs/src/config.rs` reads like
-  Spring's relaxed binding. A setting added by hand later must use that form too, or it may never reach the planner.
+  `[A-Z_][A-Z0-9_]*`, so the template uses `MONGODB_HOST` and the like, which `backend/src/config.rs` reads like Spring's
+  relaxed binding. A setting added by hand later must use that form too, or it may never reach the planner.
 - **The user the planner runs as.** The passwords hook gives the group `webapp` read access, the user Beanstalk's Amazon
   Linux platforms run the `Procfile` as. AWS doesn't document that name; the rehearsal confirms it. Without it, the planner
   stops at the start with "Can't read /etc/bnplanner/secrets.yml" rather than running without passwords.
-- **The website after the switch.** Today the website is only deployed by the Release workflow together with the Kotlin
-  backend, which now stops before deploying either. Until Release builds `backend-rs/` (phase 10), a website change needs the
-  Release workflow changed first.
+- **`VersionLabel` left set.** While the stack names a version, every update of the stack puts that version back, whatever the
+  releases deployed since. Empty it after the move (step 6) and after creating production.
 - **Let's Encrypt** gives out at most 5 of the same certificate a week, and every new instance asks for one: the rehearsal,
-  the switch, going back, and a new instance type each count. Don't go back and forth more than twice in a week.
-- **A few minutes of two backends.** Between steps 1 and 2 the Kotlin backend runs without its bot and jobs; while
-  CloudFormation switches, both environments run and CloudFront may still reach the old one for up to `OriginTtl` seconds.
+  the move, a failed move, and a new instance type each count. Don't replace the instance more than twice in a week.
+- **A few minutes of two backends.** Between steps 1 and 3 the Kotlin backend runs without its bot and jobs; while
+  CloudFormation moves, both environments run and CloudFront may still reach the old one for up to `OriginTtl` seconds.
   Both use the same database, which is fine for reading and changing beatmaps, but a session made on one isn't known to the
   other.
 - **The Discord endpoint is checked on save.** Saving the Interactions Endpoint URL fails while the planner isn't reachable
-  or the public key is wrong; slash commands stay unanswered until it saves (or, going back, until it's cleared).
-- **A Rust version written over by a tag.** The Kotlin deploy refuses an environment that isn't on Tomcat, and the Rust deploy
-  one that isn't on Go, so neither can put its bundle on the wrong platform.
+  or the public key is wrong; slash commands stay unanswered until it saves.

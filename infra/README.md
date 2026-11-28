@@ -6,7 +6,7 @@
                        ┌─ everything else ──> S3 bucket (private, the website)
 visitor ──> CloudFront ┤
   https     (address)  └─ /v2/*, /oauth2/*,  ──> one Elastic Beanstalk instance
-                          /login/oauth2/*        nginx (https, Let's Encrypt) ──> Tomcat 11, Java 21
+                          /login/oauth2/*        nginx (https, Let's Encrypt) ──> the planner (Rust)
                                                  only reachable by CloudFront
 ```
 
@@ -15,10 +15,10 @@ visitor ──> CloudFront ┤
 - **SSL** for visitors comes from the existing free Amazon certificate for `*.greaper.net` in us-east-1. Between CloudFront and the instance, the instance gets its own free Let's Encrypt certificate for the origin address (`backend/.platform`). Let's Encrypt checks it through a TXT record in Route 53, so no port is open for it. It renews twice a day when it expires within 30 days. Both renew on their own.
 - **The instance** only accepts https from CloudFront, so the backend can't be reached around it. Port 80 and SSH are closed.
 - **GitHub Actions** deploys a version tag, like `v2.0.0`, after your approval, as an IAM role through OIDC. No access keys are stored in GitHub.
-- **The backend** runs on a t4g.small (2 GB) with a fixed IP address. A deploy has a minute of downtime. For more room, set `InstanceType=t4g.medium` (4 GB) and raise `Xmx` in the template.
+- **The backend** is the Rust binary of `backend/`, on Beanstalk's Go platform of Amazon Linux 2023, which only adds nginx and runs the `Procfile`. It runs on a t4g.small (2 GB) with a fixed IP address, and needs far less: a t4g.micro (1 GB) may do once it's measured (`InstanceType`). A deploy has a minute of downtime.
 - **Platform updates** are installed on Sunday nights, and logs go to CloudWatch for 14 days.
 
-One stack is one setup. `beta` runs next to the old production, on `beta-bnplanner.greaper.net` with the empty database `bnplanner2`.
+One stack is one setup. `beta` runs next to the old production, on `beta-bnplanner.greaper.net` with the empty database `bnplanner2`. The beta was made when the backend was still Kotlin on Tomcat; moving it to the Rust backend, once, and setting up the new production are in [docs/rust-switch.md](../docs/rust-switch.md).
 
 ## Costs
 
@@ -63,9 +63,11 @@ $osuSecret = Read-Secret "osu! client secret"
 aws cloudformation deploy --region eu-west-1 --stack-name bnplanner-beta --template-file infra/planner.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides CloudFrontCertificateArn=... MongoHost=... MongoUsername=... "MongoPassword=$mongoPassword" OsuClientId=... "OsuClientSecret=$osuSecret"
 ```
 
-This takes 15 to 20 minutes, mostly for CloudFront and Beanstalk. The backend starts with the sample application of Beanstalk until the first deploy.
+Add `DiscordToken` (read like the passwords) and `DiscordPublicKey` to post to Discord and answer its slash commands, see `backend/src/discord/README.md`.
 
-The certificate is only requested once the first tag is deployed. If that deploy fails, the reason is in `/var/log/eb-hooks.log` of the instance: Beanstalk console, Logs, Request last 100 lines. Let's Encrypt gives out at most 5 of the same certificate a week, and a new instance asks again, so don't replace the instance over and over.
+This takes 15 to 20 minutes, mostly for CloudFront and Beanstalk. The backend starts with the sample application of Beanstalk until the first deploy, unless `VersionLabel` names a version that's already in the application (then empty it again afterwards, see `docs/rust-switch.md`).
+
+The certificate is only requested once the planner itself is deployed. If that deploy fails, the reason is in `/var/log/eb-hooks.log` of the instance: Beanstalk console, Logs, Request last 100 lines. Let's Encrypt gives out at most 5 of the same certificate a week, and a new instance asks again, so don't replace the instance over and over.
 
 This needs an AWS user that can create IAM roles, CloudFront and Route 53 zones. The user `darius` can't, so sign in with `aws login --profile admin` and add `--profile admin`.
 
@@ -105,7 +107,7 @@ aws cloudformation describe-stacks --region eu-west-1 --stack-name bnplanner-bet
 
 Add yourself as a required reviewer, so a release waits for your approval before it deploys here. GitHub only allows that on public repositories, or private ones with GitHub Pro.
 
-For another environment, add a job like `beta` to `.github/workflows/release.yml`.
+For another environment, add a job like `beta` to `.github/workflows/release.yml` and the environment to its `environment` options, once the GitHub environment has its reviewers (see Production on Rust in `docs/rust-switch.md`).
 
 ### 7. Deploy
 
@@ -113,7 +115,7 @@ Push a version tag, like `git tag v2.0.0` and then `git push origin v2.0.0`. The
 
 ## Passwords
 
-The MongoDB password, the osu! client secret and the Discord token are in Secrets Manager (`bnplanner-<name>/backend`), not in the Beanstalk settings: the Tomcat platform writes those settings into the system log of the instance. On every deploy, `backend/.platform/hooks/prebuild/02_secrets.sh` writes the secret to `/etc/bnplanner/secrets.yml`, readable only by Tomcat, which `application.yml` imports. They may not contain `"` or `\`.
+The MongoDB password, the osu! client secret and the Discord token are in Secrets Manager (`bnplanner-<name>/backend`), not in the Beanstalk settings, which anyone who may look at the environment can read. On every deploy, `backend/.platform/hooks/prebuild/02_secrets.sh` writes the secret to `/etc/bnplanner/secrets.yml`, readable only by the planner (the group `webapp`), which the backend reads at the start. They may not contain `"` or `\`.
 
 To change one, update the stack with the new value, then deploy the running version again so the instance fetches it:
 
@@ -121,8 +123,8 @@ To change one, update the stack with the new value, then deploy the running vers
 function Read-Secret($prompt) { [Net.NetworkCredential]::new("", (Read-Host $prompt -AsSecureString)).Password }
 $mongoPassword = Read-Secret "New MongoDB password"
 aws cloudformation deploy --profile admin --region eu-west-1 --stack-name bnplanner-beta --template-file infra/planner.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides "MongoPassword=$mongoPassword"
-$version = aws elasticbeanstalk describe-environments --profile admin --region eu-west-1 --environment-names bnplanner-beta --query "Environments[0].VersionLabel" --output text
-aws elasticbeanstalk update-environment --profile admin --region eu-west-1 --environment-name bnplanner-beta --version-label $version
+$version = aws elasticbeanstalk describe-environments --profile admin --region eu-west-1 --environment-names bnplanner-beta-rs --query "Environments[0].VersionLabel" --output text
+aws elasticbeanstalk update-environment --profile admin --region eu-west-1 --environment-name bnplanner-beta-rs --version-label $version
 ```
 
 Use `OsuClientSecret=...` or `DiscordToken=...` the same way.
@@ -132,7 +134,7 @@ Use `OsuClientSecret=...` or `DiscordToken=...` the same way.
 When beta works, copy the collections of the old database into `bnplanner2` with `mongodump` and `mongorestore`, or in Atlas: `beatmaps`, `users`, and whatever else the planner reads. Then restart the backend:
 
 ```powershell
-aws elasticbeanstalk restart-app-server --region eu-west-1 --environment-name bnplanner-beta
+aws elasticbeanstalk restart-app-server --region eu-west-1 --environment-name bnplanner-beta-rs
 ```
 
 Because `bnplanner2` has no finished migration yet, the backend reads the old `beatmaps` collection and copies it into `beatmaps2` in the background. Beatmaps that only exist on beta are removed along the way.
@@ -140,16 +142,16 @@ Because `bnplanner2` has no finished migration yet, the backend reads the old `b
 ## Moving bnplanner.greaper.net over
 
 1. Remove `bnplanner.greaper.net` from the aliases of the old distribution `E5XATFDRCHYNT`. Two distributions can't share an address.
-2. Create a production stack, or update this one, with `Domain=bnplanner.greaper.net`, an `OriginDomain` such as `bnplanner-origin.greaper.net`, and the production osu! application with the callback `https://bnplanner.greaper.net/login/oauth2/code/osu`.
-3. Point the GitHub environment variables at it.
+2. Create a production stack with `Domain=bnplanner.greaper.net`, an `OriginDomain` such as `bnplanner-origin.greaper.net`, and the production osu! application with the callback `https://bnplanner.greaper.net/login/oauth2/code/osu`. It runs the Rust backend from the start; the whole list, including Discord, is under Production on Rust in [docs/rust-switch.md](../docs/rust-switch.md).
+3. A GitHub environment `production` with its variables, and a job for it in the Release workflow.
 
 ## Cleaning up afterwards
 
 These are leftovers in the account. Delete them only once the new setup runs, because none of them can be undone:
 
-- the old Beanstalk environment `bnplanner-env`, which also removes its load balancer, and the certificate `greaper.net` in eu-west-1, which only that load balancer used
+- the old Beanstalk environment `bnplanner-env` (the old production), which also removes its load balancer, and the certificate `greaper.net` in eu-west-1, which only that load balancer used
 - the old distribution `E5XATFDRCHYNT` and the public bucket `bnplanner.greaper.net` in eu-central-1
 - the disabled distributions `new-bnplanner.greaper.net` and `newbnplanner.greaper.net` from 2022, whose buckets no longer exist
 - the expired certificate `www.bnplanner.xyz` in us-east-1
-- the bucket `elasticbeanstalk-eu-central-1-…` with wars from 2020, and old application versions in `elasticbeanstalk-eu-west-1-…`
+- the bucket `elasticbeanstalk-eu-central-1-…` with wars from 2020, and old application versions in `elasticbeanstalk-eu-west-1-…`, including the Kotlin ones of the beta once it runs Rust
 - the secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in GitHub, and the access key behind them in IAM

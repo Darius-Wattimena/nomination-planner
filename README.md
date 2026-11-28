@@ -2,13 +2,17 @@
 
 The Nomination Planner is a web application designed to help Beatmap Nominators plan and manage their nominations.
 
-- `backend/`: Kotlin, Spring Boot and MongoDB
+- `backend/`: Rust (axum, tokio) and MongoDB, see [backend/README.md](backend/README.md)
 - `frontend/`: React and Vite
 - `infra/`: the AWS setup, see [infra/README.md](infra/README.md)
+- `contract/`: the answers of the old Kotlin backend to every endpoint, which the Rust backend is checked against
+
+The backend was rewritten from Kotlin and Spring Boot to Rust in 2026, see [docs/rust-rewrite.md](docs/rust-rewrite.md). The last
+commit with the Kotlin backend is tagged `kotlin-backend-final`.
 
 ## Run locally
 
-Use Java 21 for the backend: Gradle uses the Java of `JAVA_HOME`, or the one IntelliJ is set to. Create `backend/src/main/resources/application-local.yml`, which git ignores, with your osu! OAuth client:
+The backend needs [Rust](https://rustup.rs): rustup installs the version in `backend/rust-toolchain.toml` on its own. Create `backend/application-local.yml`, which git ignores, with your osu! OAuth client:
 
 ```
 osu:
@@ -23,8 +27,10 @@ Backend, needs a MongoDB on `localhost:27017`, for example with `docker run -d -
 
 ```
 cd backend
-./gradlew bootRun --args=--spring.profiles.active=local
+BNPLANNER_CONFIG=application-local.yml cargo run
 ```
+
+In PowerShell: `$env:BNPLANNER_CONFIG = "application-local.yml"; cargo run`. The run configuration *Backend and frontend* starts both from RustRover or IntelliJ.
 
 Frontend, on http://localhost:3000:
 
@@ -36,7 +42,7 @@ npm start
 
 ## Following osu!
 
-The planner can follow osu! by itself. Each setting is in `backend/src/main/resources/application.yml`. Following is off by default and needs the osu! client ID and secret, as the planner uses its own osu! login.
+The planner can follow osu! by itself. The settings and their defaults are in `backend/src/config.rs`, how to set them in [backend/README.md](backend/README.md#settings). Following is off by default and needs the osu! client ID and secret, as the planner uses its own osu! login.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -54,21 +60,23 @@ The first time, both start at the newest event and change nothing. After that th
 
 | Setting | Default | What it does |
 |---|---|---|
-| `planner.admins` | `"2369776"` | osu! ids that may do everything on the planner, whatever their roles on osu! are. NAT members always may. |
+| `planner.developers` | `"2369776"` | osu! ids that may do everything on the planner, whatever their roles on osu! are, including exporting and importing ranked beatmaps. |
 | `planner.wait-millis` | `25000` | How long the website waits for a change of the planner before it asks again. |
-| `beatmaps.keep-old` | `true` | Keeps the beatmap collection of the previous version up to date, so that version can be started again. Off on AWS. |
+| `beatmaps.keep-old` | `false` | Keeps the beatmap collection of the previous version up to date, so that version can be started again. Off on AWS. |
 | `discord.weekly-summary.enabled` | `false` | Posts a weekly summary of each mode to the public Discord channels of that mode: the beatmaps that went quiet (no change for 21 to 90 days, older ones are left out like on the website), the 5 waiting longest for a second nominator, and how many qualified and ranked in the last 7 days. Needs `discord.enabled`. Admins can see what it would post with `POST /v2/admin/weekly-summary/preview`. |
-| `discord.weekly-summary.cron` | `"0 0 9 * * MON"` | When it posts, as a Spring cron in UTC (second, minute, hour, day of month, month, day of week). |
+| `discord.weekly-summary.cron` | `"0 0 9 * * MON"` | When it posts, as a cron in UTC with seconds, as Spring wrote it (second, minute, hour, day of month, month, day of week). |
 
 ## Checks
 
 These run in GitHub Actions on every change.
 
-Backend: tests, formatting (ktlint) and the coverage check, which needs every line and branch covered:
+Backend: formatting, clippy and the tests, which need a MongoDB on `localhost:27017` and include the replay of `contract/`:
 
 ```
 cd backend
-./gradlew build
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
 ```
 
 Frontend: type check, lint, unit tests and build:
@@ -83,14 +91,14 @@ npm run build
 
 ## Deploying
 
-A version tag starts a release. The Release workflow builds and checks the backend and frontend once, and then each environment (now `beta`) waits for an approval: GitHub notifies you, and "Review deployments" on the run deploys exactly that build there.
+A version tag starts a release. The Release workflow builds and checks the backend and frontend once, and then each environment (now `beta`) waits for an approval: GitHub notifies you, and "Review deployments" on the run deploys exactly that build there, the backend first. A backend that doesn't come up healthy is replaced by the version before, and the website is then left as it was.
 
 ```
 git tag v2.0.0
 git push origin v2.0.0
 ```
 
-A change on master or in a pull request is only checked. Environments and their approvers are in the repository settings under Environments, how their AWS setup is created is in [infra/README.md](infra/README.md).
+The same workflow can be started by hand (Actions, Release, Run workflow), to deploy a branch or tag, or with `upload` to only add the backend as a version for a new environment. A change on master or in a pull request is only checked. Moving the beta from the Kotlin backend to Rust, once, and setting up production are in [docs/rust-switch.md](docs/rust-switch.md). Environments and their approvers are in the repository settings under Environments, how their AWS setup is created is in [infra/README.md](infra/README.md).
 
 ## Features Requests
 

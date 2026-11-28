@@ -5,7 +5,7 @@ nominate, for the role history of the planner. The wiki stopped updating it on 2
     python scripts/staff-log.py                 reads the wiki on GitHub
     python scripts/staff-log.py <folder>        reads <year>.md files from a folder instead
 
-Writes backend/src/main/resources/history/staff-log.json, which the planner reads when importing the ranked history.
+Writes backend/history/staff-log.json, which the planner reads when importing the ranked history.
 """
 
 import calendar
@@ -17,7 +17,7 @@ from pathlib import Path
 
 YEARS = range(2007, 2024)
 SOURCE = "https://raw.githubusercontent.com/ppy/osu-wiki/master/wiki/People/Staff_log/{year}/en.md"
-OUTPUT = Path(__file__).resolve().parent.parent / "backend" / "src" / "main" / "resources" / "history" / "staff-log.json"
+OUTPUT = Path(__file__).resolve().parent.parent / "backend" / "history" / "staff-log.json"
 
 # Only the groups whose members could nominate (or bubble) beatmaps, and the NAT, the rest is left out
 GROUPS = [

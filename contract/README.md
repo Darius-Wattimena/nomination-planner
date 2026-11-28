@@ -1,8 +1,8 @@
 # The contract of the backend
 
-These files record how the Kotlin backend answers every endpoint, for each role, on a known database. A new backend (the Rust
-rewrite in `backend-rs/`) has to give the same answers, or the website breaks. See "Checking it behaves the same" in
-`docs/rust-rewrite.md`.
+These files record how the Kotlin backend answered every endpoint, for each role, on a known database. The Rust backend in
+`backend/`, which replaced it, has to give the same answers, or the website breaks: `backend/tests/contract.rs` replays them
+(see "Replaying contract/" in `backend/README.md`, and "Checking it behaves the same" in `docs/rust-rewrite.md`).
 
 ```
 contract/
@@ -12,20 +12,15 @@ contract/
   recorded/   one file per step: the request and the answer of the Kotlin backend
 ```
 
-The recording is made by `backend/src/test/kotlin/nl/greaper/bnplanner/contract/RecordContractTest.kt`. A normal
-`./gradlew test` **checks** that the Kotlin backend still gives these answers, so it can't drift from them unnoticed. To record them
-again after a change on purpose:
-
-```bash
-cd backend
-RECORD_CONTRACT=1 ./gradlew test --tests '*RecordContractTest*'
-```
+The recording was made by `RecordContractTest.kt` of the Kotlin backend, which is removed; its last commit is the local tag
+`kotlin-backend-final`. These files don't change any more: an answer the Rust backend gives differently on purpose goes into
+`backend/tests/contract/intended.md`, with why. To record them again anyway, from a checkout of that tag (Java 21):
 
 ```powershell
-cd backend; $env:RECORD_CONTRACT = "1"; ./gradlew test --tests '*RecordContractTest*'; Remove-Item Env:RECORD_CONTRACT
+git worktree add ..\kotlin-backend kotlin-backend-final; cd ..\kotlin-backend\backend; $env:RECORD_CONTRACT = "1"; ./gradlew test --tests '*RecordContractTest*'; Remove-Item Env:RECORD_CONTRACT
 ```
 
-Recording rewrites every file of `recorded/`. Look at `git diff contract/` before committing it.
+Recording rewrites every file of `recorded/` there. Look at `git diff contract/` before taking it over.
 
 ## seed/
 

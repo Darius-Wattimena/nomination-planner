@@ -1,10 +1,22 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="Backend" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
-    <option name="ACTIVE_PROFILES" value="local" />
-    <module name="nl.greaper.bnplanner-backend.main" />
-    <option name="SPRING_BOOT_MAIN_CLASS" value="nl.greaper.bnplanner.Application" />
+  <configuration default="false" name="Backend" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
+    <option name="buildProfileId" value="release" />
+    <option name="command" value="run --bin bnplanner" />
+    <option name="workingDirectory" value="file://$PROJECT_DIR$/backend" />
+    <envs>
+      <env name="BNPLANNER_CONFIG" value="application-local.yml" />
+    </envs>
+    <option name="emulateTerminal" value="true" />
+    <option name="channel" value="DEFAULT" />
+    <option name="requiredFeatures" value="true" />
+    <option name="allFeatures" value="false" />
+    <option name="withSudo" value="false" />
+    <option name="buildTarget" value="REMOTE" />
+    <option name="backtrace" value="SHORT" />
+    <option name="isRedirectInput" value="false" />
+    <option name="redirectInputPath" value="" />
     <method v="2">
-      <option name="Make" enabled="true" />
+      <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
     </method>
   </configuration>
 </component>

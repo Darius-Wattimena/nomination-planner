@@ -3,14 +3,16 @@
 The Kotlin backend (Spring Boot on Beanstalk's Tomcat, about 7,000 lines in 89 files, 437 tests) is rewritten in Rust, to make
 the server as light as it can be: little memory, no garbage collector, a single small binary that starts at once.
 
-The website, the MongoDB data and the API stay the same. The Kotlin backend keeps running in production until the Rust one gives
-the same answers on a copy of production, and it stays deployable as a fallback until the Rust one has run on its own for a while.
+The website, the MongoDB data and the API stay the same. There is only a beta today and no production yet, and the Kotlin backend
+is years old, so there is no period with both: the Rust backend is the planner's only backend, the beta moves to it once, and
+production runs it from the start. The Kotlin backend is removed (phase 10); its last commit is the local tag
+`kotlin-backend-final` (`git checkout kotlin-backend-final` to look at it).
 
 ## Goals
 
 - **Same API.** Every endpoint answers with the same JSON, so the website doesn't change. Checked by recorded answers of the Kotlin
   backend (see [Checking it behaves the same](#checking-it-behaves-the-same)).
-- **Same data.** It reads and writes the MongoDB documents as they are, so switching back and forth needs no migration.
+- **Same data.** It reads and writes the MongoDB documents as they are, so moving the beta needs no migration.
 - **Light.** Under 100 MB of memory with all of osu!'s ranked history (about 65,000 beatmaps) in memory, measured, not estimated.
   The Kotlin backend takes about 500 MB today.
 - **Nothing lost.** Every behaviour the Kotlin tests describe has a Rust test.
@@ -51,14 +53,15 @@ memory. In Rust it can be much smaller:
 
 ## The layout
 
-The Rust backend lives next to the Kotlin one in `backend-rs/`, so both can run and be compared during the rewrite.
+The Rust backend was built next to the Kotlin one in `backend-rs/`, so both could run and be compared during the rewrite. With
+the Kotlin backend removed it is `backend/`; the phases below still say `backend-rs/` where they were written then.
 
 ```
-backend-rs/
+backend/
   Cargo.toml
   src/
     main.rs          starts everything
-    config.rs        application.yml keys, secrets, environment
+    config.rs        the settings: defaults, a file, secrets, environment
     model/           beatmaps, users, roles, events, osu! and Discord types
     store/           MongoDB documents, the in-memory caches, the change log
     osu/             the osu! client, rate limit, jobs queue
@@ -72,7 +75,7 @@ backend-rs/
 
 ## Phases
 
-Each phase ends with its tests green and is merged on its own. Production keeps running the Kotlin backend throughout.
+Each phase ends with its tests green and is merged on its own. The beta kept running the Kotlin backend throughout.
 
 ### 0. Groundwork
 
@@ -83,7 +86,8 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
       GitHub's arm runners.
 - [x] Record the Kotlin backend's answers: a script that fills a test database with known beatmaps, users and events, calls every
       endpoint as each role, and saves the answers as files. These become the reference the Rust backend is checked against.
-      Done in `contract/`: 316 steps, checked by every `./gradlew test` so the Kotlin backend can't drift from them.
+      Done in `contract/`: 316 steps, checked by every Kotlin test run while it existed, so it couldn't drift from them. They
+      stay as the reference the replay checks.
 
 ### 1. Data
 
@@ -137,32 +141,42 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 - [x] Export and import of ranked beatmaps, read in batches, in the same format as Kotlin's both ways.
 - [x] The ranked history import: nominations, beatmaps, working out modes, the staff log.
 
-### 8. Running side by side
+### 8. Trying it before it runs for real
 
-- [ ] Run the Rust backend on a copy of production (`scripts/copy-production.ps1`), with background jobs and Discord off.
-- [ ] Send the same requests to both and compare the answers, for every role.
-- [ ] Measure memory, CPU and startup with the whole ranked history imported.
+Rewritten when the user decided there is no switch period: with no production yet, there is no production data to run side by
+side on, and no Kotlin production to compare with.
 
-### 9. Switching
+- [x] The replay of `contract/` answers all 316 steps like Kotlin, the intended differences in
+      `backend/tests/contract/intended.md`.
+- [ ] A rehearsal on a throwaway Beanstalk environment with a copy of the beta's database, everything that writes or posts
+      turned off, before moving the beta (`docs/rust-switch.md`).
+- [ ] Measure memory, CPU and startup with the whole ranked history loaded, on the beta once it runs Rust.
 
-- [x] Prepared without deploying: the bundle (`backend-rs/bundle.sh`), `.platform/` for Rust, a template that can run either
-      backend (`BackendLanguage`), a manual Deploy (Rust) workflow, and the runbook `docs/rust-switch.md`. The switch creates
-      a new environment `bnplanner-beta-rs` and removes the old one, so going back takes 10–20 minutes, not one click.
-- [ ] Deploy: a prebuilt arm64 binary on Beanstalk's Amazon Linux platform with a `Procfile`, keeping nginx and the hooks in
-      `.platform/` (see [Decisions](#decisions)).
-- [ ] Switch at a quiet moment. Everyone logs in once more, as sessions can't move between the two backends.
-- [ ] Keep the last Kotlin version in Beanstalk to go back to; it takes 10–20 minutes, see `docs/rust-switch.md`.
+### 9. The beta to Rust, production on Rust
+
+Rewritten for the same decision: no switch and way back, but a one-time move of the beta and a production that starts on Rust.
+The runbook is [`docs/rust-switch.md`](rust-switch.md).
+
+- [x] Prepared without deploying: the bundle (`backend/bundle.sh`), `.platform/` for the Amazon Linux platform with a
+      `Procfile`, the runbook.
+- [x] `infra/planner.yml` runs only the Rust backend (Go platform, `PORT`, upper-case setting names), and the Release workflow
+      is the one way to deploy, with the health wait and going back to the previous version.
+- [ ] Move the beta once: `infra/planner.yml` replaces `bnplanner-beta` (Tomcat) with `bnplanner-beta-rs`, Discord's
+      Interactions Endpoint URL, the global slash commands. Everyone logs in once more.
+- [ ] Create production with the same template, on Rust from the start.
 - [ ] Pick the instance size on what was measured, possibly a t4g.micro.
 
 ### 10. Cleaning up
 
-- [ ] After a few weeks without problems, remove the Kotlin backend and its CI, and update the README.
+- [x] The Kotlin backend, its CI workflow and run configurations, the `BackendLanguage` choice, the Deploy (Rust) workflow, the
+      Tomcat check and the replay's Kotlin mode are removed; `backend-rs/` is renamed to `backend/`, the staff log moved into it.
+      The last commit with Kotlin is the local tag `kotlin-backend-final`.
 
 ## Checking it behaves the same
 
-The replay of `contract/` runs with `cargo test --test contract` and writes `backend-rs/target/contract-report.md`. Steps that
-pass are listed in `backend-rs/tests/contract/passing.txt`, so one that passed can't quietly break later. Where the Rust backend answers
-differently on purpose, the step and its answer are in `backend-rs/tests/contract/intended.md`, the only place for such
+The replay of `contract/` runs with `cargo test --test contract` and writes `backend/target/contract-report.md`. Steps that
+pass are listed in `backend/tests/contract/passing.txt`, so one that passed can't quietly break later. Where the Rust backend answers
+differently on purpose, the step and its answer are in `backend/tests/contract/intended.md`, the only place for such
 differences.
 
 Three things together:
@@ -170,7 +184,8 @@ Three things together:
 1. **Ported tests.** Each Kotlin test class gets a Rust test file with the same test names, so it's easy to see what's covered.
 2. **Recorded answers.** The Kotlin backend's answers to every endpoint, for each role, on a known database. The Rust backend must
    give the same JSON (times compared as times, not as text).
-3. **Side by side on production data.** Before switching, both backends answer the same requests on a copy of production.
+3. **A rehearsal on the beta's data.** Before the beta moves, the Rust backend runs on a copy of its database (phase 8). Side
+   by side on production data was planned here, but there is no production yet.
 
 ## Details that must match
 
@@ -196,6 +211,12 @@ Made before the start:
 4. **Branch: `rust-backend`, from `master`.** Each piece of work happens in its own branch from `rust-backend` and is merged back
    into it once its tests pass.
 
+Made at the end:
+
+5. **No switch period.** There is only a beta and no production yet, so production runs Rust from the start, the beta moves once,
+   and there is no going back to Kotlin: going back means the previous Rust version. The Kotlin backend is removed rather than kept
+   deployable (tag `kotlin-backend-final`).
+
 ## Kotlin quirks found while recording
 
 Recorded as the Kotlin backend behaves today. For each, the Rust backend either copies it or fixes it; fixes that change an
@@ -203,7 +224,7 @@ answer the website sees are decided one by one.
 
 1. A missing or wrong CSRF token gets 401 with an empty body instead of 403, so the website thinks the user isn't logged in.
    *Fixed in Rust: 403 "You are not allowed to do this", the standard status and like every refusal of someone logged in, so
-   the website reloads the session and retries with the new token. Listed in `backend-rs/tests/contract/intended.md`.*
+   the website reloads the session and retries with the new token. Listed in `backend/tests/contract/intended.md`.*
 2. Every anonymous request to a protected endpoint creates a session in MongoDB and a `JSESSIONID`, so anyone can fill the
    `sessions` collection. *Fix in Rust: no session until someone logs in.*
 3. Changing a nominator from nobody to nobody still moves `dateUpdated`, wakes every open planner and sends a Discord message.
@@ -213,8 +234,8 @@ answer the website sees are decided one by one.
 6. The full ranked feed can be up to 30 seconds old right after a ranked beatmap changes.
 7. A restricted osu! user can log in, with viewer rights.
 
-Phases 8 and 9 (running side by side on production data, and the switch) start once every other phase is done; the user
-looks at them then.
+Phases 8 and 9 were planned as running side by side on production data and a switch with a way back; they were rewritten once
+every other phase was done, for the decision above.
 
 ## Risks
 
@@ -227,8 +248,9 @@ looks at them then.
 ## Progress
 
 The rebuild is complete: every recorded step of `contract/` is answered the same way by the Rust backend (316 of 316, the
-intended differences listed in `backend-rs/tests/contract/intended.md`), with 588 Rust tests. What's left needs production:
-running side by side on a copy of it, and the switch.
+intended differences listed in `backend/tests/contract/intended.md`), with 588 Rust tests. The Kotlin backend is removed and
+the Rust one is `backend/`. What's left happens in AWS: the rehearsal, moving the beta, and creating production
+([`docs/rust-switch.md`](rust-switch.md)).
 
 | Phase | State |
 |---|---|
@@ -240,6 +262,6 @@ running side by side on a copy of it, and the switch.
 | 5. osu! | done |
 | 6. Discord | done, not yet tried against the real Discord |
 | 7. Developer tools | done |
-| 8. Running side by side | not started |
-| 9. Switching | prepared |
-| 10. Cleaning up | not started |
+| 8. Trying it before it runs for real | replay done, rehearsal and measuring not started |
+| 9. The beta to Rust, production on Rust | template and workflows done, nothing applied in AWS yet |
+| 10. Cleaning up | done |
