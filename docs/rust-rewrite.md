@@ -76,11 +76,14 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 
 ### 0. Groundwork
 
-- [ ] `backend-rs/` with the layout above, configuration, logging, the MongoDB connection and `/actuator/health`.
-- [ ] CI: `cargo fmt --check`, `cargo clippy`, `cargo test` against a MongoDB service, and a release build for arm64 (Graviton) on
+- [x] `backend-rs/` with the layout above, configuration, logging, the MongoDB connection and `/actuator/health`.
+      Configuration is read without a config crate, as neither matches keys the way Spring does (`osu.clientId`,
+      `login.website-url`, the secrets as JSON with dotted keys).
+- [x] CI: `cargo fmt --check`, `cargo clippy`, `cargo test` against a MongoDB service, and a release build for arm64 (Graviton) on
       GitHub's arm runners.
-- [ ] Record the Kotlin backend's answers: a script that fills a test database with known beatmaps, users and events, calls every
+- [x] Record the Kotlin backend's answers: a script that fills a test database with known beatmaps, users and events, calls every
       endpoint as each role, and saves the answers as files. These become the reference the Rust backend is checked against.
+      Done in `contract/`: 316 steps, checked by every `./gradlew test` so the Kotlin backend can't drift from them.
 
 ### 1. Data
 
@@ -174,6 +177,21 @@ Made before the start:
 4. **Branch: `rust-backend`, from `master`.** Each piece of work happens in its own branch from `rust-backend` and is merged back
    into it once its tests pass.
 
+## Kotlin quirks found while recording
+
+Recorded as the Kotlin backend behaves today. For each, the Rust backend either copies it or fixes it; fixes that change an
+answer the website sees are decided one by one.
+
+1. A missing or wrong CSRF token gets 401 with an empty body instead of 403, so the website thinks the user isn't logged in.
+2. Every anonymous request to a protected endpoint creates a session in MongoDB and a `JSESSIONID`, so anyone can fill the
+   `sessions` collection. *Fix in Rust: no session until someone logs in.*
+3. Changing a nominator from nobody to nobody still moves `dateUpdated`, wakes every open planner and sends a Discord message.
+   *Fix in Rust: a change that changes nothing does nothing.*
+4. Syncing a beatmap osu! doesn't know answers 200 with the beatmap unchanged, while adding one answers 404.
+5. The answer to adding a beatmap has its times at full precision; reading it back gives milliseconds.
+6. The full ranked feed can be up to 30 seconds old right after a ranked beatmap changes.
+7. A restricted osu! user can log in, with viewer rights.
+
 ## Risks
 
 - **Behaviour drifting** in years of small rules around nominations, statuses and syncing. Covered by the three checks above.
@@ -186,7 +204,7 @@ Made before the start:
 
 | Phase | State |
 |---|---|
-| 0. Groundwork | not started |
+| 0. Groundwork | done |
 | 1. Data | not started |
 | 2. Reading | not started |
 | 3. Logging in | not started |
