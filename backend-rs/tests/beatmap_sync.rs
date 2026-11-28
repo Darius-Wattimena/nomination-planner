@@ -630,8 +630,7 @@ async fn should_keep_who_synced_a_beatmap_with_the_status_when_it_changed() {
     );
 }
 
-/// The Kotlin backend also keeps a sync in the background that only moved the time of the last change to osu!'s
-/// `last_updated`. That changes nothing the planner shows, so here it isn't stored and isn't part of the history.
+/// osu!'s new `last_updated` is news, the tables sort by it: the first sync stores it, the second finds nothing new
 #[tokio::test]
 async fn should_only_keep_a_sync_in_the_background_when_it_changed_something() {
     let planner = Planner::new().await;
@@ -640,7 +639,7 @@ async fn should_only_keep_a_sync_in_the_background_when_it_changed_something() {
         date_updated: time("2024-01-01T00:00:00Z"),
         ..beatmap("1")
     };
-    planner.save(synced.clone()).await;
+    planner.save(synced).await;
     let service = &planner.services.beatmap_sync;
     let background = async || {
         let stored = planner.stored("1");
@@ -649,16 +648,9 @@ async fn should_only_keep_a_sync_in_the_background_when_it_changed_something() {
             .await
             .unwrap();
     };
+    let changes = planner.services.beatmaps.changes();
+    let version = changes.version();
 
-    background().await;
-    assert_eq!(synced, planner.stored("1"));
-    assert!(history(&planner, "1").await.is_empty());
-
-    OsuBeatmap {
-        title: "Renamed".into(),
-        ..OsuBeatmap::new(1)
-    }
-    .respond(&planner.osu);
     background().await;
     background().await;
 
@@ -674,6 +666,8 @@ async fn should_only_keep_a_sync_in_the_background_when_it_changed_something() {
         time("2024-05-06T07:08:09Z"),
         planner.stored("1").date_updated
     );
+    // Marked once, for the first sync
+    assert_eq!(vec![id("1")], changes.find_since(version, true));
 }
 
 // UtilTest

@@ -269,20 +269,25 @@ impl Replay {
     }
 
     async fn replay(&mut self, step: &Step) -> StepResult {
-        // TODO: the Kotlin test holds background work during some steps and waits for it after others (README, "What the
-        // Kotlin test does around some steps"): the import of missing beatmaps (import-missing to
-        // sync-waiting-while-searching), the developer import (import-start to import-while-running), the ranked history
-        // import (history-start to history-stop, and history-modes). The admin syncs are waited for below. The ranked feed's 30 seconds are
-        // off already (`bnplanner::TestHooks`). For the rest, `bnplanner::App::background` can be waited for once that work
-        // runs through it (phase 4/5); holding it needs a hook of its own.
+        // The Kotlin test holds background work during some steps and waits for it after others (README, "What the Kotlin
+        // test does around some steps"): the import of missing beatmaps (import-missing to sync-waiting-while-searching),
+        // the developer import (import-start to import-while-running), the ranked history import (history-start to
+        // history-stop, and history-modes). The admin syncs are waited for in `replay_held`.
         self.hold_before(step).await;
         let result = self.replay_held(step).await;
         self.release_after(step).await;
         result
     }
 
-    /// The developer import and the ranked history import wait while the steps look at them, as in the Kotlin test
+    /// The import of missing beatmaps, the developer import and the ranked history import wait while the steps look at them,
+    /// as in the Kotlin test
     async fn hold_before(&mut self, step: &Step) {
+        if step.name == "import-missing"
+            && let Some(jobs) = &self.jobs
+        {
+            self.held = Some(jobs.hold().await);
+            return;
+        }
         let Some(tools) = &self.developer else {
             return;
         };
@@ -295,6 +300,13 @@ impl Replay {
 
     /// Releases what was held at the end of the last step of its group, and waits until it is done
     async fn release_after(&mut self, step: &Step) {
+        if step.name == "sync-waiting-while-searching"
+            && let Some(jobs) = &self.jobs
+        {
+            self.held = None;
+            jobs.finish().await;
+            return;
+        }
         let Some(tools) = &self.developer else {
             return;
         };
@@ -335,7 +347,9 @@ impl Replay {
         }
         // The syncs of users and beatmaps an admin asks for run in the background; the Kotlin test waits for them, so the
         // requests to osu! belong to the step
+        // Not while the queue is held, its work belongs to the step that releases it
         if is_admin_sync(step)
+            && self.held.is_none()
             && let Some(jobs) = &self.jobs
         {
             jobs.finish().await;
@@ -674,8 +688,8 @@ fn unreachable(step: &Step, reason: String) -> StepResult {
 }
 
 /// A sync of users or beatmaps an admin asked for, which runs in the background, or asking how many wait (after which the
-/// Kotlin test waits for the import of missing beatmaps). Not the start of that import itself, which the Kotlin test holds
-/// until `sync-waiting-while-searching`; holding it needs a hook in the jobs queue that isn't there yet.
+/// Kotlin test waits for the import of missing beatmaps). Not the start of that import itself, which is held until
+/// `sync-waiting-while-searching`, see `Replay::hold_before`.
 fn is_admin_sync(step: &Step) -> bool {
     step.request.path.starts_with("/v2/admin/sync/")
         && step.request.path != "/v2/admin/sync/beatmaps/missing"

@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use parking_lot::Mutex;
-use tokio::sync::{Notify, mpsc};
+use tokio::sync::{Notify, OwnedRwLockWriteGuard, RwLock, mpsc};
 use tokio::task::JoinHandle;
 
 use super::{BeatmapSync, Nominators, Result, ServiceError, UserService};
@@ -74,6 +74,8 @@ struct Shared {
     /// Told after each job
     done: Notify,
     stopping: AtomicBool,
+    /// Each job waits for it, so a test can hold the queue
+    gate: Arc<RwLock<()>>,
 }
 
 /// Takes a job off the queue when dropped, also when the job is stopped halfway
@@ -107,11 +109,13 @@ impl OsuJobs {
             queued: Mutex::new(Queued::default()),
             done: Notify::new(),
             stopping: AtomicBool::new(false),
+            gate: Arc::new(RwLock::new(())),
         });
         let (sender, mut receiver) = mpsc::unbounded_channel::<Work>();
         let worker_shared = shared.clone();
         let worker = tokio::spawn(async move {
             while let Some(work) = receiver.recv().await {
+                let _open = worker_shared.gate.read().await;
                 run(&worker_shared, &beatmaps, &users, &osu, work).await;
             }
         });
@@ -183,6 +187,12 @@ impl OsuJobs {
             count += 1;
         }
         count
+    }
+
+    /// For tests: no job starts until the guard is dropped, so a test sees what waits, like the Kotlin test holds the search of
+    /// missing beatmaps. What is queued meanwhile still counts as waiting and is not queued twice.
+    pub async fn hold(&self) -> OwnedRwLockWriteGuard<()> {
+        self.shared.gate.clone().write_owned().await
     }
 
     /// Waits until everything that is queued is done, also what a search queued meanwhile

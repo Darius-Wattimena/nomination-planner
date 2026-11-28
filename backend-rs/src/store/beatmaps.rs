@@ -289,6 +289,28 @@ impl BeatmapStore {
         self.store(changed).await.map(Some)
     }
 
+    /// Like [`BeatmapStore::modify`], but a new time of the last change counts as a change, for when that time is news itself,
+    /// like osu!'s `last_updated` after the mapper updated the beatmap. Only a beatmap changed into what it is already is not
+    /// stored and wakes nobody.
+    pub async fn modify_exactly(
+        &self,
+        id: &Id,
+        change: impl FnOnce(&Beatmap) -> Option<Beatmap>,
+    ) -> Result<Option<Arc<Beatmap>>> {
+        let _writing = self.writing.lock().await;
+        let Some(current) = self.find_by_id(id) else {
+            return Ok(None);
+        };
+        let Some(changed) = change(&current) else {
+            return Ok(None);
+        };
+        let changed = normalize(changed);
+        if changed == *current {
+            return Ok(None);
+        }
+        self.store(changed).await.map(Some)
+    }
+
     /// Whether it existed
     pub async fn delete_by_id(&self, id: &Id) -> Result<bool> {
         let _writing = self.writing.lock().await;

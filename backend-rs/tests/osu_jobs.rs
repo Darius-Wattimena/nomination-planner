@@ -268,3 +268,28 @@ async fn should_not_sync_in_the_background_without_a_token() {
     assert!(background_sync(&planner, osu, 4).sync().await.is_empty());
     assert_eq!(0, planner.services.jobs.waiting());
 }
+
+#[tokio::test]
+async fn should_start_nothing_while_held_for_a_test() {
+    let planner = Planner::new().await;
+    planner.token();
+    planner.save(beatmap("1")).await;
+    OsuBeatmap {
+        ranked: 3,
+        ..OsuBeatmap::new(1)
+    }
+    .respond(&planner.osu);
+    let jobs = &planner.services.jobs;
+
+    let held = jobs.hold().await;
+    assert_eq!(1, jobs.sync_beatmaps(ids(&["1"])));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    // Waiting, and not queued twice
+    assert_eq!(1, jobs.waiting());
+    assert_eq!(0, jobs.sync_beatmaps(ids(&["1"])));
+    assert!(planner.osu.calls().is_empty());
+
+    drop(held);
+    jobs.finish().await;
+    assert_eq!(BeatmapStatus::Qualified, planner.stored("1").status);
+}

@@ -2,8 +2,9 @@
 //! happens to them on osu!. The syncing parts of the Kotlin backend's `BeatmapService`.
 //!
 //! A sync that finds nothing new writes nothing, marks nothing and sends nothing: [`apply_sync`] keeps the order of the
-//! gamemodes, and the store refuses a beatmap that differs only in its time of the last change (osu!'s `last_updated`).
-//! So a sync in the background is only part of the history when it changed more than that.
+//! gamemodes, and the store refuses a beatmap changed into what it is already. A new `last_updated` of osu! is news, as the
+//! tables sort by it, so like the Kotlin backend it is stored and a sync in the background that found it is part of the
+//! history.
 
 use std::sync::Arc;
 
@@ -550,12 +551,13 @@ impl BeatmapSync {
             .find_nominators(token, &osu, &beatmap.osu_id, wait)
             .await?;
 
-        // Asking osu! took a while, so use what is stored by now
+        // Asking osu! took a while, so use what is stored by now. A new time of osu!'s last change counts, the mapper updated
+        // the beatmap.
         let now = self.now();
         let mut before = None;
         let changed = self
             .beatmaps
-            .modify(&beatmap.osu_id, |current| {
+            .modify_exactly(&beatmap.osu_id, |current| {
                 before = Some(current.clone());
                 Some(apply_sync(current, &osu, &nominators, now))
             })

@@ -261,12 +261,15 @@
 258-sync-pending-not-pending
 259-sync-pending-unknown-status
 260-sync-pending-all
+261-planner-since-admin-syncs
 262-sync-groups
 263-former-after-group-sync
 264-former-osu-after-group-sync
 265-import-missing-too-few-days
 266-import-missing-too-many-days
 267-import-missing
+268-import-missing-already-searching
+269-sync-waiting-while-searching
 270-beatmap-900-imported
 271-events-900-imported
 272-weekly-summary
@@ -285,6 +288,7 @@
 285-import-status-done
 286-beatmap-205-imported
 287-events-205-imported
+288-ranked-since-import
 289-former-after-import
 290-history-status
 291-history-start
@@ -307,7 +311,9 @@
 308-logout
 309-session-after-logout
 310-logout-anonymous
+311-planner-final
 312-ranked-final
+313-table-pending-final
 314-table-ranked-final
 315-table-graveyard-final
 316-former-final
