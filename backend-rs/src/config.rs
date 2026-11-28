@@ -250,6 +250,8 @@ impl Default for Cors {
 pub struct Discord {
     pub enabled: bool,
     pub token: String,
+    /// The application's public key from Discord's developer portal, to check the slash commands Discord sends
+    pub public_key: String,
     pub weekly_summary: WeeklySummary,
 }
 

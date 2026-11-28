@@ -40,6 +40,11 @@ SERVER_PORT=8081 MONGODB_DB=bnplanner-test cargo run
 
 `RUST_LOG` (like `RUST_LOG=bnplanner=debug,info`) takes the place of `logging.level.root`.
 
+## Discord
+
+Slash commands come in over HTTP instead of JDA's gateway, which needs one more setting, `discord.public-key`, and a change
+in Discord's developer portal when switching. See [`src/discord/README.md`](src/discord/README.md).
+
 ## Tests
 
 ```sh
