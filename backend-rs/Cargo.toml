@@ -40,7 +40,13 @@ tracing-subscriber = { version = "0.3.23", default-features = false, features = 
 [dev-dependencies]
 # Keeps the fields of contract/seed/ in their order, so documents can be compared byte for byte. Tests only.
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
+# flate2, jiff, regex and reqwest are for the replay of contract/ in tests/contract.rs
+flate2 = "1.1.11"
 http-body-util = "0.1.5"
+jiff = { version = "1.0.3", default-features = false, features = ["std"] }
+regex = "1.13.2"
+# Plain HTTP to the backend and nothing else: no TLS, no proxy from the environment, no redirects followed
+reqwest = { version = "0.13.5", default-features = false }
 tower = { version = "0.5.3", features = ["util"] }
 
 [profile.release]

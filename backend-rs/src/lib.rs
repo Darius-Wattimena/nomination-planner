@@ -9,3 +9,14 @@ pub mod routes;
 pub mod service;
 pub mod store;
 pub mod tasks;
+
+use axum::Router;
+
+/// The whole application as configured: connects to MongoDB and gives the router that answers HTTP. For tests that start the
+/// backend in-process, like the replay of `contract/` in `tests/contract.rs`.
+pub async fn app(
+    config: &config::Config,
+) -> Result<Router, Box<dyn std::error::Error + Send + Sync>> {
+    let db = store::connect(&config.mongodb).await?;
+    Ok(routes::router(routes::AppState { db }))
+}

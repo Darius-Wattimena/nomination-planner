@@ -1,0 +1,4 @@
+# The steps of contract/recorded/ the Rust backend answers as recorded, one per line by the name of their file without .json.
+# tests/contract.rs fails when one of them no longer does. Add the steps a change makes pass (the report lists them under
+# "Newly passing"), and never remove one without a reason written next to it.
+001-health
