@@ -128,12 +128,12 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 - [x] Sending messages over Discord's REST API, receiving slash commands as HTTP interactions with the signature checked, and
       registering the commands (`cargo run --bin register-discord-commands`).
 - [ ] The commands' work in the planner, behind the `DiscordCommands` trait.
-- [ ] The weekly summary.
+- [x] The weekly summary, its schedule and preview, and the admin sync endpoints.
 
 ### 7. Developer tools
 
-- [ ] Export and import of ranked beatmaps, read in batches.
-- [ ] The ranked history import: nominations, beatmaps, working out modes, the staff log.
+- [x] Export and import of ranked beatmaps, read in batches, in the same format as Kotlin's both ways.
+- [x] The ranked history import: nominations, beatmaps, working out modes, the staff log.
 
 ### 8. Running side by side
 
@@ -232,8 +232,8 @@ looks at them then.
 | 3. Logging in | done |
 | 4. Changing things | not started |
 | 5. osu! | done |
-| 6. Discord | client done |
-| 7. Developer tools | not started |
+| 6. Discord | client and weekly summary done |
+| 7. Developer tools | done |
 | 8. Running side by side | not started |
 | 9. Switching | prepared |
 | 10. Cleaning up | not started |
