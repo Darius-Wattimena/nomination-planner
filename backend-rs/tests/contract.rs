@@ -58,6 +58,8 @@ fn settings(osu_url: &str) -> Vec<(String, String)> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_backend_gives_the_recorded_answers() {
+    // reqwest is built without a TLS provider of its own (the osu! and Discord clients pick ring), so this test picks it too
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let steps = files::read_steps();
     let passing = files::read_passing();
 
