@@ -21,6 +21,7 @@ Nothing here runs on its own: every step is a command you run or a button you pr
 | Passwords | Secrets Manager → `/etc/bnplanner/secrets.yml` (readable by Tomcat) | the same secret and file, readable by `webapp` |
 | Certificate, CloudFront, security group | | unchanged |
 | Discord slash commands | gateway (a connection JDA keeps open) | Discord POSTs them to `/v2/discord/interactions` |
+| Bot online in Discord | JDA's gateway connection | a gateway connection only for that (`discord.presence`, on by default); the bot's intents in the developer portal stay all off |
 | Beanstalk environment | `bnplanner-beta` | `bnplanner-beta-rs`; production `bnplanner-production` |
 | Deployed by | Release (a `v*` tag) | Release (a `v*` tag, or Run workflow): [`release.yml`](../.github/workflows/release.yml) → [`deploy.yml`](../.github/workflows/deploy.yml) |
 

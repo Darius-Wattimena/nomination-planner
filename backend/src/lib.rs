@@ -18,6 +18,7 @@ use axum::Router;
 use tokio::task::JoinHandle;
 
 use crate::auth::{Auth, AuthSettings};
+use crate::discord::presence::{Presence, PresenceSettings};
 use crate::discord::{DiscordApi, DiscordClient, Interactions, NoDiscord, RestDiscordClient};
 use crate::osu::{OsuClient, OsuSettings, SystemClock};
 use crate::routes::admin::AdminState;
@@ -52,6 +53,8 @@ pub struct DiscordParts {
     pub sender: Arc<RestDiscordClient>,
     /// The channels following the planner, which the slash commands change
     pub listeners: Arc<DiscordListenerStore>,
+    /// The gateway connection that shows the bot as online, when `discord.presence`
+    pub presence: Option<Presence>,
 }
 
 impl App {
@@ -61,6 +64,9 @@ impl App {
             task.abort();
         }
         if let Some(discord) = self.discord {
+            if let Some(presence) = discord.presence {
+                presence.shutdown().await;
+            }
             discord.sender.shutdown().await;
         }
     }
@@ -77,6 +83,9 @@ pub struct TestHooks {
     pub discord: Option<Arc<dyn DiscordClient>>,
     /// Calls this address instead of Discord's API, like a fake Discord.
     pub discord_api_url: Option<String>,
+    /// With `discord_api_url`, also shows the bot as online on the gateway that fake Discord's `GET /gateway/bot` names.
+    /// Off otherwise, so a fake Discord only gets the calls its test is about.
+    pub presence: bool,
 }
 
 impl std::fmt::Debug for TestHooks {
@@ -85,6 +94,7 @@ impl std::fmt::Debug for TestHooks {
             .field("ranked_rebuild_every", &self.ranked_rebuild_every)
             .field("discord", &self.discord.is_some())
             .field("discord_api_url", &self.discord_api_url)
+            .field("presence", &self.presence)
             .finish()
     }
 }
@@ -113,8 +123,26 @@ pub async fn build(config: &config::Config, hooks: TestHooks) -> Result<App, Err
         };
         let listeners = Arc::new(DiscordListenerStore::load(&db).await?);
         let sender = Arc::new(RestDiscordClient::start(api.clone(), listeners.clone()));
+        // Only shows the bot as online, in the background: whatever happens to it, the planner and the interactions
+        // endpoint carry on
+        let presence_on =
+            config.discord.presence && (hooks.discord_api_url.is_none() || hooks.presence);
+        let presence = presence_on.then(|| {
+            Presence::start(
+                api.clone(),
+                &config.discord.token,
+                PresenceSettings::default(),
+            )
+        });
         let interactions = Interactions::new(listeners.clone(), public_key, api);
-        Some((DiscordParts { sender, listeners }, interactions))
+        Some((
+            DiscordParts {
+                sender,
+                listeners,
+                presence,
+            },
+            interactions,
+        ))
     } else {
         None
     };

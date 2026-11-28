@@ -5,12 +5,14 @@
 //! - [`planner`]: the slash commands and the channels to send to, on the store of the `discord` collection.
 //! - [`commands`]: registering the slash commands with Discord.
 //! - [`embed`]: the embeds, as Discord's API takes them.
+//! - [`presence`]: a gateway connection that only shows the bot as online.
 
 pub mod client;
 pub mod commands;
 pub mod embed;
 pub mod interactions;
 pub mod planner;
+pub mod presence;
 pub mod rest;
 
 pub use client::{DiscordClient, DiscordListeners, Listener, NoDiscord, RestDiscordClient};

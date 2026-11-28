@@ -33,7 +33,7 @@ Not goals: new features, a new API shape, or changing the website. Those come af
 | Sessions | `tower-sessions`, kept in memory and written to MongoDB only when they change | Avoids the read and write on every request the Kotlin backend does |
 | JSON | `serde` / `serde_json` | Field names and leaving out empty fields match Jackson's |
 | Times | `jiff` or `chrono` | Written as Jackson writes them, see [Details that must match](#details-that-must-match) |
-| Discord | interactions over HTTP with `ed25519-dalek` for the signature, messages with `reqwest` | No connection kept open, see [Decisions](#decisions) |
+| Discord | interactions over HTTP with `ed25519-dalek` for the signature, messages with `reqwest`, `tokio-tungstenite` for a presence-only gateway connection | Commands don't depend on a connection, see [Decisions](#decisions) |
 | Logging | `tracing` with `tracing-subscriber` | Plain lines for CloudWatch, no colour codes |
 | Configuration | the same keys as `application.yml`, from a file, environment variables and `/etc/bnplanner/secrets.yml` | Beanstalk settings and secrets stay where they are |
 | Scheduling | `tokio` intervals, and `cron` for the weekly summary | No framework needed for five jobs |
@@ -205,6 +205,9 @@ Made before the start:
 1. **Discord: interactions over HTTP.** Discord calls the planner when someone uses a slash command, so there's no connection
    that's always open, as there is with a gateway. The planner's URL is set as the bot's interactions endpoint, and each call's
    signature from Discord is checked (Ed25519). Messages are sent with Discord's REST API.
+   *Changed at the user's request, after the switch:* the bot has to show as online, which only a gateway connection does. So
+   the backend also keeps a minimal one (`backend/src/discord/presence.rs`): intents 0, presence only, nothing received over it
+   is handled. Slash commands stay on HTTP.
 2. **Long-polling stays until the switch,** so the website stays exactly the same. Server-sent events come as a next step after.
 3. **Deploying: a prebuilt arm64 binary on Beanstalk's Amazon Linux platform** with a `Procfile`, keeping nginx, the hooks in
    `.platform/`, certificates, secrets and CloudFront. Docker only if that platform gets in the way.

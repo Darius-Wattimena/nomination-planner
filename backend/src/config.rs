@@ -253,14 +253,28 @@ impl Default for Cors {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct Discord {
     pub enabled: bool,
     pub token: String,
     /// The application's public key from Discord's developer portal, to check the slash commands Discord sends
     pub public_key: String,
+    /// Shows the bot as online with a gateway connection that does nothing else (`discord/presence.rs`), when `enabled`
+    pub presence: bool,
     pub weekly_summary: WeeklySummary,
+}
+
+impl Default for Discord {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            token: String::new(),
+            public_key: String::new(),
+            presence: true,
+            weekly_summary: WeeklySummary::default(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
