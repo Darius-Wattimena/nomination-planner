@@ -2,6 +2,7 @@
 
 pub mod admin;
 pub mod beatmap;
+pub mod developer;
 pub mod error;
 mod health;
 pub mod login;
@@ -40,6 +41,7 @@ pub fn router_with_auth(
     auth: Auth,
     reading: Arc<Reading>,
     admin: admin::AdminState,
+    developer: developer::DeveloperTools,
 ) -> Router {
     let routes = router(state)
         .nest("/v2/admin", admin::router(admin))
@@ -48,6 +50,7 @@ pub fn router_with_auth(
         .merge(planner::router(reading.clone()))
         .merge(beatmap::router(reading.clone()))
         .merge(profile::router(reading))
+        .merge(developer::router(developer))
         .fallback(auth::extract::not_found)
         .method_not_allowed_fallback(method_not_allowed);
     auth::layer(routes, auth)

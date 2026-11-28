@@ -4,7 +4,6 @@
 mod auth_support;
 mod common;
 mod fake_osu;
-mod planner;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -16,15 +15,17 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use bnplanner::auth::session::COLLECTION;
 use bnplanner::auth::{Auth, InMemoryUsers};
+use bnplanner::config::Osu;
+use bnplanner::discord::NoDiscord;
 use bnplanner::model::{Gamemode, Role, User, UserGamemode};
+use bnplanner::osu::{OsuClient, OsuSettings, SystemClock};
 use bnplanner::routes::admin::AdminState;
+use bnplanner::routes::developer::DeveloperTools;
 use bnplanner::routes::{self, AppState};
+use bnplanner::service::Services;
 use bnplanner::service::reading::ReadingOptions;
 use bnplanner::service::weekly_summary::WeeklySummaryService;
-use bnplanner::store::{BeatmapEventStore, BeatmapStore, UserStore};
-use common::TestDb;
 use http_body_util::BodyExt;
-use planner::Planner;
 use tower::ServiceExt;
 
 /// The users each role logs in as, see `contract/README.md`
@@ -496,14 +497,27 @@ async fn serves_logging_in_next_to_the_other_routes() {
     let auth = Auth::new(auth_support::settings(&app.osu), &app.db.db, users)
         .await
         .unwrap();
-    let services = Planner::on(TestDb::new().await).await.services;
+    let services = Services::with_osu(
+        &app.db.db,
+        Arc::new(OsuClient::new(OsuSettings {
+            base_url: app.osu.url.clone(),
+            ..OsuSettings::from_config(&Osu::default())
+        })),
+        Arc::new(NoDiscord),
+        Arc::new(SystemClock),
+    )
+    .await
+    .unwrap();
     let summary = Arc::new(WeeklySummaryService::from_services(&services));
     let reading = Arc::new(bnplanner::service::reading::Reading::new(
-        Arc::new(BeatmapStore::load(&app.db.db).await.unwrap()),
-        Arc::new(UserStore::load(&app.db.db).await.unwrap()),
-        Arc::new(BeatmapEventStore::new(&app.db.db).await.unwrap()),
+        services.beatmaps.clone(),
+        services.users.clone(),
+        services.events.clone(),
         ReadingOptions::new(Duration::from_millis(400)),
     ));
+    let developer = DeveloperTools::new(&services, &app.db.db, &Osu::default())
+        .await
+        .unwrap();
     let router = routes::router_with_auth(
         AppState {
             db: app.db.db.clone(),
@@ -511,6 +525,7 @@ async fn serves_logging_in_next_to_the_other_routes() {
         auth,
         reading,
         AdminState::new(&services, summary),
+        developer,
     );
     let call = |path: &str| {
         router.clone().oneshot(

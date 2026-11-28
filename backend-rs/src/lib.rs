@@ -35,6 +35,8 @@ pub struct App {
     pub reading: Arc<Reading>,
     /// The planner's services, sharing the same beatmaps and users in memory as the reading endpoints
     pub services: Arc<Services>,
+    /// The developer tools, which tests can hold and wait for
+    pub developer: routes::developer::DeveloperTools,
     /// Background work, which tests can wait for
     pub background: Background,
     /// The background tasks of osu! that are turned on, stopped when the server stops
@@ -98,11 +100,19 @@ pub async fn build(config: &config::Config, hooks: TestHooks) -> Result<App, Err
     )?);
 
     let admin = AdminState::new(&services, summary);
-    let router = routes::router_with_auth(routes::AppState { db }, auth, reading.clone(), admin);
+    let developer = routes::developer::DeveloperTools::new(&services, &db, &config.osu).await?;
+    let router = routes::router_with_auth(
+        routes::AppState { db },
+        auth,
+        reading.clone(),
+        admin,
+        developer.clone(),
+    );
     Ok(App {
         router,
         reading,
         services,
+        developer,
         background: Background::default(),
         tasks,
     })

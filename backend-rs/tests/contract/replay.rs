@@ -7,11 +7,13 @@ use std::sync::Arc;
 use std::sync::LazyLock;
 use std::time::Duration;
 
+use bnplanner::routes::developer::DeveloperTools;
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use regex::Regex;
 use serde_json::Value;
+use tokio::sync::OwnedRwLockWriteGuard;
 
 use super::compare::{
     Context, Difference, canonical, compare_json, matches_text, same_content_type, shorten, show,
@@ -108,6 +110,10 @@ pub struct Replay {
     /// The Rust backend's jobs queue, waited for after the admin syncs like the Kotlin test does. `None` for the Kotlin
     /// backend, which the replay can't reach into.
     pub jobs: Option<Arc<bnplanner::service::OsuJobs>>,
+    /// The developer tools of the Rust backend, to hold their work like the Kotlin test does. `None` for the Kotlin backend.
+    pub developer: Option<DeveloperTools>,
+    /// The work held until a later step
+    held: Option<OwnedRwLockWriteGuard<()>>,
 }
 
 impl Replay {
@@ -126,6 +132,8 @@ impl Replay {
             login_failures: HashMap::new(),
             tokens: HashMap::new(),
             jobs: None,
+            developer: None,
+            held: None,
         }
     }
 
@@ -267,6 +275,43 @@ impl Replay {
         // import (history-start to history-stop, and history-modes). The admin syncs are waited for below. The ranked feed's 30 seconds are
         // off already (`bnplanner::TestHooks`). For the rest, `bnplanner::App::background` can be waited for once that work
         // runs through it (phase 4/5); holding it needs a hook of its own.
+        self.hold_before(step).await;
+        let result = self.replay_held(step).await;
+        self.release_after(step).await;
+        result
+    }
+
+    /// The developer import and the ranked history import wait while the steps look at them, as in the Kotlin test
+    async fn hold_before(&mut self, step: &Step) {
+        let Some(tools) = &self.developer else {
+            return;
+        };
+        match step.name.as_str() {
+            "import-start" => self.held = Some(tools.transfer.hold().await),
+            "history-start" | "history-modes" => self.held = Some(tools.history.hold().await),
+            _ => {}
+        }
+    }
+
+    /// Releases what was held at the end of the last step of its group, and waits until it is done
+    async fn release_after(&mut self, step: &Step) {
+        let Some(tools) = &self.developer else {
+            return;
+        };
+        match step.name.as_str() {
+            "import-while-running" => {
+                self.held = None;
+                tools.transfer.finish().await;
+            }
+            "history-stop" | "history-modes" => {
+                self.held = None;
+                tools.history.finish().await;
+            }
+            _ => {}
+        }
+    }
+
+    async fn replay_held(&mut self, step: &Step) -> StepResult {
         let prepared = match self.prepare(step).await {
             Ok(prepared) => prepared,
             Err(reason) => return unreachable(step, reason),

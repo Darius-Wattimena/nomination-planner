@@ -8,6 +8,7 @@ pub mod background;
 pub mod beatmap_reads;
 pub mod beatmap_sync;
 pub mod feed_tokens;
+pub mod history_import;
 pub mod jobs;
 pub mod live_updates;
 pub mod login_users;
@@ -19,6 +20,7 @@ pub mod reading;
 pub mod role_history;
 pub mod sync;
 pub mod text;
+pub mod transfer;
 pub mod users;
 pub mod weekly_summary;
 

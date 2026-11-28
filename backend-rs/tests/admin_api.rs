@@ -15,8 +15,10 @@ use std::time::Duration;
 use auth_support::{Answer, App, Browser, HOST, assert_answer_like_recorded};
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
+use bnplanner::config::Osu;
 use bnplanner::model::{Beatmap, BeatmapStatus, Gamemode};
 use bnplanner::routes::admin::AdminState;
+use bnplanner::routes::developer::DeveloperTools;
 use bnplanner::routes::{self, AppState};
 use bnplanner::service::reading::{Reading, ReadingOptions};
 use bnplanner::service::weekly_summary::WeeklySummaryService;
@@ -59,6 +61,9 @@ impl Admin {
                 ReadingOptions::new(Duration::from_millis(400)),
             )),
             AdminState::new(&planner.services, summary),
+            DeveloperTools::new(&planner.services, &planner.test.db, &Osu::default())
+                .await
+                .unwrap(),
         );
         Admin { app, planner }
     }
