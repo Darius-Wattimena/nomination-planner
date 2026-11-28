@@ -192,6 +192,8 @@ Recorded as the Kotlin backend behaves today. For each, the Rust backend either 
 answer the website sees are decided one by one.
 
 1. A missing or wrong CSRF token gets 401 with an empty body instead of 403, so the website thinks the user isn't logged in.
+   *Decided: Rust answers 403, the standard status, which the website already handles by reloading the session and retrying
+   with the new token. Listed as an intended difference in the replay.*
 2. Every anonymous request to a protected endpoint creates a session in MongoDB and a `JSESSIONID`, so anyone can fill the
    `sessions` collection. *Fix in Rust: no session until someone logs in.*
 3. Changing a nominator from nobody to nobody still moves `dateUpdated`, wakes every open planner and sends a Discord message.
@@ -200,6 +202,9 @@ answer the website sees are decided one by one.
 5. The answer to adding a beatmap has its times at full precision; reading it back gives milliseconds.
 6. The full ranked feed can be up to 30 seconds old right after a ranked beatmap changes.
 7. A restricted osu! user can log in, with viewer rights.
+
+Phases 8 and 9 (running side by side on production data, and the switch) start once every other phase is done; the user
+looks at them then.
 
 ## Risks
 
