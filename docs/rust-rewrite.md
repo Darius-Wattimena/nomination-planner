@@ -112,8 +112,8 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 
 ### 4. Changing things
 
-- [ ] Adding, deleting and syncing a beatmap, its status, nominators and note, interests on a profile.
-- [ ] The history of each beatmap (events), and the Discord messages these send.
+- [x] Adding, deleting and syncing a beatmap, its status, nominators and note, interests on a profile.
+- [x] The history of each beatmap (events), and the Discord messages these send.
 
 ### 5. osu!
 
@@ -121,7 +121,8 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 - [x] The jobs queue.
 - [x] Syncing users and beatmaps, importing missing ones, following beatmap events and groups, the role history. A sync
       where osu! reports nothing new writes, marks and sends nothing.
-- [ ] Background sync at a lower rate, since following events already catches most changes.
+- [ ] Background sync at a lower rate, since following events already catches most changes (left as Kotlin's 6 a minute;
+      decide after measuring in production).
 
 ### 6. Discord
 
@@ -150,7 +151,7 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 - [ ] Deploy: a prebuilt arm64 binary on Beanstalk's Amazon Linux platform with a `Procfile`, keeping nginx and the hooks in
       `.platform/` (see [Decisions](#decisions)).
 - [ ] Switch at a quiet moment. Everyone logs in once more, as sessions can't move between the two backends.
-- [ ] Keep the last Kotlin version in Beanstalk to go back to with one click.
+- [ ] Keep the last Kotlin version in Beanstalk to go back to; it takes 10–20 minutes, see `docs/rust-switch.md`.
 - [ ] Pick the instance size on what was measured, possibly a t4g.micro.
 
 ### 10. Cleaning up
@@ -225,15 +226,19 @@ looks at them then.
 
 ## Progress
 
+The rebuild is complete: every recorded step of `contract/` is answered the same way by the Rust backend (316 of 316, the
+intended differences listed in `backend-rs/tests/contract/intended.md`), with 588 Rust tests. What's left needs production:
+running side by side on a copy of it, and the switch.
+
 | Phase | State |
 |---|---|
 | 0. Groundwork | done |
 | 1. Data | done |
 | 2. Reading | done |
 | 3. Logging in | done |
-| 4. Changing things | not started |
+| 4. Changing things | done |
 | 5. osu! | done |
-| 6. Discord | done |
+| 6. Discord | done, not yet tried against the real Discord |
 | 7. Developer tools | done |
 | 8. Running side by side | not started |
 | 9. Switching | prepared |
