@@ -109,6 +109,8 @@ pub struct Osu {
     pub client_secret: String,
     /// Empty for /login/oauth2/code/osu on the address the backend is reached on
     pub redirect_uri: String,
+    /// Where osu! is, a fake osu! in the tests
+    pub base_url: String,
     pub min_request_interval_millis: u64,
     pub background_sync: BackgroundSync,
     pub follow_events: FollowEvents,
@@ -122,6 +124,7 @@ impl Default for Osu {
             client_id: String::new(),
             client_secret: String::new(),
             redirect_uri: String::new(),
+            base_url: "https://osu.ppy.sh".into(),
             min_request_interval_millis: 250,
             background_sync: BackgroundSync::default(),
             follow_events: FollowEvents::default(),

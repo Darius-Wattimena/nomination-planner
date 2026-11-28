@@ -24,6 +24,8 @@ axum = { version = "0.8.9", default-features = false, features = ["http1", "json
 ed25519-dalek = "3.0.0"
 # The default features use rustls with the ring provider and resolve mongodb+srv records, no OpenSSL
 mongodb = "3.10.2"
+# osu! login: the authorization code flow with PKCE and refreshing tokens. Without its own reqwest (0.12), it is given ours
+oauth2 = { version = "5.0.0", default-features = false }
 # The caches shared between requests and background jobs, see store/
 parking_lot = "0.12.5"
 # osu! and Discord: rustls with the ring provider like mongodb, so nothing needs cmake or OpenSSL; no proxy lookup, no HTTP/2
@@ -33,6 +35,8 @@ jiff = { version = "1.0.3", default-features = false, features = ["std", "serde"
 serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = "1.0.154"
 serde_yaml_ng = "0.10.0"
+# Session ids are stored hashed. Already used by oauth2 for PKCE
+sha2 = "0.10.9"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "env-filter", "std"] }
