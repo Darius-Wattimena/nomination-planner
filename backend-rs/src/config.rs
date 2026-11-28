@@ -105,6 +105,8 @@ impl Default for Mongo {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct Osu {
+    /// Where osu! is, `osu.baseUrl` of the Kotlin backend. A test points it at a fake osu!.
+    pub base_url: String,
     pub client_id: String,
     pub client_secret: String,
     /// Empty for /login/oauth2/code/osu on the address the backend is reached on
@@ -121,6 +123,7 @@ pub struct Osu {
 impl Default for Osu {
     fn default() -> Self {
         Self {
+            base_url: "https://osu.ppy.sh".into(),
             client_id: String::new(),
             client_secret: String::new(),
             redirect_uri: String::new(),

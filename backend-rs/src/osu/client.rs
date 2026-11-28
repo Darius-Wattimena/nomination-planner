@@ -41,10 +41,10 @@ impl OsuSettings {
     pub const OSU: &str = "https://osu.ppy.sh";
     pub const TIMEOUT: Duration = Duration::from_secs(10);
 
-    /// On osu! itself. The configuration has no osu! address (yet), a test changes `base_url`.
+    /// Where `osu.base-url` says osu! is, without a slash at the end
     pub fn from_config(osu: &config::Osu) -> Self {
         Self {
-            base_url: Self::OSU.to_owned(),
+            base_url: osu.base_url.trim_end_matches('/').to_owned(),
             client_id: osu.client_id.clone(),
             client_secret: osu.client_secret.clone(),
             min_request_interval: Duration::from_millis(osu.min_request_interval_millis),
