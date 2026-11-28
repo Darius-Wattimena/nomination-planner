@@ -1,0 +1,56 @@
+{
+  "step" : 42,
+  "name" : "beatmap-106",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/106",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "106",
+      "artist" : "Artist 106",
+      "title" : "Unfinished By A Stranger",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "999",
+        "username" : "Ghost Mapper",
+        "gamemodes" : [ ]
+      },
+      "status" : "Unfinished",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2023-12-01T10:00:00Z",
+      "dateUpdated" : "2023-12-24T18:00:00Z"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

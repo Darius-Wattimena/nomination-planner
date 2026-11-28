@@ -1,0 +1,81 @@
+{
+  "step" : 233,
+  "name" : "sync-new-nominator",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/beatmap/105/sync",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "105",
+      "artist" : "Artist 105",
+      "title" : "Reset",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "17",
+        "username" : "Interested",
+        "gamemodes" : [ ],
+        "interests" : [ "taiko", "mania" ]
+      },
+      "status" : "Qualified",
+      "gamemodes" : [ {
+        "gamemode" : "fruits",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "602",
+            "username" : "Fresh BN",
+            "gamemodes" : [ {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        } ]
+      } ],
+      "dateAdded" : "2024-01-05T10:00:00Z",
+      "dateUpdated" : "2024-06-02T00:00:00Z",
+      "mainGamemodes" : [ "fruits" ]
+    }
+  },
+  "osuRequests" : [ "GET /api/v2/beatmapsets/105 [Bearer access-2]", "GET /api/v2/users/602?key=id [Bearer access-2]" ],
+  "discord" : [ {
+    "description" : "Created user 602, with username: Fresh BN",
+    "color" : "BLUE",
+    "confidential" : true,
+    "gamemodes" : [ ],
+    "thumbnail" : {
+      "url" : "https://a.ppy.sh/602"
+    },
+    "footer" : {
+      "text" : "Nomination Planner",
+      "icon_url" : null
+    },
+    "beatmapId" : null,
+    "editor" : null
+  } ]
+}

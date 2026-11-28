@@ -1,0 +1,30 @@
+{
+  "step" : 253,
+  "name" : "sync-users-without-body",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/admin/sync/users/ids",
+    "headers" : {
+      "Content-Type" : "application/json",
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 400,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "Failed to read request",
+      "status" : 400,
+      "title" : "Bad Request"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

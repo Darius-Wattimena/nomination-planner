@@ -1,0 +1,44 @@
+{
+  "step" : 201,
+  "name" : "status-qualified",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/102/status",
+    "query" : "new=Qualified",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : null,
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ {
+    "description" : "❤ **Updated status to Qualified**\n**[Artist 102 - Nominated Once](https://osu.ppy.sh/beatmapsets/102)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10)",
+    "color" : "ORANGE",
+    "confidential" : true,
+    "gamemodes" : [ "osu" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "102",
+    "editor" : {
+      "osuId" : "3",
+      "username" : "Admin",
+      "gamemodes" : [ {
+        "gamemode" : "mania",
+        "role" : "NominationAssessment"
+      } ],
+      "restricted" : null,
+      "interests" : null
+    }
+  } ]
+}

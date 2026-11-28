@@ -1,0 +1,25 @@
+{
+  "step" : 272,
+  "name" : "weekly-summary",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/admin/weekly-summary/preview",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "text/plain;charset=UTF-8",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : "# osu\n**Gone quiet (no change for 21 to 90 days)**\nNothing has gone quiet.\n\n**Longest waiting for a second nominator**\n- [Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101), with Editor for 0 days\n- [Artist 301 - Graved](https://osu.ppy.sh/beatmapsets/301), with Editor for 0 days\n\n**Last 7 days:** 1 qualified, 1 ranked\n\n# taiko\n**Gone quiet (no change for 21 to 90 days)**\nNothing has gone quiet.\n\n**Longest waiting for a second nominator**\nNobody is waiting for a second nominator.\n\n**Last 7 days:** 0 qualified, 1 ranked\n\n# catch\n**Gone quiet (no change for 21 to 90 days)**\nNothing has gone quiet.\n\n**Longest waiting for a second nominator**\nNobody is waiting for a second nominator.\n\n**Last 7 days:** 0 qualified, 0 ranked\n\n# mania\n**Gone quiet (no change for 21 to 90 days)**\nNothing has gone quiet.\n\n**Longest waiting for a second nominator**\nNobody is waiting for a second nominator.\n\n**Last 7 days:** 0 qualified, 0 ranked"
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

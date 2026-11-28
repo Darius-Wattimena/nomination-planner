@@ -1,0 +1,39 @@
+{
+  "step" : 7,
+  "name" : "session-probation",
+  "as" : "PROBATION",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/session",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:PROBATION>",
+      "X-CSRF-TOKEN" : "<csrf:PROBATION>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "user" : {
+        "osuId" : "11",
+        "username" : "Probie",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Probation"
+        } ]
+      },
+      "permission" : {
+        "osuRole" : "Probation",
+        "roles" : [ "VIEWER", "EDITOR" ]
+      },
+      "csrfToken" : "<csrf>"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

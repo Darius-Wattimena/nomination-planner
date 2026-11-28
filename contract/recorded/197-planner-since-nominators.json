@@ -1,0 +1,109 @@
+{
+  "step" : 197,
+  "name" : "planner-since-nominators",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner",
+    "query" : "since=<token:175>",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "token" : "<token>",
+      "isComplete" : false,
+      "users" : [ {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      }, {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      }, {
+        "osuId" : "19",
+        "username" : "Mixed",
+        "gamemodes" : [ {
+          "gamemode" : "mania",
+          "role" : "Probation"
+        }, {
+          "gamemode" : "osu",
+          "role" : "Former"
+        } ]
+      }, {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      }, {
+        "osuId" : "3",
+        "username" : "Admin",
+        "gamemodes" : [ {
+          "gamemode" : "mania",
+          "role" : "NominationAssessment"
+        } ]
+      } ],
+      "beatmaps" : [ {
+        "id" : "101",
+        "artist" : "Artist 101",
+        "title" : "Pending With One",
+        "mapper" : "10",
+        "status" : "Pending",
+        "modes" : [ {
+          "mode" : "osu",
+          "by" : [ {
+            "user" : "2"
+          } ]
+        } ],
+        "added" : "2024-01-01T10:00:00Z",
+        "updated" : "<now>"
+      }, {
+        "id" : "107",
+        "artist" : "Artist 107",
+        "title" : "Pending Hybrid",
+        "note" : "Probie was here",
+        "mapper" : "12",
+        "status" : "Pending",
+        "modes" : [ {
+          "mode" : "fruits",
+          "by" : [ {
+            "user" : "12",
+            "done" : true
+          } ]
+        }, {
+          "mode" : "mania",
+          "by" : [ {
+            "user" : "19"
+          }, {
+            "user" : "3"
+          } ]
+        } ],
+        "main" : [ "mania", "fruits" ],
+        "added" : "2024-01-07T10:00:00Z",
+        "updated" : "<now>"
+      } ],
+      "removed" : [ ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

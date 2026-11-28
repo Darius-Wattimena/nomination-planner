@@ -1,0 +1,66 @@
+{
+  "step" : 209,
+  "name" : "beatmap-102-after-status",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/102",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "102",
+      "artist" : "Artist 102",
+      "title" : "Nominated Once",
+      "note" : "Waiting for Nina",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Qualified",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "2",
+            "username" : "Editor",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            } ],
+            "interests" : [ "fruits" ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2024-01-02T10:00:00Z",
+      "dateUpdated" : "<now>"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

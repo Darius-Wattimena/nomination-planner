@@ -1,0 +1,29 @@
+{
+  "step" : 292,
+  "name" : "history-start-again",
+  "as" : "DEVELOPER",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/developer/history/start",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:DEVELOPER>",
+      "X-CSRF-TOKEN" : "<csrf:DEVELOPER>"
+    }
+  },
+  "response" : {
+    "status" : 409,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "The import of the ranked history is already running",
+      "status" : 409,
+      "title" : "Conflict"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

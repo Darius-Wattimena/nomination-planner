@@ -1,0 +1,114 @@
+{
+  "step" : 191,
+  "name" : "nominator-in-front-of-missing",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/107/mania/nominator",
+    "query" : "old=0&new=19",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "107",
+      "artist" : "Artist 107",
+      "title" : "Pending Hybrid",
+      "note" : "Probie was here",
+      "mapper" : {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      },
+      "status" : "Pending",
+      "gamemodes" : [ {
+        "gamemode" : "fruits",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      }, {
+        "gamemode" : "mania",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "19",
+            "username" : "Mixed",
+            "gamemodes" : [ {
+              "gamemode" : "mania",
+              "role" : "Probation"
+            }, {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "3",
+            "username" : "Admin",
+            "gamemodes" : [ {
+              "gamemode" : "mania",
+              "role" : "NominationAssessment"
+            } ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2024-01-07T10:00:00Z",
+      "dateUpdated" : "<now>",
+      "mainGamemodes" : [ "mania", "fruits" ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ {
+    "description" : "✅ **Added [Mixed](https://osu.ppy.sh/users/19)** [mania]\nGame modes: mania, catch\n**[Artist 107 - Pending Hybrid](https://osu.ppy.sh/beatmapsets/107)**\nMapped by [Nina](https://osu.ppy.sh/users/12)",
+    "color" : "BLUE",
+    "confidential" : false,
+    "gamemodes" : [ "mania", "fruits" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "107",
+    "editor" : {
+      "osuId" : "2",
+      "username" : "Editor",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "role" : "Nominator"
+      } ],
+      "restricted" : null,
+      "interests" : [ "fruits" ]
+    }
+  } ]
+}

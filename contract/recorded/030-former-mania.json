@@ -1,0 +1,33 @@
+{
+  "step" : 30,
+  "name" : "former-mania",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner/former",
+    "query" : "gamemode=mania",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : [ {
+      "osuId" : "15",
+      "username" : "Old Timer",
+      "gamemodes" : [ {
+        "gamemode" : "mania",
+        "role" : "Former"
+      } ]
+    } ]
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

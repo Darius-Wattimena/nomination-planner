@@ -1,0 +1,41 @@
+{
+  "step" : 305,
+  "name" : "login-callback-elsewhere",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "GET",
+    "path" : "/login/oauth2/code/osu",
+    "query" : "code=code&state=<state:304>",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:browser-of-step-304>"
+    }
+  },
+  "response" : {
+    "status" : 302,
+    "contentType" : null,
+    "headers" : {
+      "Location" : "http://localhost:3000/",
+      "Set-Cookie" : [ "PLANNER_SESSION=<session>; Path=/; HttpOnly; SameSite=Lax" ],
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ "POST /oauth/token", "GET /api/v2/me [Bearer access-3]", "GET /api/v2/users/3?key=id [Bearer access-3]" ],
+  "discord" : [ {
+    "description" : "📗 **LOGIN:** Admin logged in",
+    "color" : "GREEN",
+    "confidential" : true,
+    "gamemodes" : [ ],
+    "thumbnail" : {
+      "url" : "https://a.ppy.sh/3"
+    },
+    "footer" : {
+      "text" : "Admin",
+      "icon_url" : "https://a.ppy.sh/3"
+    },
+    "beatmapId" : null,
+    "editor" : null
+  } ]
+}

@@ -1,0 +1,6 @@
+{
+  "#": "Only served while logging in user {osuId}, on top of the answers of the other files. osu! being unavailable for the user lookup keeps the user as the seed has them.",
+  "POST /oauth/token": {"status": 200, "body": {"token_type": "Bearer", "expires_in": 86400, "access_token": "access-{osuId}", "refresh_token": "refresh-{osuId}"}},
+  "GET /api/v2/me": {"status": 200, "body": {"id": "{osuId}", "username": "Someone"}},
+  "GET /api/v2/users/{osuId}?key=id": {"status": 503, "body": {}}
+}

@@ -1,0 +1,116 @@
+{
+  "step" : 53,
+  "name" : "events-102",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/102/events",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : [ {
+      "type" : "StatusChanged",
+      "at" : "2024-03-03T08:00:00Z",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ]
+      },
+      "gamemodes" : [ ],
+      "status" : "Nominated",
+      "osuEvent" : "NOMINATE"
+    }, {
+      "type" : "Synced",
+      "at" : "2024-02-15T00:00:00Z",
+      "gamemodes" : [ ]
+    }, {
+      "type" : "NoteChanged",
+      "at" : "2024-02-01T09:30:00.250Z",
+      "user" : {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      },
+      "gamemodes" : [ ]
+    }, {
+      "type" : "NominatorJoined",
+      "at" : "2024-01-02T10:05:00Z",
+      "user" : {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      },
+      "gamemodes" : [ "osu" ],
+      "nominator" : {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      }
+    }, {
+      "type" : "NominatorJoined",
+      "at" : "2024-01-02T10:05:00Z",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ]
+      },
+      "gamemodes" : [ "osu" ],
+      "nominator" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ]
+      }
+    }, {
+      "type" : "Added",
+      "at" : "2024-01-02T10:00:00Z",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ]
+      },
+      "gamemodes" : [ "osu" ]
+    } ]
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

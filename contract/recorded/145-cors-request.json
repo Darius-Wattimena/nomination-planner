@@ -1,0 +1,40 @@
+{
+  "step" : 145,
+  "name" : "cors-request",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/profile/2/pairing",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "Origin" : "http://localhost:3000",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Access-Control-Allow-Origin" : "http://localhost:3000",
+      "Access-Control-Allow-Credentials" : "true",
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : [ {
+      "osuId" : "13",
+      "name" : "Nat All",
+      "pairingPending" : 0,
+      "pairingRanked" : 1,
+      "pairingGraved" : 0
+    }, {
+      "osuId" : "12",
+      "name" : "Nina",
+      "pairingPending" : 2,
+      "pairingRanked" : 0,
+      "pairingGraved" : 0
+    } ]
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

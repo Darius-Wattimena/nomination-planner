@@ -1,0 +1,16 @@
+[
+  {"_id": "1", "username": "Viewer", "gamemodes": [{"gamemode": "osu", "role": "Mapper"}], "restricted": null},
+  {"_id": "2", "username": "Editor", "gamemodes": [{"gamemode": "osu", "role": "Nominator"}], "restricted": null},
+  {"_id": "3", "username": "Admin", "gamemodes": [{"gamemode": "mania", "role": "NominationAssessment"}], "restricted": null},
+  {"_id": "2369776", "username": "Developer", "gamemodes": [], "restricted": null},
+  {"_id": "10", "username": "Mapper Ten", "gamemodes": [], "restricted": null},
+  {"_id": "11", "username": "Probie", "gamemodes": [{"gamemode": "taiko", "role": "Probation"}], "restricted": null},
+  {"_id": "12", "username": "Nina", "gamemodes": [{"gamemode": "osu", "role": "Nominator"}, {"gamemode": "fruits", "role": "Nominator"}], "restricted": null},
+  {"_id": "13", "username": "Nat All", "gamemodes": [{"gamemode": "osu", "role": "NominationAssessment"}, {"gamemode": "taiko", "role": "NominationAssessment"}, {"gamemode": "fruits", "role": "NominationAssessment"}, {"gamemode": "mania", "role": "NominationAssessment"}], "restricted": null},
+  {"_id": "14", "username": "Formerly", "gamemodes": [{"gamemode": "taiko", "role": "Nominator"}, {"gamemode": "osu", "role": "Former"}], "restricted": null},
+  {"_id": "15", "username": "Old Timer", "gamemodes": [{"gamemode": "mania", "role": "Former"}], "restricted": null},
+  {"_id": "16", "username": "RESTRICTED", "gamemodes": [], "restricted": true},
+  {"_id": "17", "username": "Interested", "gamemodes": [], "restricted": null, "interests": ["taiko", "mania"]},
+  {"_id": "18", "username": "aFormer", "gamemodes": [{"gamemode": "fruits", "role": "Former"}, {"gamemode": "osu", "role": "Former"}], "restricted": false},
+  {"_id": "19", "username": "Mixed", "gamemodes": [{"gamemode": "mania", "role": "Probation"}, {"gamemode": "osu", "role": "Former"}], "restricted": null}
+]

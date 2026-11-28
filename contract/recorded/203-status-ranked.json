@@ -1,0 +1,44 @@
+{
+  "step" : 203,
+  "name" : "status-ranked",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/103/status",
+    "query" : "new=Ranked",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : null,
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ {
+    "description" : "💖 **Updated status to Ranked**\n**[Artist 103 - Qualified Hybrid](https://osu.ppy.sh/beatmapsets/103)**\nMapped by [Interested](https://osu.ppy.sh/users/17)",
+    "color" : "ORANGE",
+    "confidential" : true,
+    "gamemodes" : [ "osu", "taiko" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "103",
+    "editor" : {
+      "osuId" : "3",
+      "username" : "Admin",
+      "gamemodes" : [ {
+        "gamemode" : "mania",
+        "role" : "NominationAssessment"
+      } ],
+      "restricted" : null,
+      "interests" : null
+    }
+  } ]
+}

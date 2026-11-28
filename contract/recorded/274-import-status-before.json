@@ -1,0 +1,27 @@
+{
+  "step" : 274,
+  "name" : "import-status-before",
+  "as" : "DEVELOPER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/developer/import",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:DEVELOPER>",
+      "X-CSRF-TOKEN" : "<csrf:DEVELOPER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "running" : false
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

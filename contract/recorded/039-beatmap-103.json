@@ -1,0 +1,93 @@
+{
+  "step" : 39,
+  "name" : "beatmap-103",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/103",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "103",
+      "artist" : "Artist 103",
+      "title" : "Qualified Hybrid",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "17",
+        "username" : "Interested",
+        "gamemodes" : [ ],
+        "interests" : [ "taiko", "mania" ]
+      },
+      "status" : "Qualified",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "2",
+            "username" : "Editor",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        } ]
+      }, {
+        "gamemode" : "taiko",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "11",
+            "username" : "Probie",
+            "gamemodes" : [ {
+              "gamemode" : "taiko",
+              "role" : "Probation"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "14",
+            "username" : "Formerly",
+            "gamemodes" : [ {
+              "gamemode" : "taiko",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : true
+        } ]
+      } ],
+      "dateAdded" : "2024-01-03T10:00:00Z",
+      "dateUpdated" : "2024-03-10T12:30:00Z",
+      "mainGamemodes" : [ "osu" ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

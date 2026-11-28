@@ -1,0 +1,28 @@
+{
+  "step" : 139,
+  "name" : "refused-wrong-csrf",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/101/note",
+    "headers" : {
+      "Content-Type" : "text/plain",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "made-up"
+    },
+    "body" : "Refused"
+  },
+  "response" : {
+    "status" : 401,
+    "contentType" : null,
+    "headers" : {
+      "Set-Cookie" : [ "JSESSIONID=<session>; Path=/; HttpOnly" ],
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

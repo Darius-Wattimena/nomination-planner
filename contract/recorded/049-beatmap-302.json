@@ -1,0 +1,66 @@
+{
+  "step" : 49,
+  "name" : "beatmap-302",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/302",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "302",
+      "artist" : "Artist 302",
+      "title" : "Graved Mania",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "17",
+        "username" : "Interested",
+        "gamemodes" : [ ],
+        "interests" : [ "taiko", "mania" ]
+      },
+      "status" : "Graved",
+      "gamemodes" : [ {
+        "gamemode" : "mania",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "19",
+            "username" : "Mixed",
+            "gamemodes" : [ {
+              "gamemode" : "mania",
+              "role" : "Probation"
+            }, {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "3",
+            "username" : "Admin",
+            "gamemodes" : [ {
+              "gamemode" : "mania",
+              "role" : "NominationAssessment"
+            } ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2023-02-01T00:00:00Z",
+      "dateUpdated" : "2023-07-01T00:00:00Z"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

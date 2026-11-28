@@ -1,0 +1,32 @@
+{
+  "step" : 284,
+  "name" : "import-while-running",
+  "as" : "DEVELOPER",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/developer/import",
+    "query" : "dryRun=false",
+    "headers" : {
+      "Content-Type" : "application/gzip",
+      "Cookie" : "PLANNER_SESSION=<session:DEVELOPER>",
+      "X-CSRF-TOKEN" : "<csrf:DEVELOPER>"
+    },
+    "body" : {
+      "gzippedFile" : "import/ranked-export.json"
+    }
+  },
+  "response" : {
+    "status" : 400,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "Another import is still going"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

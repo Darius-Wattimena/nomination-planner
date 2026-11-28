@@ -1,0 +1,30 @@
+{
+  "step" : 265,
+  "name" : "import-missing-too-few-days",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/admin/sync/beatmaps/missing",
+    "query" : "days=0",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 400,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "The days to look back are from 1 to 365",
+      "status" : 400,
+      "title" : "Bad Request"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

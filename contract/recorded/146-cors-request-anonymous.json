@@ -1,0 +1,27 @@
+{
+  "step" : 146,
+  "name" : "cors-request-anonymous",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/profile/2/pairing",
+    "headers" : {
+      "Origin" : "http://localhost:3000"
+    }
+  },
+  "response" : {
+    "status" : 401,
+    "contentType" : null,
+    "headers" : {
+      "Set-Cookie" : [ "PLANNER_SESSION=<session>; Path=/; HttpOnly; SameSite=Lax", "JSESSIONID=<session>; Path=/; HttpOnly" ],
+      "Access-Control-Allow-Origin" : "http://localhost:3000",
+      "Access-Control-Allow-Credentials" : "true",
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

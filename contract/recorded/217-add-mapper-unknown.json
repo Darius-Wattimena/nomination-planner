@@ -1,0 +1,93 @@
+{
+  "step" : 217,
+  "name" : "add-mapper-unknown",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/beatmap/add",
+    "headers" : {
+      "Content-Type" : "application/json",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    },
+    "body" : {
+      "osuId" : "501",
+      "gamemodes" : [ "mania" ]
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "501",
+      "artist" : "Artist 501",
+      "title" : "By A Newcomer",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "600",
+        "username" : "Newcomer",
+        "gamemodes" : [ ]
+      },
+      "status" : "Pending",
+      "gamemodes" : [ {
+        "gamemode" : "mania",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "<now>",
+      "dateUpdated" : "<now>"
+    }
+  },
+  "osuRequests" : [ "GET /api/v2/beatmapsets/501 [Bearer access-2]", "GET /api/v2/users/600?key=id [Bearer access-2]" ],
+  "discord" : [ {
+    "description" : "Created user 600, with username: Newcomer",
+    "color" : "BLUE",
+    "confidential" : true,
+    "gamemodes" : [ ],
+    "thumbnail" : {
+      "url" : "https://a.ppy.sh/600"
+    },
+    "footer" : {
+      "text" : "Nomination Planner",
+      "icon_url" : null
+    },
+    "beatmapId" : null,
+    "editor" : null
+  }, {
+    "description" : "🌟 **Created**\nGame modes: mania\n**[Artist 501 - By A Newcomer](https://osu.ppy.sh/beatmapsets/501)**\nMapped by [Newcomer](https://osu.ppy.sh/users/600)",
+    "color" : "GREEN",
+    "confidential" : true,
+    "gamemodes" : [ "mania" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "501",
+    "editor" : {
+      "osuId" : "2",
+      "username" : "Editor",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "role" : "Nominator"
+      } ],
+      "restricted" : null,
+      "interests" : [ "fruits" ]
+    }
+  } ]
+}

@@ -1,0 +1,235 @@
+{
+  "step" : 16,
+  "name" : "planner-full",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "token" : "<token>",
+      "isComplete" : true,
+      "users" : [ {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      }, {
+        "osuId" : "11",
+        "username" : "Probie",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Probation"
+        } ]
+      }, {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      }, {
+        "osuId" : "13",
+        "username" : "Nat All",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "NominationAssessment"
+        }, {
+          "gamemode" : "taiko",
+          "role" : "NominationAssessment"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "NominationAssessment"
+        }, {
+          "gamemode" : "mania",
+          "role" : "NominationAssessment"
+        } ]
+      }, {
+        "osuId" : "14",
+        "username" : "Formerly",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "osu",
+          "role" : "Former"
+        } ]
+      }, {
+        "osuId" : "17",
+        "username" : "Interested",
+        "gamemodes" : [ ],
+        "interests" : [ "taiko", "mania" ]
+      }, {
+        "osuId" : "19",
+        "username" : "Mixed",
+        "gamemodes" : [ {
+          "gamemode" : "mania",
+          "role" : "Probation"
+        }, {
+          "gamemode" : "osu",
+          "role" : "Former"
+        } ]
+      }, {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ]
+      }, {
+        "osuId" : "3",
+        "username" : "Admin",
+        "gamemodes" : [ {
+          "gamemode" : "mania",
+          "role" : "NominationAssessment"
+        } ]
+      } ],
+      "beatmaps" : [ {
+        "id" : "103",
+        "artist" : "Artist 103",
+        "title" : "Qualified Hybrid",
+        "mapper" : "17",
+        "status" : "Qualified",
+        "modes" : [ {
+          "mode" : "osu",
+          "by" : [ {
+            "user" : "2",
+            "done" : true
+          }, {
+            "user" : "12",
+            "done" : true
+          } ]
+        }, {
+          "mode" : "taiko",
+          "by" : [ {
+            "user" : "11",
+            "done" : true
+          }, {
+            "user" : "14",
+            "done" : true
+          } ]
+        } ],
+        "main" : [ "osu" ],
+        "added" : "2024-01-03T10:00:00Z",
+        "updated" : "2024-03-10T12:30:00Z"
+      }, {
+        "id" : "102",
+        "artist" : "Artist 102",
+        "title" : "Nominated Once",
+        "note" : "Waiting for Nina",
+        "mapper" : "10",
+        "status" : "Nominated",
+        "modes" : [ {
+          "mode" : "osu",
+          "by" : [ {
+            "user" : "2",
+            "done" : true
+          }, {
+            "user" : "12"
+          } ]
+        } ],
+        "added" : "2024-01-02T10:00:00Z",
+        "updated" : "2024-03-03T08:00:00Z"
+      }, {
+        "id" : "104",
+        "artist" : "Artist 104",
+        "title" : "Disqualified",
+        "note" : "DQ'd for metadata",
+        "mapper" : "10",
+        "status" : "Disqualified",
+        "modes" : [ {
+          "mode" : "mania",
+          "by" : [ {
+            "user" : "3",
+            "done" : true
+          }, {
+            "user" : "19",
+            "done" : true
+          } ]
+        } ],
+        "added" : "2024-01-04T10:00:00Z",
+        "updated" : "2024-02-20T00:00:00Z"
+      }, {
+        "id" : "105",
+        "artist" : "Artist 105",
+        "title" : "Reset",
+        "mapper" : "17",
+        "status" : "Reset",
+        "modes" : [ {
+          "mode" : "fruits",
+          "by" : [ ]
+        } ],
+        "main" : [ "fruits" ],
+        "added" : "2024-01-05T10:00:00Z",
+        "updated" : "2024-01-15T00:00:00Z"
+      }, {
+        "id" : "101",
+        "artist" : "Artist 101",
+        "title" : "Pending With One",
+        "mapper" : "10",
+        "status" : "Pending",
+        "modes" : [ {
+          "mode" : "osu",
+          "by" : [ {
+            "user" : "2"
+          } ]
+        } ],
+        "added" : "2024-01-01T10:00:00Z",
+        "updated" : "2024-02-02T11:12:13.456Z"
+      }, {
+        "id" : "107",
+        "artist" : "Artist 107",
+        "title" : "Pending Hybrid",
+        "mapper" : "12",
+        "status" : "Pending",
+        "modes" : [ {
+          "mode" : "mania",
+          "by" : [ {
+            "user" : "0"
+          }, {
+            "user" : "3"
+          } ]
+        }, {
+          "mode" : "fruits",
+          "by" : [ {
+            "user" : "12",
+            "done" : true
+          } ]
+        } ],
+        "main" : [ "mania", "fruits" ],
+        "added" : "2024-01-07T10:00:00Z",
+        "updated" : "2024-02-02T11:12:13.456Z"
+      }, {
+        "id" : "106",
+        "artist" : "Artist 106",
+        "title" : "Unfinished By A Stranger",
+        "mapper" : "999",
+        "mapperName" : "Ghost Mapper",
+        "status" : "Unfinished",
+        "modes" : [ {
+          "mode" : "osu",
+          "by" : [ ]
+        } ],
+        "added" : "2023-12-01T10:00:00Z",
+        "updated" : "2023-12-24T18:00:00Z"
+      } ],
+      "removed" : [ ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

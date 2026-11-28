@@ -1,0 +1,25 @@
+{
+  "step" : 304,
+  "name" : "login-start-elsewhere",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "GET",
+    "path" : "/oauth2/authorization/osu",
+    "query" : "returnTo=//elsewhere.example",
+    "headers" : { }
+  },
+  "response" : {
+    "status" : 302,
+    "contentType" : null,
+    "headers" : {
+      "Location" : "<osu>/oauth/authorize?response_type=code&client_id=14229&scope=identify%20public&state=<state:304>&redirect_uri=<planner>/login/oauth2/code/osu&code_challenge=<code-challenge>&code_challenge_method=S256",
+      "Set-Cookie" : [ "PLANNER_SESSION=<session>; Path=/; HttpOnly; SameSite=Lax" ],
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

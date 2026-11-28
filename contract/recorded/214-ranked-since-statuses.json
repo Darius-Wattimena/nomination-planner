@@ -1,0 +1,51 @@
+{
+  "step" : 214,
+  "name" : "ranked-since-statuses",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner/ranked",
+    "query" : "since=<token:198>",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "token" : "<token>",
+      "isComplete" : false,
+      "names" : {
+        "2" : "Editor",
+        "12" : "Nina",
+        "11" : "Probie",
+        "14" : "Formerly",
+        "17" : "Interested"
+      },
+      "beatmaps" : [ {
+        "i" : "103",
+        "t" : "Qualified Hybrid",
+        "m" : "17",
+        "r" : "<now:seconds>",
+        "n" : [ {
+          "g" : "osu",
+          "b" : [ "2", "12" ]
+        }, {
+          "g" : "taiko",
+          "b" : [ "11", "14" ]
+        } ],
+        "a" : 1704276000
+      } ],
+      "removed" : [ "102", "204", "301" ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

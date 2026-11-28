@@ -1,0 +1,67 @@
+{
+  "step" : 286,
+  "name" : "beatmap-205-imported",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/205",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "205",
+      "artist" : "Artist 205",
+      "title" : "Imported Ranked",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Ranked",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "800",
+            "username" : "Imported Nominator",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : true
+        } ]
+      } ],
+      "dateAdded" : "2018-01-01T00:00:00Z",
+      "dateUpdated" : "2018-02-01T00:00:00Z",
+      "dateRanked" : "2018-02-01T00:00:00Z",
+      "mainGamemodes" : [ "osu" ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

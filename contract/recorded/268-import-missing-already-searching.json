@@ -1,0 +1,28 @@
+{
+  "step" : 268,
+  "name" : "import-missing-already-searching",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/admin/sync/beatmaps/missing",
+    "query" : "days=7",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "started" : false
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

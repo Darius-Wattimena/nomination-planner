@@ -1,0 +1,30 @@
+{
+  "step" : 252,
+  "name" : "sync-users-forced",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/admin/sync/users/ids",
+    "query" : "force=true",
+    "headers" : {
+      "Content-Type" : "application/json",
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    },
+    "body" : [ 1 ]
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "queued" : 1
+    }
+  },
+  "osuRequests" : [ "GET /api/v2/users/1?key=id [Bearer client-token]" ],
+  "discord" : [ ]
+}

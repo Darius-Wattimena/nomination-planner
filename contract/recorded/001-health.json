@@ -1,0 +1,24 @@
+{
+  "step" : 1,
+  "name" : "health",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "GET",
+    "path" : "/actuator/health",
+    "headers" : { }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/vnd.spring-boot.actuator.v3+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "status" : "UP"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

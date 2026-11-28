@@ -1,0 +1,40 @@
+{
+  "step" : 303,
+  "name" : "login-session",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/session",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:browser-of-step-302>",
+      "X-CSRF-TOKEN" : "<csrf:browser-of-step-302>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "permission" : {
+        "osuRole" : "Nominator",
+        "roles" : [ "VIEWER", "EDITOR" ]
+      },
+      "csrfToken" : "<csrf>"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,30 @@
+{
+  "step" : 185,
+  "name" : "nominator-already-in-mode",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/101/taiko/nominator",
+    "query" : "old=0&new=14",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    }
+  },
+  "response" : {
+    "status" : 409,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "Someone else changed the nominators first",
+      "status" : 409,
+      "title" : "Conflict"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,35 @@
+{
+  "step" : 149,
+  "name" : "interests",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "PUT",
+    "path" : "/v2/profile/me/interests",
+    "headers" : {
+      "Content-Type" : "application/json",
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    },
+    "body" : [ "mania", "osu" ]
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "1",
+      "username" : "Viewer",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "role" : "Mapper"
+      } ],
+      "interests" : [ "osu", "mania" ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

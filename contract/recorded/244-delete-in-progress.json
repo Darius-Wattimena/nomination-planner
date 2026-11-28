@@ -1,0 +1,43 @@
+{
+  "step" : 244,
+  "name" : "delete-in-progress",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "DELETE",
+    "path" : "/v2/beatmap/105",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 204,
+    "contentType" : null,
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ {
+    "description" : "🐒 **Deleted**\n**[Artist 105 - Reset](https://osu.ppy.sh/beatmapsets/105)**\nMapped by [Interested](https://osu.ppy.sh/users/17)",
+    "color" : "RED",
+    "confidential" : true,
+    "gamemodes" : [ "fruits" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "105",
+    "editor" : {
+      "osuId" : "3",
+      "username" : "Admin",
+      "gamemodes" : [ {
+        "gamemode" : "mania",
+        "role" : "NominationAssessment"
+      } ],
+      "restricted" : null,
+      "interests" : null
+    }
+  } ]
+}

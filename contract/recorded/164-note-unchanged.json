@@ -1,0 +1,27 @@
+{
+  "step" : 164,
+  "name" : "note-unchanged",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/101/note",
+    "headers" : {
+      "Content-Type" : "text/plain",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    },
+    "body" : "Needs a second look"
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : null,
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,22 @@
+{
+  "step" : 2,
+  "name" : "session-anonymous",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/session",
+    "headers" : { }
+  },
+  "response" : {
+    "status" : 204,
+    "contentType" : null,
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

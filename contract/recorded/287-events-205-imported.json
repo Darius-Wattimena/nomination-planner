@@ -1,0 +1,30 @@
+{
+  "step" : 287,
+  "name" : "events-205-imported",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/205/events",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : [ {
+      "type" : "Added",
+      "at" : "2018-01-01T00:00:00Z",
+      "gamemodes" : [ "osu" ],
+      "status" : "Ranked"
+    } ]
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

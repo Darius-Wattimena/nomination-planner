@@ -1,0 +1,45 @@
+{
+  "step" : 160,
+  "name" : "note",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/101/note",
+    "headers" : {
+      "Content-Type" : "text/plain",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    },
+    "body" : "Needs a second look"
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : null,
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ {
+    "description" : "🗒 **Updated note**\n```Needs a second look```\n**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10)",
+    "color" : "ORANGE",
+    "confidential" : true,
+    "gamemodes" : [ "osu" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "101",
+    "editor" : {
+      "osuId" : "2",
+      "username" : "Editor",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "role" : "Nominator"
+      } ],
+      "restricted" : null,
+      "interests" : [ "fruits" ]
+    }
+  } ]
+}

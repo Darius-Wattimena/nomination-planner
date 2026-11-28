@@ -1,0 +1,30 @@
+{
+  "step" : 142,
+  "name" : "cors-preflight",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "OPTIONS",
+    "path" : "/v2/beatmap/101/status",
+    "headers" : {
+      "Access-Control-Request-Headers" : "x-csrf-token,content-type",
+      "Access-Control-Request-Method" : "PATCH",
+      "Origin" : "http://localhost:3000"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : null,
+    "headers" : {
+      "Access-Control-Allow-Origin" : "http://localhost:3000",
+      "Access-Control-Allow-Methods" : "GET,POST,PUT,OPTIONS,DELETE,PATCH",
+      "Access-Control-Allow-Headers" : "x-csrf-token, content-type",
+      "Access-Control-Allow-Credentials" : "true",
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

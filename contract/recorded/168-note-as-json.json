@@ -1,0 +1,31 @@
+{
+  "step" : 168,
+  "name" : "note-as-json",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/101/note",
+    "headers" : {
+      "Content-Type" : "application/json",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    },
+    "body" : "Not text"
+  },
+  "response" : {
+    "status" : 415,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "Content-Type 'application/json' is not supported.",
+      "status" : 415,
+      "title" : "Unsupported Media Type"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

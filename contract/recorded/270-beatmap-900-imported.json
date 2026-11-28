@@ -1,0 +1,61 @@
+{
+  "step" : 270,
+  "name" : "beatmap-900-imported",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/900",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "900",
+      "artist" : "Artist 900",
+      "title" : "Nominated Elsewhere",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Nominated",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "2",
+            "username" : "Editor",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            } ],
+            "interests" : [ "fruits" ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "<now>",
+      "dateUpdated" : "2024-06-10T00:00:00Z",
+      "mainGamemodes" : [ "osu" ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

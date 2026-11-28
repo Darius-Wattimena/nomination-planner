@@ -1,0 +1,51 @@
+{
+  "step" : 174,
+  "name" : "events-101-after-clearing-note",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/101/events",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : [ {
+      "type" : "NoteChanged",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "gamemodes" : [ ]
+    }, {
+      "type" : "NoteChanged",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "gamemodes" : [ ]
+    } ]
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

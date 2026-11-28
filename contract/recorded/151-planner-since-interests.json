@@ -1,0 +1,40 @@
+{
+  "step" : 151,
+  "name" : "planner-since-interests",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner",
+    "query" : "since=<token:016>",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "token" : "<token>",
+      "isComplete" : false,
+      "users" : [ {
+        "osuId" : "1",
+        "username" : "Viewer",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Mapper"
+        } ],
+        "interests" : [ "osu", "mania" ]
+      } ],
+      "beatmaps" : [ ],
+      "removed" : [ ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

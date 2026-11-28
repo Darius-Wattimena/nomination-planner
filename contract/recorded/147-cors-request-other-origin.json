@@ -1,0 +1,26 @@
+{
+  "step" : 147,
+  "name" : "cors-request-other-origin",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/profile/2/pairing",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "Origin" : "http://localhost:3001",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 403,
+    "contentType" : null,
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : "Invalid CORS request"
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

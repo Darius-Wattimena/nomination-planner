@@ -1,0 +1,12 @@
+{
+  "#": "The pages of the groups on the website (HTML with the members as JSON), and their history (JSON)",
+  "GET /groups/7": {"status": 200, "body": "<html><body><script id=\"json-users\" type=\"application/json\">[{\"id\":3,\"username\":\"Admin\"},{\"id\":13,\"username\":\"Nat All\"}]</script></body></html>"},
+  "GET /groups/28": {"status": 200, "body": "<html><body><script id=\"json-users\" type=\"application/json\">[{\"id\":2},{\"id\":12},{\"id\":14},{\"id\":700}]</script></body></html>"},
+  "GET /groups/32": {"status": 200, "body": "<html><body><script id=\"json-users\" type=\"application/json\">[{\"id\":11}]</script></body></html>"},
+  "GET /groups/history?group_id=7": {"status": 200, "body": {"events": []}},
+  "GET /groups/history?group_id=28": {"status": 200, "body": {"events": [
+    {"id": 70001, "type": "user_add", "group_id": 28, "user_id": 700, "user_name": "New User", "group_name": "Beatmap Nominators", "playmodes": ["osu"], "created_at": "2024-05-01T12:00:00+00:00"}
+  ], "cursor_string": "next-28"}},
+  "GET /groups/history?group_id=28&cursor_string=next-28": {"status": 200, "body": {"events": []}},
+  "GET /groups/history?group_id=32": {"status": 200, "body": {"events": []}}
+}

@@ -1,0 +1,30 @@
+{
+  "step" : 86,
+  "name" : "table-unknown-limit",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/find/table",
+    "query" : "page=PENDING&pageNumber=1&pageLimit=HUNDRED",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 400,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "Failed to convert 'pageLimit' with value: 'HUNDRED'",
+      "status" : 400,
+      "title" : "Bad Request"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

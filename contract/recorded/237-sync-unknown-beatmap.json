@@ -1,0 +1,29 @@
+{
+  "step" : 237,
+  "name" : "sync-unknown-beatmap",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/beatmap/999/sync",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    }
+  },
+  "response" : {
+    "status" : 404,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "Beatmap 999 is not on the planner",
+      "status" : 404,
+      "title" : "Not Found"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

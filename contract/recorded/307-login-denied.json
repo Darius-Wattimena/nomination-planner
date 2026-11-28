@@ -1,0 +1,26 @@
+{
+  "step" : 307,
+  "name" : "login-denied",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "GET",
+    "path" : "/login/oauth2/code/osu",
+    "query" : "error=access_denied&state=<state:306>",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:browser-of-step-306>"
+    }
+  },
+  "response" : {
+    "status" : 302,
+    "contentType" : null,
+    "headers" : {
+      "Location" : "http://localhost:3000/login?failed",
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

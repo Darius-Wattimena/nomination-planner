@@ -1,0 +1,8 @@
+[
+  {"_id": "StaffLog:15:BAT:Added:2011-05-01:", "userId": "15", "username": "Old Timer", "group": "BAT", "kind": "Added", "at": "2011-05-01", "gamemodes": [], "source": "StaffLog"},
+  {"_id": "StaffLog:15:BAT:Removed:2015-01-01:", "userId": "15", "username": "Old Timer", "group": "BAT", "kind": "Removed", "at": "2015-01-01", "gamemodes": [], "source": "StaffLog"},
+  {"_id": "StaffLog:13:QAT:Added:2014-02-01:mania", "userId": "13", "username": "Nat Old Name", "group": "QAT", "kind": "Added", "at": "2014-02-01", "gamemodes": ["mania"], "source": "StaffLog"},
+  {"_id": "Osu:13:NAT:Added:2023-11-01:osu,taiko,fruits,mania", "userId": "13", "username": "Nat All", "group": "NAT", "kind": "Added", "at": "2023-11-01", "gamemodes": ["osu", "taiko", "fruits", "mania"], "source": "Osu"},
+  {"_id": "Osu:14:BN:Removed:2024-01-20:osu", "userId": "14", "username": "Formerly", "group": "BN", "kind": "Removed", "at": "2024-01-20", "gamemodes": ["osu"], "source": "Osu"},
+  {"_id": "Osu:11:PBN:Added:2024-02-01:taiko", "userId": "11", "username": "Probie", "group": "PBN", "kind": "Added", "at": "2024-02-01", "gamemodes": ["taiko"], "source": "Osu"}
+]

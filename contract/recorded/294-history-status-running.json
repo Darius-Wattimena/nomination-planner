@@ -1,0 +1,35 @@
+{
+  "step" : 294,
+  "name" : "history-status-running",
+  "as" : "DEVELOPER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/developer/history",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:DEVELOPER>",
+      "X-CSRF-TOKEN" : "<csrf:DEVELOPER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "running" : true,
+      "seen" : 120,
+      "imported" : 7,
+      "nominationsReached" : "2015-01-31",
+      "askedAbout" : 4,
+      "checked" : 2,
+      "disagreed" : 1,
+      "done" : false,
+      "guessed" : 0
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

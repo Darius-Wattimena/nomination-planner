@@ -1,0 +1,129 @@
+{
+  "step" : 213,
+  "name" : "planner-since-statuses",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner",
+    "query" : "since=<token:197>",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "token" : "<token>",
+      "isComplete" : false,
+      "users" : [ {
+        "osuId" : "1",
+        "username" : "Viewer",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Mapper"
+        } ]
+      }, {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      }, {
+        "osuId" : "11",
+        "username" : "Probie",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Probation"
+        } ]
+      }, {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      }, {
+        "osuId" : "14",
+        "username" : "Formerly",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "osu",
+          "role" : "Former"
+        } ]
+      }, {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      } ],
+      "beatmaps" : [ {
+        "id" : "102",
+        "artist" : "Artist 102",
+        "title" : "Nominated Once",
+        "note" : "Waiting for Nina",
+        "mapper" : "10",
+        "status" : "Qualified",
+        "modes" : [ {
+          "mode" : "osu",
+          "by" : [ {
+            "user" : "2",
+            "done" : true
+          }, {
+            "user" : "12"
+          } ]
+        } ],
+        "added" : "2024-01-02T10:00:00Z",
+        "updated" : "<now>"
+      }, {
+        "id" : "204",
+        "artist" : "Artist 204",
+        "title" : "Ranked Taiko",
+        "mapper" : "1",
+        "status" : "Pending",
+        "modes" : [ {
+          "mode" : "taiko",
+          "by" : [ {
+            "user" : "11",
+            "done" : true
+          }, {
+            "user" : "14",
+            "done" : true
+          } ]
+        } ],
+        "main" : [ "taiko" ],
+        "added" : "2024-03-01T00:00:00Z",
+        "updated" : "<now>"
+      }, {
+        "id" : "301",
+        "artist" : "Artist 301",
+        "title" : "Graved",
+        "mapper" : "10",
+        "status" : "Pending",
+        "modes" : [ {
+          "mode" : "osu",
+          "by" : [ {
+            "user" : "2"
+          } ]
+        } ],
+        "added" : "2023-01-01T00:00:00Z",
+        "updated" : "<now>"
+      } ],
+      "removed" : [ "103" ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

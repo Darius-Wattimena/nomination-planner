@@ -1,0 +1,25 @@
+{
+  "step" : 140,
+  "name" : "refused-logout-without-csrf",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/logout",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>"
+    }
+  },
+  "response" : {
+    "status" : 401,
+    "contentType" : null,
+    "headers" : {
+      "Set-Cookie" : [ "JSESSIONID=<session>; Path=/; HttpOnly" ],
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

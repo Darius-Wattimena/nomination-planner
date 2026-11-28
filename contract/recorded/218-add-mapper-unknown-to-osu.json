@@ -1,0 +1,94 @@
+{
+  "step" : 218,
+  "name" : "add-mapper-unknown-to-osu",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/beatmap/add",
+    "headers" : {
+      "Content-Type" : "application/json",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    },
+    "body" : {
+      "osuId" : "503",
+      "gamemodes" : [ "osu" ]
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "503",
+      "artist" : "Artist 503",
+      "title" : "By Someone Restricted",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "601",
+        "username" : "RESTRICTED",
+        "gamemodes" : [ ],
+        "restricted" : true
+      },
+      "status" : "Pending",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "<now>",
+      "dateUpdated" : "<now>"
+    }
+  },
+  "osuRequests" : [ "GET /api/v2/beatmapsets/503 [Bearer access-2]", "GET /api/v2/users/601?key=id [Bearer access-2]" ],
+  "discord" : [ {
+    "description" : "Could not find user with id 601, created restricted user",
+    "color" : "ORANGE",
+    "confidential" : true,
+    "gamemodes" : [ ],
+    "thumbnail" : {
+      "url" : "https://a.ppy.sh/601"
+    },
+    "footer" : {
+      "text" : "Nomination Planner",
+      "icon_url" : null
+    },
+    "beatmapId" : null,
+    "editor" : null
+  }, {
+    "description" : "🌟 **Created**\nGame modes: osu\n**[Artist 503 - By Someone Restricted](https://osu.ppy.sh/beatmapsets/503)**\nMapped by [Gone](https://osu.ppy.sh/users/601)",
+    "color" : "GREEN",
+    "confidential" : true,
+    "gamemodes" : [ "osu" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "503",
+    "editor" : {
+      "osuId" : "2",
+      "username" : "Editor",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "role" : "Nominator"
+      } ],
+      "restricted" : null,
+      "interests" : [ "fruits" ]
+    }
+  } ]
+}

@@ -1,0 +1,37 @@
+{
+  "step" : 285,
+  "name" : "import-status-done",
+  "as" : "DEVELOPER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/developer/import",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:DEVELOPER>",
+      "X-CSRF-TOKEN" : "<csrf:DEVELOPER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "running" : false,
+      "last" : {
+        "newBeatmaps" : 1,
+        "knownBeatmaps" : 1,
+        "notRanked" : 1,
+        "newUsers" : 1,
+        "knownUsers" : 1,
+        "events" : 1,
+        "roleChanges" : 1,
+        "exportedAt" : "2024-07-01T12:00:00Z"
+      }
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

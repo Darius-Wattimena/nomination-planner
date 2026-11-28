@@ -1,0 +1,26 @@
+{
+  "step" : 308,
+  "name" : "logout",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/logout",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER-other-browser>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER-other-browser>"
+    }
+  },
+  "response" : {
+    "status" : 204,
+    "contentType" : null,
+    "headers" : {
+      "Set-Cookie" : [ "PLANNER_SESSION=; Max-Age=0; Expires=Thu, 1 Jan 1970 00:00:00 GMT; Path=/; HttpOnly; SameSite=Lax" ],
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,27 @@
+{
+  "step" : 260,
+  "name" : "sync-pending-all",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/admin/sync/beatmaps/pending",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "queued" : 10
+    }
+  },
+  "osuRequests" : [ "GET /api/v2/beatmapsets/102 [Bearer client-token]", "GET /api/v2/beatmapsets/104 [Bearer client-token]", "GET /api/v2/beatmapsets/503 [Bearer client-token]", "GET /api/v2/beatmapsets/501 [Bearer client-token]", "GET /api/v2/beatmapsets/500 [Bearer client-token]", "GET /api/v2/beatmapsets/301 [Bearer client-token]", "GET /api/v2/beatmapsets/204 [Bearer client-token]", "GET /api/v2/beatmapsets/107 [Bearer client-token]", "GET /api/v2/beatmapsets/101 [Bearer client-token]", "GET /api/v2/beatmapsets/106 [Bearer client-token]" ],
+  "discord" : [ ]
+}

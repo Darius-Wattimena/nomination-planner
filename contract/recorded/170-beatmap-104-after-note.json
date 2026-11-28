@@ -1,0 +1,65 @@
+{
+  "step" : 170,
+  "name" : "beatmap-104-after-note",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/104",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "104",
+      "artist" : "Artist 104",
+      "title" : "Disqualified",
+      "note" : "Ünïcödé ✓ 日本語",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Disqualified",
+      "gamemodes" : [ {
+        "gamemode" : "mania",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "3",
+            "username" : "Admin",
+            "gamemodes" : [ {
+              "gamemode" : "mania",
+              "role" : "NominationAssessment"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "19",
+            "username" : "Mixed",
+            "gamemodes" : [ {
+              "gamemode" : "mania",
+              "role" : "Probation"
+            }, {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : true
+        } ]
+      } ],
+      "dateAdded" : "2024-01-04T10:00:00Z",
+      "dateUpdated" : "<now>"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

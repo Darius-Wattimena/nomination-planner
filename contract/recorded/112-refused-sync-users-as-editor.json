@@ -1,0 +1,31 @@
+{
+  "step" : 112,
+  "name" : "refused-sync-users-as-editor",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/admin/sync/users/ids",
+    "headers" : {
+      "Content-Type" : "application/json",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    },
+    "body" : [ "1" ]
+  },
+  "response" : {
+    "status" : 403,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "You are not allowed to do this",
+      "status" : 403,
+      "title" : "Forbidden"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,26 @@
+{
+  "step" : 143,
+  "name" : "cors-preflight-other-origin",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "OPTIONS",
+    "path" : "/v2/beatmap/101/status",
+    "headers" : {
+      "Access-Control-Request-Headers" : "x-csrf-token,content-type",
+      "Access-Control-Request-Method" : "PATCH",
+      "Origin" : "http://localhost:3001"
+    }
+  },
+  "response" : {
+    "status" : 403,
+    "contentType" : null,
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : "Invalid CORS request"
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,60 @@
+{
+  "step" : 192,
+  "name" : "beatmap-101-after-nominators",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/101",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "101",
+      "artist" : "Artist 101",
+      "title" : "Pending With One",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Pending",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "2",
+            "username" : "Editor",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            } ],
+            "interests" : [ "fruits" ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2024-01-01T10:00:00Z",
+      "dateUpdated" : "<now>"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

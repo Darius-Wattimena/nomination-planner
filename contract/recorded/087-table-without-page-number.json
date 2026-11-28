@@ -1,0 +1,30 @@
+{
+  "step" : 87,
+  "name" : "table-without-page-number",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/find/table",
+    "query" : "page=PENDING&pageLimit=TEN",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 400,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "Required parameter 'pageNumber' is not present.",
+      "status" : 400,
+      "title" : "Bad Request"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,39 @@
+{
+  "step" : 3,
+  "name" : "session-viewer",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/session",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "user" : {
+        "osuId" : "1",
+        "username" : "Viewer",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Mapper"
+        } ]
+      },
+      "permission" : {
+        "osuRole" : "Mapper",
+        "roles" : [ "VIEWER" ]
+      },
+      "csrfToken" : "<csrf>"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,57 @@
+{
+  "step" : 229,
+  "name" : "beatmap-503-added",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/503",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "503",
+      "artist" : "Artist 503",
+      "title" : "By Someone Restricted",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "601",
+        "username" : "RESTRICTED",
+        "gamemodes" : [ ],
+        "restricted" : true
+      },
+      "status" : "Pending",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "<now>",
+      "dateUpdated" : "<now>"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

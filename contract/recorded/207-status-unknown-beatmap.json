@@ -1,0 +1,30 @@
+{
+  "step" : 207,
+  "name" : "status-unknown-beatmap",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/999/status",
+    "query" : "new=Pending",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 404,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "Beatmap 999 is not on the planner",
+      "status" : 404,
+      "title" : "Not Found"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

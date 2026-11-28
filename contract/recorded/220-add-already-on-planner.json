@@ -1,0 +1,34 @@
+{
+  "step" : 220,
+  "name" : "add-already-on-planner",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/beatmap/add",
+    "headers" : {
+      "Content-Type" : "application/json",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    },
+    "body" : {
+      "osuId" : "101",
+      "gamemodes" : [ "osu" ]
+    }
+  },
+  "response" : {
+    "status" : 409,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "Beatmap 101 is already on the planner",
+      "status" : 409,
+      "title" : "Conflict"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

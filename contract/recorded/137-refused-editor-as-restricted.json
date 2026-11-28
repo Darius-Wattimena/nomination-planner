@@ -1,0 +1,31 @@
+{
+  "step" : 137,
+  "name" : "refused-editor-as-restricted",
+  "as" : "RESTRICTED",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/101/note",
+    "headers" : {
+      "Content-Type" : "text/plain",
+      "Cookie" : "PLANNER_SESSION=<session:RESTRICTED>",
+      "X-CSRF-TOKEN" : "<csrf:RESTRICTED>"
+    },
+    "body" : "Refused"
+  },
+  "response" : {
+    "status" : 403,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "You are not allowed to do this",
+      "status" : 403,
+      "title" : "Forbidden"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

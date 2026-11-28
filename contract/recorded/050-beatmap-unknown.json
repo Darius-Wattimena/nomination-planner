@@ -1,0 +1,29 @@
+{
+  "step" : 50,
+  "name" : "beatmap-unknown",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/999",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 404,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "Beatmap 999 is not on the planner",
+      "status" : 404,
+      "title" : "Not Found"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

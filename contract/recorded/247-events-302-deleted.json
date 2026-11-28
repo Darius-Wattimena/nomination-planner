@@ -1,0 +1,38 @@
+{
+  "step" : 247,
+  "name" : "events-302-deleted",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/302/events",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : [ {
+      "type" : "StatusChanged",
+      "at" : "2023-07-01T00:00:00Z",
+      "user" : {
+        "osuId" : "3",
+        "username" : "Admin",
+        "gamemodes" : [ {
+          "gamemode" : "mania",
+          "role" : "NominationAssessment"
+        } ]
+      },
+      "gamemodes" : [ ],
+      "status" : "Graved"
+    } ]
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

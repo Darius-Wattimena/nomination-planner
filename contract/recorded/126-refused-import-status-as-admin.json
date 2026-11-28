@@ -1,0 +1,29 @@
+{
+  "step" : 126,
+  "name" : "refused-import-status-as-admin",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/developer/import",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 403,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "You are not allowed to do this",
+      "status" : 403,
+      "title" : "Forbidden"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

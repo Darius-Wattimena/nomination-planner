@@ -1,0 +1,59 @@
+{
+  "step" : 163,
+  "name" : "planner-since-note",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner",
+    "query" : "since=<token:158>",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "token" : "<token:159>",
+      "isComplete" : false,
+      "users" : [ {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      }, {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      } ],
+      "beatmaps" : [ {
+        "id" : "101",
+        "artist" : "Artist 101",
+        "title" : "Pending With One",
+        "note" : "Needs a second look",
+        "mapper" : "10",
+        "status" : "Pending",
+        "modes" : [ {
+          "mode" : "osu",
+          "by" : [ {
+            "user" : "2"
+          } ]
+        } ],
+        "added" : "2024-01-01T10:00:00Z",
+        "updated" : "<now>"
+      } ],
+      "removed" : [ ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

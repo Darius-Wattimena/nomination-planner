@@ -1,0 +1,39 @@
+{
+  "step" : 5,
+  "name" : "session-admin",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/session",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "user" : {
+        "osuId" : "3",
+        "username" : "Admin",
+        "gamemodes" : [ {
+          "gamemode" : "mania",
+          "role" : "NominationAssessment"
+        } ]
+      },
+      "permission" : {
+        "osuRole" : "NominationAssessment",
+        "roles" : [ "ADMIN", "VIEWER", "EDITOR" ]
+      },
+      "csrfToken" : "<csrf>"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

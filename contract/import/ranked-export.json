@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "exportedAt": "2024-07-01T12:00:00Z",
+  "beatmaps": [
+    {"osuId": "205", "artist": "Artist 205", "title": "Imported Ranked", "note": "", "mapper": "Mapper Ten", "mapperId": "10", "status": "Ranked",
+     "gamemodes": [{"gamemode": "osu", "nominators": [{"nominatorId": "12", "hasNominated": true}, {"nominatorId": "800", "hasNominated": true}], "guessed": false}],
+     "dateAdded": "2018-01-01T00:00:00Z", "dateUpdated": "2018-02-01T00:00:00Z", "dateRanked": "2018-02-01T00:00:00Z", "mainGamemodes": ["osu"]},
+    {"osuId": "201", "artist": "Artist 201", "title": "Ranked Guessed Hybrid", "note": "", "mapper": "Mapper Ten", "mapperId": "10", "status": "Ranked",
+     "gamemodes": [{"gamemode": "osu", "nominators": [{"nominatorId": "2", "hasNominated": true}, {"nominatorId": "13", "hasNominated": true}], "guessed": false}],
+     "dateAdded": "2016-04-01T00:00:00Z", "dateUpdated": "2016-05-01T00:00:00Z", "dateRanked": "2016-05-01T00:00:00Z", "mainGamemodes": null},
+    {"osuId": "108", "artist": "Artist 108", "title": "Not Ranked", "note": "", "mapper": "Mapper Ten", "mapperId": "10", "status": "Pending",
+     "gamemodes": [{"gamemode": "osu", "nominators": [{"nominatorId": "0", "hasNominated": false}, {"nominatorId": "0", "hasNominated": false}], "guessed": false}],
+     "dateAdded": "2024-01-01T00:00:00Z", "dateUpdated": "2024-01-01T00:00:00Z", "dateRanked": null, "mainGamemodes": null}
+  ],
+  "events": [
+    {"beatmapId": "205", "type": "Added", "at": "2018-01-01T00:00:00Z", "userId": null, "gamemodes": ["osu"], "nominatorId": null, "oldNominatorId": null, "status": "Ranked", "osuEvent": null},
+    {"beatmapId": "108", "type": "Added", "at": "2024-01-01T00:00:00Z", "userId": "2", "gamemodes": ["osu"], "nominatorId": null, "oldNominatorId": null, "status": null, "osuEvent": null}
+  ],
+  "users": [
+    {"osuId": "12", "username": "Nina Elsewhere", "gamemodes": []},
+    {"osuId": "800", "username": "Imported Nominator", "gamemodes": [], "restricted": null}
+  ],
+  "roleHistory": [
+    {"userId": "800", "username": "Imported Nominator", "group": "BN", "kind": "Added", "at": "2017-06-01", "gamemodes": ["osu"], "source": "StaffLog"},
+    {"userId": "13", "username": "Nat All", "group": "NAT", "kind": "Added", "at": "2023-11-01", "gamemodes": ["osu", "taiko", "fruits", "mania"], "source": "Osu"}
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "step" : 46,
+  "name" : "beatmap-203",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/203",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "203",
+      "artist" : "Artist 203",
+      "title" : "Ranked Without Date",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Ranked",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "888",
+            "username" : "Unknown",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2009-01-01T00:00:00Z",
+      "dateUpdated" : "2009-01-02T00:00:00Z"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

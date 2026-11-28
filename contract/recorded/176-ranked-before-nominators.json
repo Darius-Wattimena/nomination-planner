@@ -1,0 +1,84 @@
+{
+  "step" : 176,
+  "name" : "ranked-before-nominators",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner/ranked",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "token" : "<token:021>",
+      "isComplete" : true,
+      "names" : {
+        "11" : "Probie",
+        "14" : "Formerly",
+        "1" : "Viewer",
+        "2" : "Editor",
+        "13" : "Nat All",
+        "3" : "Admin",
+        "15" : "Old Timer",
+        "10" : "Mapper Ten",
+        "12" : "Nina",
+        "18" : "aFormer"
+      },
+      "beatmaps" : [ {
+        "i" : "204",
+        "t" : "Ranked Taiko",
+        "m" : "1",
+        "r" : 1711965600,
+        "n" : [ {
+          "g" : "taiko",
+          "b" : [ "11", "14" ]
+        } ],
+        "a" : 1709251200
+      }, {
+        "i" : "201",
+        "t" : "Ranked Guessed Hybrid",
+        "m" : "10",
+        "r" : 1462060800,
+        "n" : [ {
+          "g" : "osu",
+          "b" : [ "2", "13" ]
+        }, {
+          "g" : "mania",
+          "b" : [ "3", "15" ]
+        } ],
+        "a" : 1459468800
+      }, {
+        "i" : "202",
+        "t" : "Ranked With Three",
+        "m" : "999",
+        "r" : 1330837567,
+        "n" : [ {
+          "g" : "osu",
+          "b" : [ "12", "14", "18" ]
+        } ],
+        "a" : 1328054400
+      }, {
+        "i" : "203",
+        "t" : "Ranked Without Date",
+        "m" : "10",
+        "n" : [ {
+          "g" : "osu",
+          "b" : [ "888" ]
+        } ],
+        "a" : 1230768000
+      } ],
+      "removed" : [ ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

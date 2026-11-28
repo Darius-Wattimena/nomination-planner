@@ -1,0 +1,30 @@
+{
+  "step" : 178,
+  "name" : "nominator-unknown-user",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/101/osu/nominator",
+    "query" : "old=0&new=777",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    }
+  },
+  "response" : {
+    "status" : 400,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "User 777 is unknown to the planner",
+      "status" : 400,
+      "title" : "Bad Request"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,16 @@
+{
+  "#": "Users, asked for when someone unknown shows up, by the user syncs and by the sync of the group members",
+  "GET /api/v2/users/1?key=id": {"status": 200, "body": {"id": 1, "username": "Viewer Renamed", "groups": [], "is_bot": false}},
+  "GET /api/v2/users/2?key=id": {"status": 200, "body": {"id": 2, "username": "Editor", "groups": [{"id": 28, "playmodes": ["osu"]}], "is_bot": false}},
+  "GET /api/v2/users/3?key=id": {"status": 200, "body": {"id": 3, "username": "Admin", "groups": [{"id": 7, "playmodes": ["mania"]}], "is_bot": false}},
+  "GET /api/v2/users/11?key=id": {"status": 200, "body": {"id": 11, "username": "Probie", "groups": [{"id": 32, "playmodes": ["taiko"]}], "is_bot": false}},
+  "GET /api/v2/users/12?key=id": {"status": 200, "body": {"id": 12, "username": "Nina", "groups": [{"id": 28, "playmodes": ["osu", "fruits"]}], "is_bot": false}},
+  "GET /api/v2/users/13?key=id": {"status": 200, "body": {"id": 13, "username": "Nat All", "groups": [{"id": 7, "playmodes": []}, {"id": 4, "playmodes": null}], "is_bot": false}},
+  "GET /api/v2/users/14?key=id": {"status": 200, "body": {"id": 14, "username": "Formerly", "groups": [{"id": 28, "playmodes": ["taiko"]}], "is_bot": false}},
+  "GET /api/v2/users/16?key=id": {"status": 200, "body": {"id": 16, "username": "Unrestricted", "groups": [], "is_bot": false}},
+  "GET /api/v2/users/19?key=id": {"status": 200, "body": {"id": 19, "username": "Mixed", "groups": [], "is_bot": false}},
+  "GET /api/v2/users/600?key=id": {"status": 200, "body": {"id": 600, "username": "Newcomer", "groups": [], "is_bot": false}},
+  "GET /api/v2/users/601?key=id": {"status": 404, "body": {"error": null}},
+  "GET /api/v2/users/602?key=id": {"status": 200, "body": {"id": 602, "username": "Fresh BN", "groups": [{"id": 28, "playmodes": ["fruits"]}], "is_bot": false}},
+  "GET /api/v2/users/700?key=id": {"status": 200, "body": {"id": 700, "username": "New User", "groups": [{"id": 28, "playmodes": ["osu"]}], "is_bot": false}}
+}

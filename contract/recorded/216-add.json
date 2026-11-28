@@ -1,0 +1,97 @@
+{
+  "step" : 216,
+  "name" : "add",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/beatmap/add",
+    "headers" : {
+      "Content-Type" : "application/json",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    },
+    "body" : {
+      "osuId" : "500",
+      "gamemodes" : [ "osu", "taiko" ]
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "500",
+      "artist" : "Artist 500",
+      "title" : "Added Hybrid",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Pending",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      }, {
+        "gamemode" : "taiko",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "<now>",
+      "dateUpdated" : "<now>",
+      "mainGamemodes" : [ "osu" ]
+    }
+  },
+  "osuRequests" : [ "GET /api/v2/beatmapsets/500 [Bearer access-2]" ],
+  "discord" : [ {
+    "description" : "🌟 **Created**\nGame modes: osu, taiko\n**[Artist 500 - Added Hybrid](https://osu.ppy.sh/beatmapsets/500)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10)",
+    "color" : "GREEN",
+    "confidential" : true,
+    "gamemodes" : [ "osu", "taiko" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "500",
+    "editor" : {
+      "osuId" : "2",
+      "username" : "Editor",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "role" : "Nominator"
+      } ],
+      "restricted" : null,
+      "interests" : [ "fruits" ]
+    }
+  } ]
+}

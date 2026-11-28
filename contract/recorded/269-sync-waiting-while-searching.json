@@ -1,0 +1,25 @@
+{
+  "step" : 269,
+  "name" : "sync-waiting-while-searching",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/admin/sync/waiting",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : 1
+  },
+  "osuRequests" : [ "GET /api/v2/beatmapsets/events?types[]=nominate&min_date=<today-30>&limit=50&page=1 [Bearer client-token]", "GET /api/v2/beatmapsets/900 [Bearer client-token]" ],
+  "discord" : [ ]
+}

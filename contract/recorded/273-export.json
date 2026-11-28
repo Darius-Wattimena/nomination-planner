@@ -1,0 +1,326 @@
+{
+  "step" : 273,
+  "name" : "export",
+  "as" : "DEVELOPER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/developer/export",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:DEVELOPER>",
+      "X-CSRF-TOKEN" : "<csrf:DEVELOPER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/gzip",
+    "headers" : {
+      "Content-Disposition" : "attachment; filename=\"planner-ranked-<today>.json.gz\"",
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "bodyEncoding" : "gzip",
+    "body" : {
+      "version" : 1,
+      "exportedAt" : "<now>",
+      "beatmaps" : [ {
+        "osuId" : "103",
+        "artist" : "Artist 103",
+        "title" : "Qualified Hybrid",
+        "note" : "",
+        "mapper" : "Interested",
+        "mapperId" : "17",
+        "status" : "Ranked",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "nominators" : [ {
+            "nominatorId" : "2",
+            "hasNominated" : true
+          }, {
+            "nominatorId" : "12",
+            "hasNominated" : true
+          } ],
+          "guessed" : false
+        }, {
+          "gamemode" : "taiko",
+          "nominators" : [ {
+            "nominatorId" : "11",
+            "hasNominated" : true
+          }, {
+            "nominatorId" : "14",
+            "hasNominated" : true
+          } ],
+          "guessed" : false
+        } ],
+        "dateAdded" : "2024-01-03T10:00:00Z",
+        "dateUpdated" : "<now>",
+        "dateRanked" : "<now>",
+        "mainGamemodes" : [ "osu" ]
+      }, {
+        "osuId" : "201",
+        "artist" : "Artist 201",
+        "title" : "Ranked Guessed Hybrid",
+        "note" : "",
+        "mapper" : "Mapper Ten",
+        "mapperId" : "10",
+        "status" : "Ranked",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "nominators" : [ {
+            "nominatorId" : "2",
+            "hasNominated" : true
+          }, {
+            "nominatorId" : "13",
+            "hasNominated" : true
+          } ],
+          "guessed" : true
+        }, {
+          "gamemode" : "mania",
+          "nominators" : [ {
+            "nominatorId" : "3",
+            "hasNominated" : true
+          }, {
+            "nominatorId" : "19",
+            "hasNominated" : false
+          } ],
+          "guessed" : false
+        } ],
+        "dateAdded" : "2016-04-01T00:00:00Z",
+        "dateUpdated" : "<now>",
+        "dateRanked" : "2016-05-01T00:00:00Z"
+      }, {
+        "osuId" : "202",
+        "artist" : "Artist 202",
+        "title" : "Ranked With Three",
+        "note" : "",
+        "mapper" : "Ghost Mapper",
+        "mapperId" : "999",
+        "status" : "Ranked",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "nominators" : [ {
+            "nominatorId" : "12",
+            "hasNominated" : true
+          }, {
+            "nominatorId" : "14",
+            "hasNominated" : true
+          }, {
+            "nominatorId" : "2",
+            "hasNominated" : false
+          } ],
+          "guessed" : false
+        } ],
+        "dateAdded" : "2012-02-01T00:00:00Z",
+        "dateUpdated" : "<now>",
+        "dateRanked" : "2012-03-04T05:06:07Z"
+      }, {
+        "osuId" : "203",
+        "artist" : "Artist 203",
+        "title" : "Ranked Without Date",
+        "note" : "",
+        "mapper" : "Mapper Ten",
+        "mapperId" : "10",
+        "status" : "Ranked",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "nominators" : [ {
+            "nominatorId" : "888",
+            "hasNominated" : true
+          }, {
+            "nominatorId" : "0",
+            "hasNominated" : false
+          } ],
+          "guessed" : false
+        } ],
+        "dateAdded" : "2009-01-01T00:00:00Z",
+        "dateUpdated" : "2009-01-02T00:00:00Z"
+      } ],
+      "events" : [ {
+        "beatmapId" : "201",
+        "type" : "Added",
+        "at" : "2016-04-01T00:00:00Z",
+        "gamemodes" : [ "osu", "mania" ],
+        "status" : "Ranked"
+      }, {
+        "beatmapId" : "201",
+        "type" : "ModeRemoved",
+        "at" : "2016-04-02T00:00:00Z",
+        "userId" : "3",
+        "gamemodes" : [ "taiko" ]
+      }, {
+        "beatmapId" : "103",
+        "type" : "ModeAdded",
+        "at" : "2024-01-04T00:00:00Z",
+        "userId" : "11",
+        "gamemodes" : [ "taiko" ]
+      }, {
+        "beatmapId" : "103",
+        "type" : "NominatorReplaced",
+        "at" : "2024-01-04T00:00:00Z",
+        "userId" : "11",
+        "gamemodes" : [ "taiko" ],
+        "nominatorId" : "14",
+        "oldNominatorId" : "888"
+      }, {
+        "beatmapId" : "103",
+        "type" : "StatusChanged",
+        "at" : "2024-03-10T12:30:00Z",
+        "gamemodes" : [ ],
+        "status" : "Qualified",
+        "osuEvent" : "QUALIFY"
+      }, {
+        "beatmapId" : "202",
+        "type" : "NominatorReplaced",
+        "at" : "<now>",
+        "userId" : "2",
+        "gamemodes" : [ "osu" ],
+        "nominatorId" : "2",
+        "oldNominatorId" : "18"
+      }, {
+        "beatmapId" : "201",
+        "type" : "NominatorReplaced",
+        "at" : "<now>",
+        "userId" : "2",
+        "gamemodes" : [ "mania" ],
+        "nominatorId" : "19",
+        "oldNominatorId" : "15"
+      }, {
+        "beatmapId" : "103",
+        "type" : "StatusChanged",
+        "at" : "<now>",
+        "userId" : "3",
+        "gamemodes" : [ ],
+        "status" : "Ranked"
+      } ],
+      "users" : [ {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      }, {
+        "osuId" : "11",
+        "username" : "Probie",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Probation"
+        } ]
+      }, {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      }, {
+        "osuId" : "13",
+        "username" : "Nat All",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "NominationAssessment"
+        }, {
+          "gamemode" : "taiko",
+          "role" : "NominationAssessment"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "NominationAssessment"
+        }, {
+          "gamemode" : "mania",
+          "role" : "NominationAssessment"
+        } ]
+      }, {
+        "osuId" : "14",
+        "username" : "Formerly",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "osu",
+          "role" : "Former"
+        } ]
+      }, {
+        "osuId" : "17",
+        "username" : "Interested",
+        "gamemodes" : [ ],
+        "interests" : [ "taiko", "mania" ]
+      }, {
+        "osuId" : "19",
+        "username" : "Mixed",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Former"
+        }, {
+          "gamemode" : "mania",
+          "role" : "Former"
+        } ]
+      }, {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      }, {
+        "osuId" : "3",
+        "username" : "Admin",
+        "gamemodes" : [ {
+          "gamemode" : "mania",
+          "role" : "NominationAssessment"
+        } ]
+      } ],
+      "roleHistory" : [ {
+        "userId" : "11",
+        "username" : "Probie",
+        "group" : "PBN",
+        "kind" : "Added",
+        "at" : "2024-02-01",
+        "gamemodes" : [ "taiko" ],
+        "source" : "Osu"
+      }, {
+        "userId" : "13",
+        "username" : "Nat All",
+        "group" : "NAT",
+        "kind" : "Added",
+        "at" : "2023-11-01",
+        "gamemodes" : [ "osu", "taiko", "fruits", "mania" ],
+        "source" : "Osu"
+      }, {
+        "userId" : "13",
+        "username" : "Nat Old Name",
+        "group" : "QAT",
+        "kind" : "Added",
+        "at" : "2014-02-01",
+        "gamemodes" : [ "mania" ],
+        "source" : "StaffLog"
+      }, {
+        "userId" : "14",
+        "username" : "Formerly",
+        "group" : "BN",
+        "kind" : "Removed",
+        "at" : "2024-01-20",
+        "gamemodes" : [ "osu" ],
+        "source" : "Osu"
+      }, {
+        "userId" : "15",
+        "username" : "Old Timer",
+        "group" : "BAT",
+        "kind" : "Added",
+        "at" : "2011-05-01",
+        "gamemodes" : [ ],
+        "source" : "StaffLog"
+      }, {
+        "userId" : "15",
+        "username" : "Old Timer",
+        "group" : "BAT",
+        "kind" : "Removed",
+        "at" : "2015-01-01",
+        "gamemodes" : [ ],
+        "source" : "StaffLog"
+      } ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

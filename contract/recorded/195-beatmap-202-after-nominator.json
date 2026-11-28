@@ -1,0 +1,80 @@
+{
+  "step" : 195,
+  "name" : "beatmap-202-after-nominator",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/202",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "202",
+      "artist" : "Artist 202",
+      "title" : "Ranked With Three",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "999",
+        "username" : "Ghost Mapper",
+        "gamemodes" : [ ]
+      },
+      "status" : "Ranked",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "14",
+            "username" : "Formerly",
+            "gamemodes" : [ {
+              "gamemode" : "taiko",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "2",
+            "username" : "Editor",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            } ],
+            "interests" : [ "fruits" ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2012-02-01T00:00:00Z",
+      "dateUpdated" : "<now>",
+      "dateRanked" : "2012-03-04T05:06:07Z"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,85 @@
+{
+  "step" : 186,
+  "name" : "nominator-left-mode-removed",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/101/taiko/nominator",
+    "query" : "old=14&new=0",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "101",
+      "artist" : "Artist 101",
+      "title" : "Pending With One",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Pending",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "2",
+            "username" : "Editor",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            } ],
+            "interests" : [ "fruits" ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2024-01-01T10:00:00Z",
+      "dateUpdated" : "<now>"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ {
+    "description" : "❌ **Removed [Formerly](https://osu.ppy.sh/users/14)** [taiko]\nGame modes: osu, taiko\n**[Artist 101 - Pending With One](https://osu.ppy.sh/beatmapsets/101)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10)",
+    "color" : "BLUE",
+    "confidential" : false,
+    "gamemodes" : [ "osu", "taiko" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "101",
+    "editor" : {
+      "osuId" : "2",
+      "username" : "Editor",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "role" : "Nominator"
+      } ],
+      "restricted" : null,
+      "interests" : [ "fruits" ]
+    }
+  } ]
+}

@@ -1,0 +1,5 @@
+[
+  {"_id": {"$oid": "660000000000000000000001"}, "guildId": "100000000000000001", "channelId": "200000000000000001", "gamemode": "osu", "confidential": false},
+  {"_id": {"$oid": "660000000000000000000002"}, "guildId": "100000000000000001", "channelId": "200000000000000002", "gamemode": null, "confidential": false},
+  {"_id": {"$oid": "660000000000000000000003"}, "guildId": "100000000000000002", "channelId": "200000000000000003", "gamemode": null, "confidential": true}
+]

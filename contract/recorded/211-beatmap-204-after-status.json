@@ -1,0 +1,69 @@
+{
+  "step" : 211,
+  "name" : "beatmap-204-after-status",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/204",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "204",
+      "artist" : "Artist 204",
+      "title" : "Ranked Taiko",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "1",
+        "username" : "Viewer",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Mapper"
+        } ]
+      },
+      "status" : "Pending",
+      "gamemodes" : [ {
+        "gamemode" : "taiko",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "11",
+            "username" : "Probie",
+            "gamemodes" : [ {
+              "gamemode" : "taiko",
+              "role" : "Probation"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "14",
+            "username" : "Formerly",
+            "gamemodes" : [ {
+              "gamemode" : "taiko",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : true
+        } ]
+      } ],
+      "dateAdded" : "2024-03-01T00:00:00Z",
+      "dateUpdated" : "<now>",
+      "mainGamemodes" : [ "taiko" ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

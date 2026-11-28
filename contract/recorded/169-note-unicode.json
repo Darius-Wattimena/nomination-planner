@@ -1,0 +1,45 @@
+{
+  "step" : 169,
+  "name" : "note-unicode",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/104/note",
+    "headers" : {
+      "Content-Type" : "text/plain;charset=UTF-8",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    },
+    "body" : "Ünïcödé ✓ 日本語"
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : null,
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ {
+    "description" : "🗒 **Updated note**\n```Ünïcödé ✓ 日本語```\n**[Artist 104 - Disqualified](https://osu.ppy.sh/beatmapsets/104)**\nMapped by [Mapper Ten](https://osu.ppy.sh/users/10)",
+    "color" : "ORANGE",
+    "confidential" : true,
+    "gamemodes" : [ "mania" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "104",
+    "editor" : {
+      "osuId" : "2",
+      "username" : "Editor",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "role" : "Nominator"
+      } ],
+      "restricted" : null,
+      "interests" : [ "fruits" ]
+    }
+  } ]
+}

@@ -1,0 +1,58 @@
+{
+  "step" : 288,
+  "name" : "ranked-since-import",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner/ranked",
+    "query" : "since=<token:214>",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "token" : "<token>",
+      "isComplete" : false,
+      "names" : {
+        "12" : "Nina",
+        "800" : "Imported Nominator",
+        "10" : "Mapper Ten",
+        "600" : "Newcomer",
+        "601" : "RESTRICTED",
+        "16" : "Unrestricted",
+        "1" : "Viewer Renamed",
+        "3" : "Admin",
+        "13" : "Nat All",
+        "2" : "Editor",
+        "14" : "Formerly",
+        "700" : "New User",
+        "11" : "Probie",
+        "19" : "Mixed",
+        "602" : "Fresh BN"
+      },
+      "beatmaps" : [ {
+        "i" : "205",
+        "t" : "Imported Ranked",
+        "m" : "10",
+        "r" : 1517443200,
+        "n" : [ {
+          "g" : "osu",
+          "b" : [ "12", "800" ]
+        } ],
+        "a" : 1514764800
+      } ],
+      "removed" : [ "104", "105", "107", "302", "500", "501", "503", "900" ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

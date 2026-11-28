@@ -1,0 +1,58 @@
+{
+  "step" : 41,
+  "name" : "beatmap-105",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/105",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "osuId" : "105",
+      "artist" : "Artist 105",
+      "title" : "Reset",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "17",
+        "username" : "Interested",
+        "gamemodes" : [ ],
+        "interests" : [ "taiko", "mania" ]
+      },
+      "status" : "Reset",
+      "gamemodes" : [ {
+        "gamemode" : "fruits",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2024-01-05T10:00:00Z",
+      "dateUpdated" : "2024-01-15T00:00:00Z",
+      "mainGamemodes" : [ "fruits" ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

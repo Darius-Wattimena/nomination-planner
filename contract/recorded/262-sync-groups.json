@@ -1,0 +1,27 @@
+{
+  "step" : 262,
+  "name" : "sync-groups",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/admin/sync/users/groups",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "queued" : 9
+    }
+  },
+  "osuRequests" : [ "GET /groups/7", "GET /groups/28", "GET /groups/32", "GET /api/v2/users/3?key=id [Bearer client-token]", "GET /api/v2/users/13?key=id [Bearer client-token]", "GET /api/v2/users/2?key=id [Bearer client-token]", "GET /api/v2/users/12?key=id [Bearer client-token]", "GET /api/v2/users/14?key=id [Bearer client-token]", "GET /api/v2/users/700?key=id [Bearer client-token]", "GET /api/v2/users/11?key=id [Bearer client-token]", "GET /api/v2/users/19?key=id [Bearer client-token]", "GET /api/v2/users/602?key=id [Bearer client-token]" ],
+  "discord" : [ ]
+}

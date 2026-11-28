@@ -1,0 +1,34 @@
+{
+  "step" : 219,
+  "name" : "add-unknown-to-osu",
+  "as" : "EDITOR",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/beatmap/add",
+    "headers" : {
+      "Content-Type" : "application/json",
+      "Cookie" : "PLANNER_SESSION=<session:EDITOR>",
+      "X-CSRF-TOKEN" : "<csrf:EDITOR>"
+    },
+    "body" : {
+      "osuId" : "502",
+      "gamemodes" : [ "osu" ]
+    }
+  },
+  "response" : {
+    "status" : 404,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "osu! doesn't know beatmap 502",
+      "status" : 404,
+      "title" : "Not Found"
+    }
+  },
+  "osuRequests" : [ "GET /api/v2/beatmapsets/502 [Bearer access-2]" ],
+  "discord" : [ ]
+}

@@ -1,0 +1,37 @@
+{
+  "step" : 9,
+  "name" : "session-restricted",
+  "as" : "RESTRICTED",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/session",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:RESTRICTED>",
+      "X-CSRF-TOKEN" : "<csrf:RESTRICTED>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "user" : {
+        "osuId" : "16",
+        "username" : "RESTRICTED",
+        "gamemodes" : [ ],
+        "restricted" : true
+      },
+      "permission" : {
+        "osuRole" : "Mapper",
+        "roles" : [ "VIEWER" ]
+      },
+      "csrfToken" : "<csrf>"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

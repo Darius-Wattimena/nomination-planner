@@ -1,0 +1,45 @@
+{
+  "step" : 172,
+  "name" : "note-by-probation",
+  "as" : "PROBATION",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/107/note",
+    "headers" : {
+      "Content-Type" : "text/plain",
+      "Cookie" : "PLANNER_SESSION=<session:PROBATION>",
+      "X-CSRF-TOKEN" : "<csrf:PROBATION>"
+    },
+    "body" : "Probie was here"
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : null,
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ {
+    "description" : "🗒 **Updated note**\n```Probie was here```\n**[Artist 107 - Pending Hybrid](https://osu.ppy.sh/beatmapsets/107)**\nMapped by [Nina](https://osu.ppy.sh/users/12)",
+    "color" : "ORANGE",
+    "confidential" : true,
+    "gamemodes" : [ "mania", "fruits" ],
+    "thumbnail" : null,
+    "footer" : null,
+    "beatmapId" : "107",
+    "editor" : {
+      "osuId" : "11",
+      "username" : "Probie",
+      "gamemodes" : [ {
+        "gamemode" : "taiko",
+        "role" : "Probation"
+      } ],
+      "restricted" : null,
+      "interests" : null
+    }
+  } ]
+}

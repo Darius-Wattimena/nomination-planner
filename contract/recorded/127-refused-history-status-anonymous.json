@@ -1,0 +1,23 @@
+{
+  "step" : 127,
+  "name" : "refused-history-status-anonymous",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/developer/history",
+    "headers" : { }
+  },
+  "response" : {
+    "status" : 401,
+    "contentType" : null,
+    "headers" : {
+      "Set-Cookie" : [ "PLANNER_SESSION=<session>; Path=/; HttpOnly; SameSite=Lax", "JSESSIONID=<session>; Path=/; HttpOnly" ],
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,232 @@
+{
+  "step" : 79,
+  "name" : "table-ranked",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/find/table",
+    "query" : "page=RANKED&pageNumber=1&pageLimit=TWENTY",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : [ {
+      "osuId" : "204",
+      "artist" : "Artist 204",
+      "title" : "Ranked Taiko",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "1",
+        "username" : "Viewer",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Mapper"
+        } ]
+      },
+      "status" : "Ranked",
+      "gamemodes" : [ {
+        "gamemode" : "taiko",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "11",
+            "username" : "Probie",
+            "gamemodes" : [ {
+              "gamemode" : "taiko",
+              "role" : "Probation"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "14",
+            "username" : "Formerly",
+            "gamemodes" : [ {
+              "gamemode" : "taiko",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : true
+        } ]
+      } ],
+      "dateAdded" : "2024-03-01T00:00:00Z",
+      "dateUpdated" : "2024-04-01T10:00:00.500Z",
+      "dateRanked" : "2024-04-01T10:00:00.500Z",
+      "mainGamemodes" : [ "taiko" ]
+    }, {
+      "osuId" : "201",
+      "artist" : "Artist 201",
+      "title" : "Ranked Guessed Hybrid",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Ranked",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "2",
+            "username" : "Editor",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "13",
+            "username" : "Nat All",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "NominationAssessment"
+            }, {
+              "gamemode" : "taiko",
+              "role" : "NominationAssessment"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "NominationAssessment"
+            }, {
+              "gamemode" : "mania",
+              "role" : "NominationAssessment"
+            } ]
+          },
+          "hasNominated" : true
+        } ],
+        "guessed" : true
+      }, {
+        "gamemode" : "mania",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "3",
+            "username" : "Admin",
+            "gamemodes" : [ {
+              "gamemode" : "mania",
+              "role" : "NominationAssessment"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "15",
+            "username" : "Old Timer",
+            "gamemodes" : [ {
+              "gamemode" : "mania",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : true
+        } ],
+        "guessed" : true
+      } ],
+      "dateAdded" : "2016-04-01T00:00:00Z",
+      "dateUpdated" : "2016-05-01T00:00:00Z",
+      "dateRanked" : "2016-05-01T00:00:00Z"
+    }, {
+      "osuId" : "202",
+      "artist" : "Artist 202",
+      "title" : "Ranked With Three",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "999",
+        "username" : "Ghost Mapper",
+        "gamemodes" : [ ]
+      },
+      "status" : "Ranked",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "14",
+            "username" : "Formerly",
+            "gamemodes" : [ {
+              "gamemode" : "taiko",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "18",
+            "username" : "aFormer",
+            "gamemodes" : [ {
+              "gamemode" : "fruits",
+              "role" : "Former"
+            }, {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ],
+            "restricted" : false
+          },
+          "hasNominated" : true
+        } ]
+      } ],
+      "dateAdded" : "2012-02-01T00:00:00Z",
+      "dateUpdated" : "2012-03-04T05:06:07Z",
+      "dateRanked" : "2012-03-04T05:06:07Z"
+    }, {
+      "osuId" : "203",
+      "artist" : "Artist 203",
+      "title" : "Ranked Without Date",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Ranked",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "888",
+            "username" : "Unknown",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2009-01-01T00:00:00Z",
+      "dateUpdated" : "2009-01-02T00:00:00Z"
+    } ]
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

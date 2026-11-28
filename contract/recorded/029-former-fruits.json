@@ -1,0 +1,37 @@
+{
+  "step" : 29,
+  "name" : "former-fruits",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner/former",
+    "query" : "gamemode=fruits",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : [ {
+      "osuId" : "18",
+      "username" : "aFormer",
+      "gamemodes" : [ {
+        "gamemode" : "fruits",
+        "role" : "Former"
+      }, {
+        "gamemode" : "osu",
+        "role" : "Former"
+      } ],
+      "restricted" : false
+    } ]
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

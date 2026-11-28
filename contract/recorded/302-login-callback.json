@@ -1,0 +1,41 @@
+{
+  "step" : 302,
+  "name" : "login-callback",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "GET",
+    "path" : "/login/oauth2/code/osu",
+    "query" : "code=code&state=<state:301>",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:browser-of-step-301>"
+    }
+  },
+  "response" : {
+    "status" : 302,
+    "contentType" : null,
+    "headers" : {
+      "Location" : "http://localhost:3000/beatmaps",
+      "Set-Cookie" : [ "PLANNER_SESSION=<session>; Path=/; HttpOnly; SameSite=Lax" ],
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ "POST /oauth/token", "GET /api/v2/me [Bearer access-2]", "GET /api/v2/users/2?key=id [Bearer access-2]" ],
+  "discord" : [ {
+    "description" : "📗 **LOGIN:** Editor logged in",
+    "color" : "GREEN",
+    "confidential" : true,
+    "gamemodes" : [ ],
+    "thumbnail" : {
+      "url" : "https://a.ppy.sh/2"
+    },
+    "footer" : {
+      "text" : "Editor",
+      "icon_url" : "https://a.ppy.sh/2"
+    },
+    "beatmapId" : null,
+    "editor" : null
+  } ]
+}

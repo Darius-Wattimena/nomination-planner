@@ -1,0 +1,198 @@
+{
+  "step" : 81,
+  "name" : "table-filtered",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/find/table",
+    "query" : "page=PENDING&pageNumber=1&pageLimit=TEN&nominators=12&gamemodes=fruits,osu",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : [ {
+      "osuId" : "103",
+      "artist" : "Artist 103",
+      "title" : "Qualified Hybrid",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "17",
+        "username" : "Interested",
+        "gamemodes" : [ ],
+        "interests" : [ "taiko", "mania" ]
+      },
+      "status" : "Qualified",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "2",
+            "username" : "Editor",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        } ]
+      }, {
+        "gamemode" : "taiko",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "11",
+            "username" : "Probie",
+            "gamemodes" : [ {
+              "gamemode" : "taiko",
+              "role" : "Probation"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "14",
+            "username" : "Formerly",
+            "gamemodes" : [ {
+              "gamemode" : "taiko",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "osu",
+              "role" : "Former"
+            } ]
+          },
+          "hasNominated" : true
+        } ]
+      } ],
+      "dateAdded" : "2024-01-03T10:00:00Z",
+      "dateUpdated" : "2024-03-10T12:30:00Z",
+      "mainGamemodes" : [ "osu" ]
+    }, {
+      "osuId" : "102",
+      "artist" : "Artist 102",
+      "title" : "Nominated Once",
+      "note" : "Waiting for Nina",
+      "mapper" : {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      },
+      "status" : "Nominated",
+      "gamemodes" : [ {
+        "gamemode" : "osu",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "2",
+            "username" : "Editor",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2024-01-02T10:00:00Z",
+      "dateUpdated" : "2024-03-03T08:00:00Z"
+    }, {
+      "osuId" : "107",
+      "artist" : "Artist 107",
+      "title" : "Pending Hybrid",
+      "note" : "",
+      "mapper" : {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      },
+      "status" : "Pending",
+      "gamemodes" : [ {
+        "gamemode" : "mania",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        }, {
+          "nominator" : {
+            "osuId" : "3",
+            "username" : "Admin",
+            "gamemodes" : [ {
+              "gamemode" : "mania",
+              "role" : "NominationAssessment"
+            } ]
+          },
+          "hasNominated" : false
+        } ]
+      }, {
+        "gamemode" : "fruits",
+        "nominators" : [ {
+          "nominator" : {
+            "osuId" : "12",
+            "username" : "Nina",
+            "gamemodes" : [ {
+              "gamemode" : "osu",
+              "role" : "Nominator"
+            }, {
+              "gamemode" : "fruits",
+              "role" : "Nominator"
+            } ]
+          },
+          "hasNominated" : true
+        }, {
+          "nominator" : {
+            "osuId" : "0",
+            "username" : "None",
+            "gamemodes" : [ ]
+          },
+          "hasNominated" : false
+        } ]
+      } ],
+      "dateAdded" : "2024-01-07T10:00:00Z",
+      "dateUpdated" : "2024-02-02T11:12:13.456Z",
+      "mainGamemodes" : [ "mania", "fruits" ]
+    } ]
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

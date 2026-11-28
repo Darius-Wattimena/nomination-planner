@@ -1,0 +1,24 @@
+{
+  "step" : 101,
+  "name" : "refused-nominator-anonymous",
+  "as" : "NOBODY",
+  "request" : {
+    "method" : "PATCH",
+    "path" : "/v2/beatmap/101/osu/nominator",
+    "query" : "old=0&new=12",
+    "headers" : { }
+  },
+  "response" : {
+    "status" : 401,
+    "contentType" : null,
+    "headers" : {
+      "Set-Cookie" : [ "JSESSIONID=<session>; Path=/; HttpOnly" ],
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : ""
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

@@ -1,0 +1,201 @@
+{
+  "step" : 193,
+  "name" : "events-101-after-nominators",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/beatmap/101/events",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : [ {
+      "type" : "NominatorLeft",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "11",
+        "username" : "Probie",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Probation"
+        } ]
+      },
+      "gamemodes" : [ "osu" ],
+      "nominator" : {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      }
+    }, {
+      "type" : "ModeRemoved",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "gamemodes" : [ "taiko" ]
+    }, {
+      "type" : "NominatorLeft",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "gamemodes" : [ "taiko" ],
+      "nominator" : {
+        "osuId" : "14",
+        "username" : "Formerly",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "osu",
+          "role" : "Former"
+        } ]
+      }
+    }, {
+      "type" : "NominatorReplaced",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "gamemodes" : [ "taiko" ],
+      "nominator" : {
+        "osuId" : "14",
+        "username" : "Formerly",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "osu",
+          "role" : "Former"
+        } ]
+      },
+      "oldNominator" : {
+        "osuId" : "11",
+        "username" : "Probie",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Probation"
+        } ]
+      }
+    }, {
+      "type" : "NominatorJoined",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "gamemodes" : [ "taiko" ],
+      "nominator" : {
+        "osuId" : "11",
+        "username" : "Probie",
+        "gamemodes" : [ {
+          "gamemode" : "taiko",
+          "role" : "Probation"
+        } ]
+      }
+    }, {
+      "type" : "ModeAdded",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "gamemodes" : [ "taiko" ]
+    }, {
+      "type" : "NominatorJoined",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "gamemodes" : [ "osu" ],
+      "nominator" : {
+        "osuId" : "12",
+        "username" : "Nina",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        }, {
+          "gamemode" : "fruits",
+          "role" : "Nominator"
+        } ]
+      }
+    }, {
+      "type" : "NoteChanged",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "gamemodes" : [ ]
+    }, {
+      "type" : "NoteChanged",
+      "at" : "<now>",
+      "user" : {
+        "osuId" : "2",
+        "username" : "Editor",
+        "gamemodes" : [ {
+          "gamemode" : "osu",
+          "role" : "Nominator"
+        } ],
+        "interests" : [ "fruits" ]
+      },
+      "gamemodes" : [ ]
+    } ]
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

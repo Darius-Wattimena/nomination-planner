@@ -1,0 +1,85 @@
+{
+  "step" : 230,
+  "name" : "planner-since-adding",
+  "as" : "VIEWER",
+  "request" : {
+    "method" : "GET",
+    "path" : "/v2/planner",
+    "query" : "since=<token:213>",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:VIEWER>",
+      "X-CSRF-TOKEN" : "<csrf:VIEWER>"
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "contentType" : "application/json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "token" : "<token>",
+      "isComplete" : false,
+      "users" : [ {
+        "osuId" : "10",
+        "username" : "Mapper Ten",
+        "gamemodes" : [ ]
+      }, {
+        "osuId" : "600",
+        "username" : "Newcomer",
+        "gamemodes" : [ ]
+      }, {
+        "osuId" : "601",
+        "username" : "RESTRICTED",
+        "gamemodes" : [ ],
+        "restricted" : true
+      } ],
+      "beatmaps" : [ {
+        "id" : "500",
+        "artist" : "Artist 500",
+        "title" : "Added Hybrid",
+        "mapper" : "10",
+        "status" : "Pending",
+        "modes" : [ {
+          "mode" : "osu",
+          "by" : [ ]
+        }, {
+          "mode" : "taiko",
+          "by" : [ ]
+        } ],
+        "main" : [ "osu" ],
+        "added" : "<now>",
+        "updated" : "<now>"
+      }, {
+        "id" : "501",
+        "artist" : "Artist 501",
+        "title" : "By A Newcomer",
+        "mapper" : "600",
+        "status" : "Pending",
+        "modes" : [ {
+          "mode" : "mania",
+          "by" : [ ]
+        } ],
+        "added" : "<now>",
+        "updated" : "<now>"
+      }, {
+        "id" : "503",
+        "artist" : "Artist 503",
+        "title" : "By Someone Restricted",
+        "mapper" : "601",
+        "status" : "Pending",
+        "modes" : [ {
+          "mode" : "osu",
+          "by" : [ ]
+        } ],
+        "added" : "<now>",
+        "updated" : "<now>"
+      } ],
+      "removed" : [ ]
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}

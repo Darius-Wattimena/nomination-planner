@@ -1,0 +1,29 @@
+{
+  "step" : 134,
+  "name" : "refused-history-stop-as-admin",
+  "as" : "ADMIN",
+  "request" : {
+    "method" : "POST",
+    "path" : "/v2/developer/history/stop",
+    "headers" : {
+      "Cookie" : "PLANNER_SESSION=<session:ADMIN>",
+      "X-CSRF-TOKEN" : "<csrf:ADMIN>"
+    }
+  },
+  "response" : {
+    "status" : 403,
+    "contentType" : "application/problem+json",
+    "headers" : {
+      "Cache-Control" : "no-cache, no-store, max-age=0, must-revalidate",
+      "X-Content-Type-Options" : "nosniff",
+      "X-Frame-Options" : "DENY"
+    },
+    "body" : {
+      "detail" : "You are not allowed to do this",
+      "status" : 403,
+      "title" : "Forbidden"
+    }
+  },
+  "osuRequests" : [ ],
+  "discord" : [ ]
+}
