@@ -92,6 +92,11 @@ impl Login {
         token
     }
 
+    /// Ends their session, like when osu! no longer accepts their login while asking osu! something on their behalf
+    pub async fn end_session(&self) {
+        self.auth.sessions().end(&self.session).await;
+    }
+
     async fn of(parts: &Parts) -> Option<Self> {
         let auth = parts.extensions.get::<Auth>()?;
         let CurrentSession::LoggedIn {

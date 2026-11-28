@@ -524,6 +524,7 @@ async fn serves_logging_in_next_to_the_other_routes() {
         },
         auth,
         reading,
+        &services,
         AdminState::new(&services, summary),
         developer,
     );

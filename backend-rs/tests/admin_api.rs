@@ -60,6 +60,7 @@ impl Admin {
                 planner.services.events.clone(),
                 ReadingOptions::new(Duration::from_millis(400)),
             )),
+            &planner.services,
             AdminState::new(&planner.services, summary),
             DeveloperTools::new(&planner.services, &planner.test.db, &Osu::default())
                 .await

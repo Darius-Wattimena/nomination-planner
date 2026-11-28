@@ -1,7 +1,8 @@
 //! Reading beatmaps: the reading half of the Kotlin `BeatmapService` (one beatmap, its history, the table and its count),
 //! with the users of a beatmap put in (`toExposedBeatmap`), and the former nominators of `UserService`.
 //!
-//! TODO(phase 4): the changes of `BeatmapService` (adding, syncing, nominators, status, note, deleting) come next to these.
+//! The changes of `BeatmapService` (adding, deleting, nominators, status, note) are `BeatmapChanges`'s, syncing is
+//! `BeatmapSync`'s.
 
 use std::collections::HashSet;
 use std::sync::Arc;

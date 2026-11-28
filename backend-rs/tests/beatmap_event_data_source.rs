@@ -1,6 +1,7 @@
 //! [`BeatmapEventStore`]. The Kotlin backend tests it inside `BeatmapHistoryTest` (the service); its datasource tests are
 //! ported here with their names: "Should keep every field of an event" and "Should find the beatmaps that reached a status
-//! since a moment". The rest of `BeatmapHistoryTest` comes with the beatmap service (phase 4).
+//! since a moment". The rest of `BeatmapHistoryTest` is in `beatmap_service.rs`,
+//! `beatmap_sync.rs` and `osu_event.rs`.
 
 mod common;
 

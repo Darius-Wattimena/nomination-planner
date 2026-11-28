@@ -264,6 +264,15 @@ impl OsuBeatmap {
     }
 
     pub fn respond(&self, osu: &FakeOsu) {
+        osu.respond(
+            &format!("GET /api/v2/beatmapsets/{}", self.id),
+            200,
+            self.body(),
+        );
+    }
+
+    /// What osu! answers about it
+    pub fn body(&self) -> String {
         let ranked_date = self
             .ranked_date
             .as_ref()
@@ -278,24 +287,20 @@ impl OsuBeatmap {
                 )
             })
             .collect();
-        osu.respond(
-            &format!("GET /api/v2/beatmapsets/{}", self.id),
-            200,
-            format!(
-                r#"{{"id":{},"artist":{},"title":{},"creator":{},"user_id":{},"ranked":{},"ranked_date":{ranked_date},
+        format!(
+            r#"{{"id":{},"artist":{},"title":{},"creator":{},"user_id":{},"ranked":{},"ranked_date":{ranked_date},
 "last_updated":"{}","play_count":5,"current_nominations":{},"nominations_summary":{},"beatmaps":[{}]}}"#,
-                self.id,
-                serde_json::to_string(&self.artist).unwrap(),
-                serde_json::to_string(&self.title).unwrap(),
-                serde_json::to_string(&self.creator).unwrap(),
-                self.user_id,
-                self.ranked,
-                self.last_updated,
-                self.nominations,
-                self.summary,
-                difficulties.join(",")
-            ),
-        );
+            self.id,
+            serde_json::to_string(&self.artist).unwrap(),
+            serde_json::to_string(&self.title).unwrap(),
+            serde_json::to_string(&self.creator).unwrap(),
+            self.user_id,
+            self.ranked,
+            self.last_updated,
+            self.nominations,
+            self.summary,
+            difficulties.join(",")
+        )
     }
 }
 

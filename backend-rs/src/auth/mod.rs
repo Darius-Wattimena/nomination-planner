@@ -50,8 +50,8 @@
 //!
 //! # Still to do
 //!
-//! - The Discord message of a login (`AuthService.logLogin`) goes through [`LoginUsers::report_login`], which only logs it
-//!   until the Discord messages of phase 4 are wired.
+//! - The Discord message of a login (`AuthService.logLogin`) goes through [`LoginUsers::report_login`]: the planner's own
+//!   (`service::login_users::StoreLoginUsers`) sends it with `Services.discord`, which is `NoDiscord` until Discord is wired.
 
 pub mod cors;
 pub mod extract;

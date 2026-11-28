@@ -1,9 +1,10 @@
-//! `PlannerServiceTest` of the Kotlin backend, for [`PlannerService`] and [`FeedTokens`].
+//! `PlannerServiceTest` of the Kotlin backend, for [`PlannerService`] and [`FeedTokens`], and changes made at the same time.
 //!
-//! Not here: "Should only give a spot to one of many" and "Should not lose changes made at the same time" test the changes of
-//! `BeatmapService` (phase 4). A change of a note is made on the store instead of through `BeatmapService`.
+//! A change of a note is made on the store instead of through `BeatmapChanges`, which `beatmap_service.rs` tests.
 
 mod common;
+mod fake_osu;
+mod planner;
 
 use std::collections::BTreeSet;
 
@@ -279,4 +280,108 @@ async fn should_send_someone_who_changed_and_is_on_a_changed_beatmap_once() {
         .collect();
     // The Kotlin backend sent them twice
     assert_eq!(ids, vec!["5"]);
+}
+
+// Changes at the same time
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn should_only_give_a_spot_to_one_of_many() {
+    let planner = planner::Planner::new().await;
+    let ids: Vec<String> = (100..=120).map(|it| it.to_string()).collect();
+    for id in &ids {
+        planner
+            .user(id, &format!("BN {id}"), &[nominator(Gamemode::Osu)])
+            .await;
+    }
+    planner
+        .save(Beatmap {
+            gamemodes: vec![mode(Gamemode::Osu, "5", "0")].into(),
+            ..beatmap("1")
+        })
+        .await;
+    let start = std::sync::Arc::new(tokio::sync::Barrier::new(ids.len()));
+
+    let tasks: Vec<_> = ids
+        .iter()
+        .map(|id| {
+            let changes = planner.services.beatmap_changes.clone();
+            let start = start.clone();
+            let id = id.clone();
+            tokio::spawn(async move {
+                start.wait().await;
+                let change = changes
+                    .update_beatmap_nominator(
+                        &Id::from("99"),
+                        &Id::from("1"),
+                        Gamemode::Osu,
+                        &Id::MISSING,
+                        &Id::from(id.as_str()),
+                    )
+                    .await
+                    .unwrap();
+                (id, change.beatmap().is_some())
+            })
+        })
+        .collect();
+    let mut winners = Vec::new();
+    for task in tasks {
+        let (id, won) = task.await.unwrap();
+        if won {
+            winners.push(id);
+        }
+    }
+
+    assert_eq!(1, winners.len(), "{winners:?}");
+    assert_eq!(
+        vec![mode(Gamemode::Osu, "5", &winners[0])],
+        planner.stored("1").gamemodes.to_vec()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn should_not_lose_changes_made_at_the_same_time() {
+    let planner = planner::Planner::new().await;
+    planner.user("10", "Mapper", &[]).await;
+    planner.save(beatmap("1")).await;
+    let changes = planner.services.beatmap_changes.clone();
+    let by = Id::from("99");
+    let id = Id::from("1");
+
+    let notes = {
+        let (changes, by, id) = (changes.clone(), by.clone(), id.clone());
+        tokio::spawn(async move {
+            for it in 1..=50 {
+                changes
+                    .update_beatmap_note(&by, &id, &format!("note {it}"))
+                    .await
+                    .unwrap();
+            }
+        })
+    };
+    let nominator = {
+        let (changes, by, id) = (changes.clone(), by.clone(), id.clone());
+        tokio::spawn(async move {
+            changes
+                .update_beatmap_nominator(&by, &id, Gamemode::Osu, &Id::MISSING, &Id::from("5"))
+                .await
+                .unwrap();
+        })
+    };
+    let status = tokio::spawn(async move {
+        changes
+            .update_beatmap_status(&by, &id, BeatmapStatus::Nominated)
+            .await
+            .unwrap();
+    });
+    for task in [notes, nominator, status] {
+        task.await.unwrap();
+    }
+
+    let stored = planner.stored("1");
+    assert_eq!("note 50", &*stored.note);
+    assert_eq!(BeatmapStatus::Nominated, stored.status);
+    assert_eq!(
+        vec![mode(Gamemode::Osu, "5", "0")],
+        stored.gamemodes.to_vec()
+    );
 }

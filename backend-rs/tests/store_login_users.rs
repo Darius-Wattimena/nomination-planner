@@ -1,26 +1,47 @@
 //! Logging in with the users of the user store, [`StoreLoginUsers`]: `forceFindUserById` of the Kotlin `UserServiceTest` for
 //! someone logging in (roles from the osu! groups, interests and former gamemodes kept, restricted, osu! unavailable).
 //!
-//! Not here: telling the developer on Discord who logged in (`LoginServiceTest`), which waits for phase 4's Discord messages.
+//! Also telling the developer on Discord who logged in, the Kotlin `LoginServiceTest`.
 
 mod common;
 mod fake_osu;
+mod planner;
 
 use std::sync::Arc;
 
-use bnplanner::auth::LoginUsers;
+use bnplanner::auth::{LoginReport, LoginUsers};
+use bnplanner::discord::{self, EmbedColor};
 use bnplanner::model::{Gamemode, Id, Role, User, UserGamemode};
+use bnplanner::service::UserService;
 use bnplanner::service::login_users::StoreLoginUsers;
 use bnplanner::store::UserStore;
 use common::TestDb;
 use fake_osu::FakeOsu;
+use planner::{RecordingDiscord, Sent};
 
 async fn setup() -> (TestDb, Arc<UserStore>, FakeOsu, StoreLoginUsers) {
+    let (db, users, osu, login, _) = setup_with_discord().await;
+    (db, users, osu, login)
+}
+
+async fn setup_with_discord() -> (
+    TestDb,
+    Arc<UserStore>,
+    FakeOsu,
+    StoreLoginUsers,
+    Arc<RecordingDiscord>,
+) {
     let db = TestDb::new().await;
     let users = Arc::new(UserStore::load(&db.db).await.unwrap());
     let osu = FakeOsu::start().await;
-    let login = StoreLoginUsers::new(users.clone(), Arc::new(osu.client()));
-    (db, users, osu, login)
+    let discord = Arc::new(RecordingDiscord::default());
+    let service = Arc::new(UserService::new(
+        users.clone(),
+        Arc::new(osu.client()),
+        discord.clone(),
+    ));
+    let login = StoreLoginUsers::new(service, discord.clone());
+    (db, users, osu, login, discord)
 }
 
 #[tokio::test]
@@ -118,4 +139,71 @@ async fn should_leave_what_it_knows_when_osu_is_unavailable() {
     assert_eq!(login.save_from_osu("token", "5").await, None);
     assert_eq!(login.find_user("5").await, Some(known));
     assert_eq!(login.find_user("6").await, None);
+}
+
+// LoginServiceTest: telling the developer who logged in
+
+fn login(description: &str, color: EmbedColor, user: Option<&User>) -> Sent {
+    let avatar = user.map(|it| format!("https://a.ppy.sh/{}", it.osu_id));
+    Sent {
+        description: description.to_owned(),
+        color,
+        confidential: true,
+        gamemodes: Vec::<discord::Gamemode>::new(),
+        thumbnail: avatar.clone(),
+        footer: Some((
+            user.map(|it| it.username.to_string()).unwrap_or_default(),
+            avatar,
+        )),
+    }
+}
+
+#[tokio::test]
+async fn should_report_a_login() {
+    let (_db, _users, _osu, users, discord) = setup_with_discord().await;
+    let user = User::new(
+        "5",
+        "BN",
+        vec![UserGamemode::new(Gamemode::Osu, Role::Nominator)],
+    );
+
+    users.report_login(LoginReport::LoggedIn(&user)).await;
+
+    assert_eq!(
+        login("📗 **LOGIN:** BN logged in", EmbedColor::Green, Some(&user)),
+        discord.single()
+    );
+}
+
+#[tokio::test]
+async fn should_report_a_failed_login() {
+    let (_db, _users, _osu, users, discord) = setup_with_discord().await;
+
+    users
+        .report_login(LoginReport::Failed("osu! refused"))
+        .await;
+
+    assert_eq!(
+        vec![login(
+            "📕 **ERROR:** Unexpected error occurred while logging in
+osu! refused",
+            EmbedColor::Red,
+            None
+        )],
+        discord.sent()
+    );
+}
+
+#[tokio::test]
+async fn should_not_tell_discord_about_someone_logging_in_who_is_looked_up() {
+    let (_db, _users, osu, users, discord) = setup_with_discord().await;
+    osu.respond(
+        "GET /api/v2/users/5?key=id",
+        200,
+        r#"{"id": 5, "username": "BN", "groups": []}"#,
+    );
+
+    users.save_from_osu("token", "5").await.unwrap();
+
+    assert_eq!(Vec::<Sent>::new(), discord.sent());
 }

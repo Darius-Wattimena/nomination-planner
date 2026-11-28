@@ -5,6 +5,7 @@
 //! sends no Discord message.
 
 pub mod background;
+pub mod beatmap_changes;
 pub mod beatmap_reads;
 pub mod beatmap_sync;
 pub mod feed_tokens;
@@ -29,6 +30,7 @@ use std::sync::Arc;
 
 use mongodb::Database;
 
+pub use beatmap_changes::BeatmapChanges;
 pub use beatmap_sync::{BeatmapSync, Nominators};
 pub use jobs::OsuJobs;
 pub use role_history::RoleHistoryService;
@@ -144,6 +146,7 @@ pub struct Services {
     pub discord: Arc<dyn DiscordClient>,
     pub user_service: Arc<UserService>,
     pub beatmap_sync: Arc<BeatmapSync>,
+    pub beatmap_changes: Arc<BeatmapChanges>,
     pub jobs: Arc<OsuJobs>,
     pub sync_service: Arc<SyncService>,
     pub role_history: Arc<RoleHistoryService>,
@@ -189,6 +192,15 @@ impl Services {
             discord.clone(),
             clock.clone(),
         ));
+        let beatmap_changes = Arc::new(BeatmapChanges::new(
+            beatmaps.clone(),
+            events.clone(),
+            user_service.clone(),
+            beatmap_sync.clone(),
+            osu_client.clone(),
+            discord.clone(),
+            clock.clone(),
+        ));
         let jobs = OsuJobs::start(
             beatmap_sync.clone(),
             user_service.clone(),
@@ -217,6 +229,7 @@ impl Services {
             discord,
             user_service,
             beatmap_sync,
+            beatmap_changes,
             jobs,
             sync_service,
             role_history,

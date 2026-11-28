@@ -69,10 +69,9 @@ pub async fn build(config: &config::Config, hooks: TestHooks) -> Result<App, Err
     // TODO(phase 6): the Discord client instead of NoDiscord once Discord is connected
     let services = Arc::new(Services::with_osu(&db, osu, Arc::new(NoDiscord), clock).await?);
 
-    // TODO(phase 5): the UserService instead of the minimal lookup of phase 2
     let login_users = Arc::new(StoreLoginUsers::new(
-        services.users.clone(),
-        services.osu_client.clone(),
+        services.user_service.clone(),
+        services.discord.clone(),
     ));
     let auth = Auth::new(AuthSettings::from_config(config), &db, login_users).await?;
 
@@ -105,6 +104,7 @@ pub async fn build(config: &config::Config, hooks: TestHooks) -> Result<App, Err
         routes::AppState { db },
         auth,
         reading.clone(),
+        &services,
         admin,
         developer.clone(),
     );

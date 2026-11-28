@@ -2,6 +2,7 @@
 
 pub mod admin;
 pub mod beatmap;
+pub mod body;
 pub mod developer;
 pub mod error;
 mod health;
@@ -20,6 +21,7 @@ use axum::routing::get;
 use mongodb::Database;
 
 use crate::auth::{self, Auth};
+use crate::service::Services;
 use crate::service::reading::Reading;
 
 /// What every endpoint can reach.
@@ -40,6 +42,7 @@ pub fn router_with_auth(
     state: AppState,
     auth: Auth,
     reading: Arc<Reading>,
+    services: &Services,
     admin: admin::AdminState,
     developer: developer::DeveloperTools,
 ) -> Router {
@@ -48,8 +51,8 @@ pub fn router_with_auth(
         .merge(login::router())
         .merge(session::router())
         .merge(planner::router(reading.clone()))
-        .merge(beatmap::router(reading.clone()))
-        .merge(profile::router(reading))
+        .merge(beatmap::router(reading.clone(), services))
+        .merge(profile::router(reading, services))
         .merge(developer::router(developer))
         .fallback(auth::extract::not_found)
         .method_not_allowed_fallback(method_not_allowed);

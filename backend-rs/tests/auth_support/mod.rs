@@ -44,6 +44,8 @@ struct OsuState {
     /// What `POST /oauth/token` answers instead of a token
     token_answer: Mutex<Option<(u16, String)>>,
     requests: Mutex<Vec<OsuRequest>>,
+    /// Answers of the api set by a test, by request line
+    answers: Mutex<std::collections::HashMap<String, (u16, String)>>,
 }
 
 /// osu! on a random port, answering like `contract/osu/login.json`: the token `access-{id}` with `refresh-{id}` for whoever
@@ -87,6 +89,15 @@ impl FakeOsu {
     pub fn forget_requests(&self) {
         self.state.requests.lock().unwrap().clear();
     }
+
+    /// Answers a request line (`GET /api/v2/beatmapsets/1`) like this from now on
+    pub fn respond(&self, line: &str, status: u16, body: &str) {
+        self.state
+            .answers
+            .lock()
+            .unwrap()
+            .insert(line.to_string(), (status, body.to_string()));
+    }
 }
 
 async fn answer(State(state): State<Arc<OsuState>>, request: Request) -> Response {
@@ -107,8 +118,16 @@ async fn answer(State(state): State<Arc<OsuState>>, request: Request) -> Respons
         body: body.clone(),
     });
     let me = state.me.lock().unwrap().clone();
+    let set = state
+        .answers
+        .lock()
+        .unwrap()
+        .get(&format!("{} {path}", parts.method))
+        .cloned();
 
-    let (status, json) = match (parts.method.as_str(), path.as_str()) {
+    let (status, json) = match set {
+        Some(answer) => answer,
+        None => match (parts.method.as_str(), path.as_str()) {
         ("POST", "/oauth/token") => match state.token_answer.lock().unwrap().clone() {
             Some(answer) => answer,
             None if body.contains("grant_type=refresh_token") => (
@@ -127,6 +146,7 @@ async fn answer(State(state): State<Arc<OsuState>>, request: Request) -> Respons
         // Looking up who logs in: unavailable, so the planner uses what it knows of them
         ("GET", path) if path.starts_with("/api/v2/users/") => (503, r#"{"error":null}"#.to_string()),
         _ => (404, r#"{"error":null}"#.to_string()),
+        },
     };
     (
         StatusCode::from_u16(status).unwrap(),
@@ -183,6 +203,8 @@ pub struct App {
     pub db: TestDb,
     /// Of the whole planner, see [`App::planner`]
     pub reading: Option<Arc<bnplanner::service::reading::Reading>>,
+    /// Of the whole planner, see [`App::planner`]
+    pub services: Option<Arc<bnplanner::service::Services>>,
 }
 
 /// The settings of the recorded answers (`contract/README.md`)
@@ -214,6 +236,7 @@ impl App {
             osu,
             db,
             reading: None,
+            services: None,
         }
     }
 
@@ -242,6 +265,7 @@ impl App {
             osu,
             db,
             reading: Some(planner.reading),
+            services: Some(planner.services),
         }
     }
 
@@ -364,7 +388,7 @@ mod futures_util_lite {
     }
 }
 
-fn browser_request(
+pub fn browser_request(
     method: &str,
     path: &str,
     browser: Option<&Browser>,
