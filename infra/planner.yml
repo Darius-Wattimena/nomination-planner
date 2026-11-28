@@ -14,6 +14,13 @@ Parameters:
     Type: String
     Default: beta-bnplanner.greaper.net
     Description: The address of the planner
+  OriginTtl:
+    Type: Number
+    Default: 300
+    MinValue: 60
+    Description: >-
+      Seconds CloudFront may keep the instance's address. Lower it to 60 a day before switching BackendLanguage, which gives the
+      instance a new address.
   OriginDomain:
     Type: String
     Default: beta-bnplanner-origin.greaper.net
@@ -28,9 +35,31 @@ Parameters:
     Type: String
     Default: bnplanner
     Description: The existing Elastic Beanstalk application
+  BackendLanguage:
+    Type: String
+    Default: kotlin
+    AllowedValues: [kotlin, rust]
+    Description: >-
+      kotlin runs backend/ (a war on the Tomcat platform), rust runs backend-rs/ (a binary with a Procfile on the Go
+      platform, which only adds nginx and the Procfile around it). Changing it creates a new environment and removes the
+      old one once the new one runs, see docs/rust-switch.md. Set VersionLabel to a version of that backend along with it.
   SolutionStackName:
     Type: String
     Default: 64bit Amazon Linux 2023 v5.15.4 running Tomcat 11 Corretto 21
+    Description: The platform for BackendLanguage=kotlin
+  RustSolutionStackName:
+    Type: String
+    Default: 64bit Amazon Linux 2023 v4.11.4 running Go 1
+    Description: >-
+      The platform for BackendLanguage=rust. Go is only there for its Amazon Linux 2023 with nginx and the Procfile, the planner
+      is a prebuilt binary. Look up the current one with
+      aws elasticbeanstalk list-available-solution-stacks --query "SolutionStacks[?contains(@, 'running Go')]"
+  VersionLabel:
+    Type: String
+    Default: ""
+    Description: >-
+      The application version the environment runs. Empty leaves it to the Deploy workflows, as before. Needed whenever
+      BackendLanguage changes, as the new environment would otherwise start with Beanstalk's sample application.
   InstanceType:
     Type: String
     Default: t4g.small
@@ -67,6 +96,12 @@ Parameters:
     NoEcho: true
     Default: ""
     Description: Leave empty to not post to Discord
+  DiscordPublicKey:
+    Type: String
+    Default: ""
+    Description: >-
+      Only for BackendLanguage=rust: the public key on General Information of the bot's application in Discord's developer portal,
+      which checks the slash commands Discord sends to /v2/discord/interactions. Not a secret.
 
   # The passwords above end up in Secrets Manager, never in the Beanstalk settings. They may not contain " or \.
 
@@ -89,6 +124,9 @@ Parameters:
 Conditions:
   CreateOidcProvider: !Equals [!Ref CreateGitHubOidcProvider, "true"]
   WithDiscord: !Not [!Equals [!Ref DiscordToken, ""]]
+  Rust: !Equals [!Ref BackendLanguage, rust]
+  WithVersionLabel: !Not [!Equals [!Ref VersionLabel, ""]]
+  WithDiscordPublicKey: !And [!Condition Rust, !Not [!Equals [!Ref DiscordPublicKey, ""]]]
 
 Resources:
   # --- Website ---
@@ -244,7 +282,8 @@ Resources:
         Comment: !Sub "Origin of the Nomination Planner (${Name}), delegated from Namecheap"
 
   # The Tomcat platform writes every Beanstalk setting into the system log of the instance, so the passwords are kept here.
-  # A hook of the backend puts them in a file only Tomcat can read (backend/.platform/hooks/prebuild/02_secrets.sh).
+  # A hook of the backend puts them in a file only the backend can read (.platform/hooks/prebuild/02_secrets.sh of
+  # backend/ and backend-rs/, the same file for both).
   BackendSecrets:
     Type: AWS::SecretsManager::Secret
     Properties:
@@ -296,13 +335,17 @@ Resources:
       InstanceProfileName: !Sub "bnplanner-${Name}-backend"
       Roles: [!Ref BackendRole]
 
+  # A new platform replaces the environment in CloudFormation, and a replacement needs a new name. So each backend has its
+  # own name: switching creates the new environment next to the old one, points OriginRecord at it, and removes the old one
+  # once that is done. Today's name stays for Kotlin, so nothing changes until BackendLanguage does.
   Backend:
     Type: AWS::ElasticBeanstalk::Environment
     Properties:
       ApplicationName: !Ref ApplicationName
-      EnvironmentName: !Sub "bnplanner-${Name}"
+      EnvironmentName: !If [Rust, !Sub "bnplanner-${Name}-rs", !Sub "bnplanner-${Name}"]
       Description: !Sub "Backend of the Nomination Planner on ${Domain}"
-      SolutionStackName: !Ref SolutionStackName
+      SolutionStackName: !If [Rust, !Ref RustSolutionStackName, !Ref SolutionStackName]
+      VersionLabel: !If [WithVersionLabel, !Ref VersionLabel, !Ref AWS::NoValue]
       Tier:
         Name: WebServer
         Type: Standard
@@ -337,14 +380,23 @@ Resources:
         - Namespace: aws:elasticbeanstalk:command
           OptionName: DeploymentPolicy
           Value: AllAtOnce
-        - Namespace: aws:elasticbeanstalk:container:tomcat:jvmoptions
-          OptionName: Xms
-          Value: 512m
-        - Namespace: aws:elasticbeanstalk:container:tomcat:jvmoptions
-          OptionName: Xmx
-          Value: 1280m
+        # Only the Tomcat platform knows these, the Go platform would refuse them
+        - !If
+          - Rust
+          - !Ref AWS::NoValue
+          - Namespace: aws:elasticbeanstalk:container:tomcat:jvmoptions
+            OptionName: Xms
+            Value: 512m
+        - !If
+          - Rust
+          - !Ref AWS::NoValue
+          - Namespace: aws:elasticbeanstalk:container:tomcat:jvmoptions
+            OptionName: Xmx
+            Value: 1280m
 
-        # Visitors who are not logged in get 401, which is not the backend being unhealthy
+        # Without a load balancer there is no health check URL: enhanced health watches the process and the nginx request
+        # log (the healthd include in .platform/nginx/conf.d/https.conf). Visitors who are not logged in get 401, which is
+        # not the backend being unhealthy
         - Namespace: aws:elasticbeanstalk:healthreporting:system
           OptionName: SystemType
           Value: enhanced
@@ -380,47 +432,64 @@ Resources:
           OptionName: SECRET_ID
           Value: !Ref BackendSecrets
 
-        # The settings of the backend, see the README
+        # Where nginx sends the requests, in backend-rs/.platform/nginx/conf.d/https.conf. 5000 is the platform's default,
+        # set anyway so the planner can't fall back to its own 8080.
+        - !If
+          - Rust
+          - Namespace: aws:elasticbeanstalk:application:environment
+            OptionName: PORT
+            Value: "5000"
+          - !Ref AWS::NoValue
+
+        # The settings of the backend, see the README. Tomcat hands them to Spring as they are. The Go platform passes them
+        # as environment variables, where AWS advises names like [A-Z_][A-Z0-9_]*, so Rust gets the same keys in that form
+        # (backend-rs/src/config.rs reads both, like Spring).
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: mongodb.host
+          OptionName: !If [Rust, MONGODB_HOST, mongodb.host]
           Value: !Ref MongoHost
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: mongodb.db
+          OptionName: !If [Rust, MONGODB_DB, mongodb.db]
           Value: !Ref MongoDatabase
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: mongodb.username
+          OptionName: !If [Rust, MONGODB_USERNAME, mongodb.username]
           Value: !Ref MongoUsername
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: osu.clientId
+          OptionName: !If [Rust, OSU_CLIENTID, osu.clientId]
           Value: !Ref OsuClientId
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: osu.redirectUri
+          OptionName: !If [Rust, OSU_REDIRECTURI, osu.redirectUri]
           Value: !Sub "https://${Domain}/login/oauth2/code/osu"
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: login.website-url
+          OptionName: !If [Rust, LOGIN_WEBSITEURL, login.website-url]
           Value: !Sub "https://${Domain}"
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: login.secure-cookie
+          OptionName: !If [Rust, LOGIN_SECURECOOKIE, login.secure-cookie]
           Value: "true"
         # The website is on the same address, so only for running it locally against this backend
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: cors.uris
+          OptionName: !If [Rust, CORS_URIS, cors.uris]
           Value: !Sub "https://${Domain}"
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: beatmaps.keep-old
+          OptionName: !If [Rust, BEATMAPS_KEEPOLD, beatmaps.keep-old]
           Value: "false"
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: osu.background-sync.enabled
+          OptionName: !If [Rust, OSU_BACKGROUNDSYNC_ENABLED, osu.background-sync.enabled]
           Value: "true"
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: osu.follow-events.enabled
+          OptionName: !If [Rust, OSU_FOLLOWEVENTS_ENABLED, osu.follow-events.enabled]
           Value: "true"
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: osu.follow-groups.enabled
+          OptionName: !If [Rust, OSU_FOLLOWGROUPS_ENABLED, osu.follow-groups.enabled]
           Value: "true"
         - Namespace: aws:elasticbeanstalk:application:environment
-          OptionName: discord.enabled
+          OptionName: !If [Rust, DISCORD_ENABLED, discord.enabled]
           Value: !If [WithDiscord, "true", "false"]
+        - !If
+          - WithDiscordPublicKey
+          - Namespace: aws:elasticbeanstalk:application:environment
+            OptionName: DISCORD_PUBLICKEY
+            Value: !Ref DiscordPublicKey
+          - !Ref AWS::NoValue
 
   OriginRecord:
     Type: AWS::Route53::RecordSet
@@ -428,7 +497,7 @@ Resources:
       HostedZoneId: !Ref OriginZone
       Name: !Ref OriginDomain
       Type: A
-      TTL: "300"
+      TTL: !Ref OriginTtl
       # The fixed (elastic) IP address of the instance
       ResourceRecords: [!GetAtt Backend.EndpointURL]
 

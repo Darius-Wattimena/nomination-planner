@@ -162,6 +162,44 @@ fn environment_variables_override_the_files() {
 }
 
 #[test]
+fn port_from_beanstalk_wins_over_server_port() {
+    let file = TempFile::new(
+        "port.yml",
+        "server.port: 9000
+",
+    );
+    let config = Config::load(&Sources {
+        files: vec![file.0.clone()],
+        env: env(&[("SERVER_PORT", "9090"), ("PORT", "5000")]),
+    })
+    .unwrap();
+
+    assert_eq!(config.server.port, 5000);
+}
+
+#[test]
+fn server_port_is_the_fallback_without_port() {
+    let config = Config::load(&Sources {
+        files: Vec::new(),
+        env: env(&[("SERVER_PORT", "9090")]),
+    })
+    .unwrap();
+
+    assert_eq!(config.server.port, 9090);
+}
+
+#[test]
+fn an_invalid_port_names_the_variable() {
+    let error = Config::load(&Sources {
+        files: Vec::new(),
+        env: env(&[("PORT", "eighty")]),
+    })
+    .unwrap_err();
+
+    assert!(error.to_string().contains("PORT"), "{error}");
+}
+
+#[test]
 fn a_value_of_the_wrong_type_names_where_it_came_from() {
     let error = Config::load(&Sources {
         files: Vec::new(),

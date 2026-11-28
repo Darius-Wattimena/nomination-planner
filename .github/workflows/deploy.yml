@@ -43,6 +43,18 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
           aws-region: eu-west-1
 
+      # A version tag still builds the Kotlin backend after the switch to Rust (docs/rust-switch.md), and its war would take
+      # down an environment on the Go platform. Nothing is deployed then, the website neither, as it may need the backend.
+      - name: Check the environment runs Tomcat
+        run: |
+          stack=$(aws elasticbeanstalk describe-environments --environment-names "$ENVIRONMENT" \
+            --query "Environments[0].SolutionStackName" --output text)
+          echo "$ENVIRONMENT runs on $stack"
+          if [[ "$stack" != *Tomcat* ]]; then
+            echo "$ENVIRONMENT is not on the Tomcat platform, so it doesn't get the Kotlin backend. Use Deploy (Rust)."
+            exit 1
+          fi
+
       # The backend first, so the website never calls a backend older than itself
       - name: Deploy the backend to Elastic Beanstalk
         run: |

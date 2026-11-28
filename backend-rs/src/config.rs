@@ -5,7 +5,8 @@
 //! 1. the defaults below, the same as `application.yml`,
 //! 2. a config file: the one `BNPLANNER_CONFIG` names, else `application.yml` in the working directory when there is one,
 //! 3. `/etc/bnplanner/secrets.yml` when it's there, written by the Beanstalk hook like for the Kotlin backend,
-//! 4. environment variables.
+//! 4. environment variables,
+//! 5. `PORT`, the port Beanstalk's Amazon Linux platforms proxy nginx to, over `server.port` from anywhere else.
 //!
 //! Keys are matched like Spring's relaxed binding, so the Beanstalk settings and secrets work as they are: `osu.clientId`,
 //! `osu.client-id` and `OSU_CLIENTID` are the same key, and a file may nest keys or write them with dots (`mongodb.password`).
@@ -23,6 +24,10 @@ pub const SECRETS_FILE: &str = "/etc/bnplanner/secrets.yml";
 
 /// The environment variable naming the config file, instead of `application.yml` in the working directory.
 pub const CONFIG_FILE_VARIABLE: &str = "BNPLANNER_CONFIG";
+
+/// The port Beanstalk's Amazon Linux platforms (other than Tomcat) have nginx proxy to, 5000 unless set. `server.port` is
+/// the fallback when it isn't there.
+pub const PORT_VARIABLE: &str = "PORT";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
@@ -356,6 +361,16 @@ impl Config {
                 )?;
                 values.insert(key.clone(), value);
             }
+        }
+
+        if let Some((name, value)) = sources.env.iter().find(|(name, _)| name == PORT_VARIABLE) {
+            let source = format!("the environment variable {name}");
+            let value = convert(
+                &values["server.port"],
+                serde_yaml_ng::Value::String(value.clone()),
+                &source,
+            )?;
+            values.insert("server.port".to_string(), value);
         }
 
         let mut nested = Map::new();
