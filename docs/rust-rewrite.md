@@ -87,9 +87,9 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 
 ### 1. Data
 
-- [ ] Models, and reading and writing the MongoDB documents exactly as `StoredBeatmap` and the other datasources do.
-- [ ] The in-memory caches of beatmaps and users, the change log, the sorted views and the indexes.
-- [ ] Port the datasource tests.
+- [x] Models, and reading and writing the MongoDB documents exactly as `StoredBeatmap` and the other datasources do.
+- [x] The in-memory caches of beatmaps and users, the change log, the sorted views and the indexes.
+- [x] Port the datasource tests. 65,000 beatmaps take 24.4 MB in the cache, 376 bytes each.
 
 ### 2. Reading
 
@@ -112,13 +112,16 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 
 ### 5. osu!
 
-- [ ] The osu! client with its rate limit, waiting and backing off, and the jobs queue.
+- [x] The osu! client with its rate limit, waiting and backing off, and a reusable fake osu! server for tests.
+- [ ] The jobs queue.
 - [ ] Syncing users and beatmaps, importing missing ones, following beatmap events and groups, the role history.
 - [ ] Background sync at a lower rate, since following events already catches most changes.
 
 ### 6. Discord
 
-- [ ] Slash commands and the channels that follow beatmaps (`DiscordEventListenerDataSource`).
+- [x] Sending messages over Discord's REST API, receiving slash commands as HTTP interactions with the signature checked, and
+      registering the commands (`cargo run --bin register-discord-commands`).
+- [ ] The commands' work in the planner, behind the `DiscordCommands` trait.
 - [ ] The weekly summary.
 
 ### 7. Developer tools
@@ -134,6 +137,9 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 
 ### 9. Switching
 
+- [x] Prepared without deploying: the bundle (`backend-rs/bundle.sh`), `.platform/` for Rust, a template that can run either
+      backend (`BackendLanguage`), a manual Deploy (Rust) workflow, and the runbook `docs/rust-switch.md`. The switch creates
+      a new environment `bnplanner-beta-rs` and removes the old one, so going back takes 10–20 minutes, not one click.
 - [ ] Deploy: a prebuilt arm64 binary on Beanstalk's Amazon Linux platform with a `Procfile`, keeping nginx and the hooks in
       `.platform/` (see [Decisions](#decisions)).
 - [ ] Switch at a quiet moment. Everyone logs in once more, as sessions can't move between the two backends.
@@ -145,6 +151,9 @@ Each phase ends with its tests green and is merged on its own. Production keeps 
 - [ ] After a few weeks without problems, remove the Kotlin backend and its CI, and update the README.
 
 ## Checking it behaves the same
+
+The replay of `contract/` runs with `cargo test --test contract` and writes `backend-rs/target/contract-report.md`. Steps that
+pass are listed in `backend-rs/tests/contract/passing.txt`, so one that passed can't quietly break later.
 
 Three things together:
 
@@ -205,13 +214,13 @@ answer the website sees are decided one by one.
 | Phase | State |
 |---|---|
 | 0. Groundwork | done |
-| 1. Data | not started |
+| 1. Data | done |
 | 2. Reading | not started |
 | 3. Logging in | not started |
 | 4. Changing things | not started |
-| 5. osu! | not started |
-| 6. Discord | not started |
+| 5. osu! | client done |
+| 6. Discord | client done |
 | 7. Developer tools | not started |
 | 8. Running side by side | not started |
-| 9. Switching | not started |
+| 9. Switching | prepared |
 | 10. Cleaning up | not started |
