@@ -20,6 +20,7 @@ pub mod role_history;
 pub mod sync;
 pub mod text;
 pub mod users;
+pub mod weekly_summary;
 
 use std::fmt;
 use std::sync::Arc;

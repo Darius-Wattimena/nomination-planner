@@ -3,6 +3,8 @@
 
 mod auth_support;
 mod common;
+mod fake_osu;
+mod planner;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -15,10 +17,14 @@ use axum::http::{Request, StatusCode, header};
 use bnplanner::auth::session::COLLECTION;
 use bnplanner::auth::{Auth, InMemoryUsers};
 use bnplanner::model::{Gamemode, Role, User, UserGamemode};
+use bnplanner::routes::admin::AdminState;
 use bnplanner::routes::{self, AppState};
 use bnplanner::service::reading::ReadingOptions;
+use bnplanner::service::weekly_summary::WeeklySummaryService;
 use bnplanner::store::{BeatmapEventStore, BeatmapStore, UserStore};
+use common::TestDb;
 use http_body_util::BodyExt;
+use planner::Planner;
 use tower::ServiceExt;
 
 /// The users each role logs in as, see `contract/README.md`
@@ -490,6 +496,8 @@ async fn serves_logging_in_next_to_the_other_routes() {
     let auth = Auth::new(auth_support::settings(&app.osu), &app.db.db, users)
         .await
         .unwrap();
+    let services = Planner::on(TestDb::new().await).await.services;
+    let summary = Arc::new(WeeklySummaryService::from_services(&services));
     let reading = Arc::new(bnplanner::service::reading::Reading::new(
         Arc::new(BeatmapStore::load(&app.db.db).await.unwrap()),
         Arc::new(UserStore::load(&app.db.db).await.unwrap()),
@@ -502,6 +510,7 @@ async fn serves_logging_in_next_to_the_other_routes() {
         },
         auth,
         reading,
+        AdminState::new(&services, summary),
     );
     let call = |path: &str| {
         router.clone().oneshot(
@@ -528,6 +537,10 @@ async fn serves_logging_in_next_to_the_other_routes() {
     );
     assert_eq!(
         call("/v2/planner").await.unwrap().status(),
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        call("/v2/admin/sync/waiting").await.unwrap().status(),
         StatusCode::UNAUTHORIZED
     );
 }

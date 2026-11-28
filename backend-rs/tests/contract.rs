@@ -23,6 +23,7 @@ mod report;
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bnplanner::config::{Config, Sources};
@@ -78,16 +79,20 @@ async fn the_backend_gives_the_recorded_answers() {
     if kotlin_jar.is_none() {
         files::apply_intended(&mut steps, &intended);
     }
-    let planner = match &kotlin_jar {
-        None => start_rust_backend(&osu.url, mongo).await,
+    let (planner, jobs) = match &kotlin_jar {
+        None => {
+            let (planner, jobs) = start_rust_backend(&osu.url, mongo).await;
+            (planner, Some(jobs))
+        }
         Some(jar) => {
             let (planner, process) = start_kotlin_backend(jar, &osu.url, &mongo).await;
             _kotlin = process;
-            planner
+            (planner, None)
         }
     };
 
     let mut replay = Replay::new(&planner, osu);
+    replay.jobs = jobs;
     replay.log_in_roles().await;
     let results = replay.run(&steps).await;
     let mut report = report::build(&results, &passing, &replay.login_failures());
@@ -154,8 +159,11 @@ async fn the_backend_gives_the_recorded_answers() {
     println!("{} of {} steps pass", report.passed, results.len());
 }
 
-/// The Rust backend in this process, on a random port.
-async fn start_rust_backend(osu_url: &str, mongo: bnplanner::config::Mongo) -> String {
+/// The Rust backend in this process, on a random port, and its jobs queue to wait for
+async fn start_rust_backend(
+    osu_url: &str,
+    mongo: bnplanner::config::Mongo,
+) -> (String, Arc<bnplanner::service::OsuJobs>) {
     let mut config = Config::load(&Sources {
         files: Vec::new(),
         env: settings(osu_url),
@@ -166,16 +174,17 @@ async fn start_rust_backend(osu_url: &str, mongo: bnplanner::config::Mongo) -> S
     let hooks = bnplanner::TestHooks {
         ranked_rebuild_every: Some(Duration::ZERO),
     };
-    let app = bnplanner::build(&config, hooks)
+    let built = bnplanner::build(&config, hooks)
         .await
-        .expect("the backend starts")
-        .router;
+        .expect("the backend starts");
+    let jobs = built.services.jobs.clone();
+    let app = built.router;
     let listener = TcpListener::bind("127.0.0.1:0")
         .await
         .expect("a free port for the backend");
     let planner = format!("http://{}", listener.local_addr().expect("an address"));
     tokio::spawn(async move { axum::serve(listener, app).await });
-    planner
+    (planner, jobs)
 }
 
 /// The Kotlin backend, killed when this is dropped.

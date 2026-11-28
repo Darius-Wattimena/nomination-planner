@@ -6,9 +6,11 @@
 //! goes through the [`Clock`], so tests don't wait.
 
 mod background_sync;
+pub mod cron;
 mod event_pages;
 mod follow_events;
 mod follow_groups;
+pub mod weekly_summary;
 
 use std::sync::Arc;
 use std::time::Duration;

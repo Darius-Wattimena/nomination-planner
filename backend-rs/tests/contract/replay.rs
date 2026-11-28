@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Read, Write};
+use std::sync::Arc;
 use std::sync::LazyLock;
 use std::time::Duration;
 
@@ -104,6 +105,9 @@ pub struct Replay {
     login_failures: HashMap<String, String>,
     /// The feed token this backend answered, by step
     tokens: HashMap<u32, String>,
+    /// The Rust backend's jobs queue, waited for after the admin syncs like the Kotlin test does. `None` for the Kotlin
+    /// backend, which the replay can't reach into.
+    pub jobs: Option<Arc<bnplanner::service::OsuJobs>>,
 }
 
 impl Replay {
@@ -121,6 +125,7 @@ impl Replay {
             browsers: HashMap::new(),
             login_failures: HashMap::new(),
             tokens: HashMap::new(),
+            jobs: None,
         }
     }
 
@@ -259,7 +264,7 @@ impl Replay {
         // TODO: the Kotlin test holds background work during some steps and waits for it after others (README, "What the
         // Kotlin test does around some steps"): the import of missing beatmaps (import-missing to
         // sync-waiting-while-searching), the developer import (import-start to import-while-running), the ranked history
-        // import (history-start to history-stop, and history-modes), and the admin syncs. The ranked feed's 30 seconds are
+        // import (history-start to history-stop, and history-modes). The admin syncs are waited for below. The ranked feed's 30 seconds are
         // off already (`bnplanner::TestHooks`). For the rest, `bnplanner::App::background` can be waited for once that work
         // runs through it (phase 4/5); holding it needs a hook of its own.
         let prepared = match self.prepare(step).await {
@@ -282,6 +287,13 @@ impl Replay {
         let answer = self.send(&prepared).await;
         if logging_in.is_some() {
             self.osu.logging_in(None);
+        }
+        // The syncs of users and beatmaps an admin asks for run in the background; the Kotlin test waits for them, so the
+        // requests to osu! belong to the step
+        if is_admin_sync(step)
+            && let Some(jobs) = &self.jobs
+        {
+            jobs.finish().await;
         }
         let osu_actual = self.osu.take_requests();
         self.check(step, &prepared, answer, osu_actual)
@@ -614,4 +626,12 @@ fn unreachable(step: &Step, reason: String) -> StepResult {
         osu_recorded: step.osu_requests.clone(),
         osu_actual: Vec::new(),
     }
+}
+
+/// A sync of users or beatmaps an admin asked for, which runs in the background, or asking how many wait (after which the
+/// Kotlin test waits for the import of missing beatmaps). Not the start of that import itself, which the Kotlin test holds
+/// until `sync-waiting-while-searching`; holding it needs a hook in the jobs queue that isn't there yet.
+fn is_admin_sync(step: &Step) -> bool {
+    step.request.path.starts_with("/v2/admin/sync/")
+        && step.request.path != "/v2/admin/sync/beatmaps/missing"
 }

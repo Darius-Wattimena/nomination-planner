@@ -1,5 +1,6 @@
 //! The HTTP endpoints, one file per controller of the Kotlin backend.
 
+pub mod admin;
 pub mod beatmap;
 pub mod error;
 mod health;
@@ -34,8 +35,14 @@ pub fn router(state: AppState) -> Router {
 
 /// Every route with logging in around them: security headers, CORS, the session and CSRF, see `auth`. An unknown path is
 /// refused like a route that needs a login.
-pub fn router_with_auth(state: AppState, auth: Auth, reading: Arc<Reading>) -> Router {
+pub fn router_with_auth(
+    state: AppState,
+    auth: Auth,
+    reading: Arc<Reading>,
+    admin: admin::AdminState,
+) -> Router {
     let routes = router(state)
+        .nest("/v2/admin", admin::router(admin))
         .merge(login::router())
         .merge(session::router())
         .merge(planner::router(reading.clone()))

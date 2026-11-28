@@ -20,10 +20,12 @@ use tokio::task::JoinHandle;
 use crate::auth::{Auth, AuthSettings};
 use crate::discord::NoDiscord;
 use crate::osu::{OsuClient, OsuSettings, SystemClock};
+use crate::routes::admin::AdminState;
 use crate::service::Services;
 use crate::service::background::Background;
 use crate::service::login_users::StoreLoginUsers;
 use crate::service::reading::{Reading, ReadingOptions};
+use crate::service::weekly_summary::WeeklySummaryService;
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
@@ -83,13 +85,20 @@ pub async fn build(config: &config::Config, hooks: TestHooks) -> Result<App, Err
         options,
     ));
 
-    let tasks = if tasks::any_enabled(&config.osu) {
+    let mut tasks = if tasks::any_enabled(&config.osu) {
         tasks::start(&config.osu, &services)
     } else {
         Vec::new()
     };
+    let summary = Arc::new(WeeklySummaryService::from_services(&services));
+    tasks.extend(tasks::weekly_summary::start(
+        &config.discord.weekly_summary,
+        summary.clone(),
+        services.clock.clone(),
+    )?);
 
-    let router = routes::router_with_auth(routes::AppState { db }, auth, reading.clone());
+    let admin = AdminState::new(&services, summary);
+    let router = routes::router_with_auth(routes::AppState { db }, auth, reading.clone(), admin);
     Ok(App {
         router,
         reading,
