@@ -14,6 +14,7 @@ pub mod jobs;
 pub mod live_updates;
 pub mod login_users;
 pub mod mode_guesser;
+pub mod nominator_correction;
 pub mod planner;
 pub mod profile;
 pub mod ranked;

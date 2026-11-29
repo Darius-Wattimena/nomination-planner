@@ -72,6 +72,10 @@ pub fn router(tools: DeveloperTools) -> Router {
         .route("/v2/developer/history", get(find_history_status))
         .route("/v2/developer/history/start", post(start_history))
         .route("/v2/developer/history/modes", post(guess_modes))
+        .route(
+            "/v2/developer/history/corrections",
+            post(correct_nominators),
+        )
         .route("/v2/developer/history/stop", post(stop_history))
         .with_state(tools)
 }
@@ -187,6 +191,14 @@ async fn start_history(_: Authorized<Developer>, State(tools): State<DeveloperTo
 /// Works out again who nominated which gamemode of the old ranked beatmaps
 async fn guess_modes(_: Authorized<Developer>, State(tools): State<DeveloperTools>) -> Response {
     running(&tools, tools.history.start_modes())
+}
+
+/// Puts right who nominated which gamemode of the ranked beatmaps with several gamemodes, as osu! kept it
+async fn correct_nominators(
+    _: Authorized<Developer>,
+    State(tools): State<DeveloperTools>,
+) -> Response {
+    running(&tools, tools.history.start_corrections())
 }
 
 async fn stop_history(

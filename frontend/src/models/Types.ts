@@ -136,7 +136,7 @@ export interface ImportStatus {
   failed?: string
 }
 
-export type HistoryPhase = "Roles" | "Nominations" | "Beatmaps" | "Modes"
+export type HistoryPhase = "Roles" | "Nominations" | "Beatmaps" | "Modes" | "Corrections"
 
 /** How the import of every ranked beatmap of osu! is going */
 export interface HistoryStatus {
@@ -154,6 +154,10 @@ export interface HistoryStatus {
   reached?: string
   done: boolean
   guessed: number
+  /** Ranked beatmaps with several modes of which osu! was asked who nominated which mode, those put right, and former nominator roles taken away */
+  correctionsChecked?: number
+  corrected?: number
+  formerRemoved?: number
   failed?: string
 }
 

@@ -156,7 +156,7 @@ function ImportResult({summary, title}: {summary: ImportSummary, title: string})
   )
 }
 
-const PHASES = {Roles: "Reading the role history", Nominations: "Reading every nomination of osu! up to today, the beatmaps follow after that", Beatmaps: "Importing ranked beatmaps", Modes: "Working out the modes"}
+const PHASES = {Roles: "Reading the role history", Nominations: "Reading every nomination of osu! up to today, the beatmaps follow after that", Beatmaps: "Importing ranked beatmaps", Modes: "Working out the modes", Corrections: "Asking osu! who nominated which mode of each ranked hybrid"}
 
 function RankedHistory() {
   const status = usePolled<HistoryStatus>(Api.fetchHistoryStatus, 5000)
@@ -194,6 +194,7 @@ function RankedHistory() {
             {value.nominationsReached && <li>Nominations read up to {new Date(value.nominationsReached).toLocaleDateString("en-GB")}</li>}
             {value.seen > 0 && <li>{value.askedAbout} asked about on their own, {value.checked} compared with osu!{value.checked > 0 && ` (${value.disagreed} disagreed)`}</li>}
             {value.guessed > 0 && <li>The modes of {value.guessed} beatmaps were worked out from other nominations</li>}
+            {!!value.correctionsChecked && <li>{value.correctionsChecked} ranked hybrids checked with osu!, {value.corrected ?? 0} put right, {value.formerRemoved ?? 0} wrong former nominator roles taken away</li>}
             {value.failed && <li className="field-error">{value.failed}</li>}
           </ul>
         )}
@@ -202,6 +203,7 @@ function RankedHistory() {
         <button className="button button-primary" disabled={!value || running} onClick={() => void call(Api.startHistory())}>{value && value.seen > 0 && !value.done ? "Continue" : "Start"}</button>
         <button className="button" disabled={!running} onClick={() => void call(Api.stopHistory())}>Stop</button>
         <button className="button" disabled={!value || running || !value.done} onClick={() => void call(Api.guessHistoryModes())}>Work out modes again</button>
+        <button className="button" disabled={!value || running} title="Asks osu! who nominated which mode of every ranked hybrid the planner kept itself, about one beatmap a second" onClick={() => void call(Api.correctHistoryNominators())}>Check hybrids with osu!</button>
       </div>
     </section>
   )

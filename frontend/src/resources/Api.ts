@@ -159,6 +159,11 @@ const Api = {
     method: 'POST',
     url: '/v2/developer/history/modes'
   }),
+  // Puts right who nominated which mode of ranked beatmaps with several modes, as osu! kept it
+  correctHistoryNominators: (): AxiosRequestConfig => ({
+    method: 'POST',
+    url: '/v2/developer/history/corrections'
+  }),
   // Answers with the beatmap as osu! has it now
   syncBeatmap: (id: string): AxiosRequestConfig => ({
     method: 'POST',

@@ -18,6 +18,7 @@ use tokio::task::JoinHandle;
 
 use super::beatmap_sync::{find_main_gamemodes, time};
 use super::mode_guesser::{self, Votes};
+use super::nominator_correction;
 use super::{
     Result, RoleHistoryService, ServiceError, Services, UserService, from_osu_gamemode, gamemode,
     osu_id, planner_id,
@@ -25,7 +26,7 @@ use super::{
 use crate::config;
 use crate::model::{
     Beatmap, BeatmapEvent, BeatmapEventType, BeatmapGamemode, BeatmapNominator, BeatmapStatus,
-    Date, Gamemode, Id, Role, Time, User, named_enum,
+    Date, Gamemode, Id, Role, Time, User, UserGamemode, named_enum,
 };
 use crate::osu::model::{
     BeatmapSet, BeatmapsetEvent, BeatmapsetEventType, BeatmapsetEvents, CurrentNomination,
@@ -53,6 +54,7 @@ named_enum! {
         Nominations = "Nominations",
         Beatmaps = "Beatmaps",
         Modes = "Modes",
+        Corrections = "Corrections",
     }
 }
 
@@ -82,8 +84,29 @@ pub struct HistoryStatus {
     pub done: bool,
     /// Beatmaps of which the gamemodes of the nominators were worked out
     pub guessed: i32,
+    /// Ranked beatmaps with several gamemodes of which osu! was asked who nominated which gamemode
+    #[serde(skip_serializing_if = "is_zero")]
+    pub corrections_checked: i32,
+    /// Those of which the nominators were put right
+    #[serde(skip_serializing_if = "is_zero")]
+    pub corrected: i32,
+    /// Former nominator roles taken away, of gamemodes they turned out never to have nominated in
+    #[serde(skip_serializing_if = "is_zero")]
+    pub former_removed: i32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub failed: Option<String>,
+}
+
+fn is_zero(value: &i32) -> bool {
+    *value == 0
+}
+
+/// What [`HistoryImportService::begin`] starts
+#[derive(Clone, Copy)]
+enum Job {
+    Import,
+    Modes,
+    Corrections,
 }
 
 /// What the Kotlin backend has as settings and test hooks
@@ -280,15 +303,21 @@ impl HistoryImportService {
 
     /// Starts or continues importing every ranked beatmap of osu!. False when something is already running.
     pub fn start(self: &Arc<Self>) -> bool {
-        self.begin(false)
+        self.begin(Job::Import)
     }
 
     /// Works out the gamemodes again, like after correcting some by hand. False when something is already running.
     pub fn start_modes(self: &Arc<Self>) -> bool {
-        self.begin(true)
+        self.begin(Job::Modes)
     }
 
-    fn begin(self: &Arc<Self>, modes_only: bool) -> bool {
+    /// Puts right who nominated which gamemode of the ranked beatmaps with several gamemodes, as osu! kept it. False when
+    /// something is already running.
+    pub fn start_corrections(self: &Arc<Self>) -> bool {
+        self.begin(Job::Corrections)
+    }
+
+    fn begin(self: &Arc<Self>, job: Job) -> bool {
         let mut status = self.status.lock();
         if status.running {
             return false;
@@ -300,10 +329,10 @@ impl HistoryImportService {
         let service = self.clone();
         *self.running.lock() = Some(tokio::spawn(async move {
             let _open = service.gate.read().await;
-            let result = if modes_only {
-                service.guess_modes().await
-            } else {
-                service.import_all().await
+            let result = match job {
+                Job::Import => service.import_all().await,
+                Job::Modes => service.guess_modes().await,
+                Job::Corrections => service.correct_nominators().await,
             };
             service.update(|status| {
                 status.running = false;
@@ -900,5 +929,174 @@ impl HistoryImportService {
         let guessed = i32::try_from(guesses.len()).unwrap_or(i32::MAX);
         self.update(|status| status.guessed = guessed);
         Ok(())
+    }
+
+    /// Every nomination, reset and disqualification osu! kept of a beatmap set, asking again when osu! fails on its side
+    async fn find_nomination_events_of(&self, beatmapset_id: u32) -> Result<Vec<BeatmapsetEvent>> {
+        let mut events = Vec::new();
+        // A beatmap set with more than 500 of them is not one osu! keeps
+        for page in 1..=10 {
+            let mut attempt = 1;
+            let found = loop {
+                self.pace().await;
+                let token = self.token().await?;
+                match self
+                    .osu
+                    .find_nomination_events_of(&token, beatmapset_id, page)
+                    .await
+                {
+                    Ok(found) => break found,
+                    Err(error)
+                        if attempt < ATTEMPTS && !self.stopping() && worth_retrying(&error) =>
+                    {
+                        tracing::warn!("Asking osu! again after: {error}");
+                        attempt += 1;
+                    }
+                    Err(error) => return Err(error.into()),
+                }
+            };
+            let last = found.events.len() < EVENTS_PER_PAGE as usize;
+            events.extend(found.events);
+            if last {
+                break;
+            }
+        }
+        Ok(events)
+    }
+
+    /// Asks osu! who nominated which gamemode of each ranked beatmap with several gamemodes the planner kept itself, and puts
+    /// in who osu! says when they differ. Afterwards someone who was on a gamemode they never nominated, and was never a
+    /// nominator of either, is no longer a former nominator of it.
+    async fn correct_nominators(&self) -> Result<()> {
+        self.update(|status| {
+            status.phase = Some(Phase::Corrections);
+            status.corrections_checked = 0;
+            status.corrected = 0;
+            status.former_removed = 0;
+        });
+        // Not the guessed ones, osu! didn't tell their gamemodes
+        let candidates = self.beatmaps.find_all(|it| {
+            is_ranked(it) && it.gamemodes.len() > 1 && !it.gamemodes.iter().any(|mode| mode.guessed)
+        });
+        let mut removed: Vec<(Id, Gamemode)> = Vec::new();
+
+        for beatmap in &candidates {
+            if self.stopping() {
+                return Ok(());
+            }
+            let Some(set_id) = osu_id(&beatmap.osu_id) else {
+                continue;
+            };
+            let events = self.find_nomination_events_of(set_id).await?;
+            let correction = nominator_correction::nominated_since_reset(&events)
+                .and_then(|osu| nominator_correction::correct(&beatmap.gamemodes, &osu));
+            if let Some(correction) = correction {
+                let token = self.token().await?;
+                for user_id in &correction.added {
+                    self.user_service
+                        .find_known_user(&token, user_id, &beatmap.osu_id)
+                        .await?;
+                }
+                let changed = self
+                    .beatmaps
+                    .modify(&beatmap.osu_id, |current| {
+                        // Changed meanwhile, which stays
+                        (current.gamemodes == beatmap.gamemodes).then(|| Beatmap {
+                            gamemodes: correction.gamemodes.clone().into(),
+                            ..current.clone()
+                        })
+                    })
+                    .await?;
+                if changed.is_some() {
+                    tracing::info!(
+                        "Put right the nominators of ranked beatmap {} as osu! has them, taken off: {:?}",
+                        beatmap.osu_id,
+                        correction.removed
+                    );
+                    removed.extend(correction.removed);
+                    self.update(|status| status.corrected += 1);
+                }
+            }
+            self.update(|status| status.corrections_checked += 1);
+        }
+
+        let ranked = self.beatmaps.find_all(is_ranked);
+        let former_removed = self.remove_wrong_former(&removed, &ranked).await?;
+        self.update(|status| status.former_removed = former_removed);
+        // Who osu! says nominated, and the planner didn't have yet
+        self.user_service
+            .mark_former_nominators(ranked.iter().map(|it| &**it))
+            .await?;
+        let status = self.find_status();
+        tracing::info!(
+            "Checked the nominators of {} ranked beatmaps with osu!, put right {}, took away {} former nominator roles",
+            status.corrections_checked,
+            status.corrected,
+            status.former_removed
+        );
+        Ok(())
+    }
+
+    /// Takes away being a former nominator of a gamemode from who was taken off it, unless they still nominated a ranked
+    /// beatmap of it, or the role history knows them as a nominator of it
+    async fn remove_wrong_former(
+        &self,
+        removed: &[(Id, Gamemode)],
+        ranked: &[Arc<Beatmap>],
+    ) -> Result<i32> {
+        let nominated: HashSet<(&Id, Gamemode)> = ranked
+            .iter()
+            .flat_map(|beatmap| beatmap.gamemodes.iter())
+            .flat_map(|mode| {
+                mode.nominators
+                    .iter()
+                    .map(move |it| (&it.nominator_id, mode.gamemode))
+            })
+            .collect();
+        let changes = self.role_history.find_all().await?;
+        let had_role: HashSet<(&Id, Gamemode)> = changes
+            .iter()
+            .flat_map(|change| {
+                change
+                    .gamemodes
+                    .iter()
+                    .map(move |mode| (&change.user_id, *mode))
+            })
+            .collect();
+
+        let mut wrong: HashMap<&Id, Vec<Gamemode>> = HashMap::new();
+        for (user_id, mode) in removed {
+            if !nominated.contains(&(user_id, *mode)) && !had_role.contains(&(user_id, *mode)) {
+                wrong.entry(user_id).or_default().push(*mode);
+            }
+        }
+        let mut count = 0;
+        let mut changed = Vec::new();
+        for (user_id, modes) in wrong {
+            let Some(user) = self.users.find_user(user_id) else {
+                continue;
+            };
+            let kept: Vec<UserGamemode> = user
+                .gamemodes
+                .iter()
+                .filter(|it| !(it.role == Role::Former && modes.contains(&it.gamemode)))
+                .cloned()
+                .collect();
+            let taken = user.gamemodes.len() - kept.len();
+            if taken > 0 {
+                count += i32::try_from(taken).unwrap_or(i32::MAX);
+                changed.push(User {
+                    gamemodes: kept.into(),
+                    ..(*user).clone()
+                });
+            }
+        }
+        // As when marking them, only who is in a group now is shown by the planner
+        let (shown, others): (Vec<User>, Vec<User>) = changed
+            .into_iter()
+            .partition(|user| user.gamemodes.iter().any(|it| it.role.can_nominate()));
+        self.users.save_all(shown, true).await?;
+        self.users.save_all(others, false).await?;
+        Ok(count)
     }
 }

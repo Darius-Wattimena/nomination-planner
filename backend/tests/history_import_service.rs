@@ -688,3 +688,89 @@ impl TestDbSeeded {
         }
     }
 }
+
+fn events_of(set: &str) -> String {
+    format!(
+        "GET /api/v2/beatmapsets/events?beatmapset_id={set}&types%5B%5D=nominate&types%5B%5D=nomination_reset&types%5B%5D=disqualify&limit=50&page=1"
+    )
+}
+
+fn nomination(id: u32, user: &str, at: &str, modes: &str) -> String {
+    format!(
+        r#"{{"id":{id},"type":"nominate","created_at":"{at}","user_id":{user},"comment":{{"modes":{modes}}},"beatmapset":{{"id":7}}}}"#
+    )
+}
+
+#[tokio::test]
+async fn should_put_the_nominators_of_hybrids_right_as_osu_has_them() {
+    let test = Test::new().await;
+    let planner = &test.planner;
+    // 30 nominated only fruits, but the planner before had them in the open spot of osu
+    planner
+        .user(
+            "30",
+            "Catch BN",
+            &[
+                UserGamemode::new(Gamemode::Fruits, Role::Nominator),
+                UserGamemode::new(Gamemode::Osu, Role::Former),
+            ],
+        )
+        .await;
+    planner.user("20", "Catch BN 2", &[]).await;
+    planner.user("40", "Standard BN", &[]).await;
+    let ranked = |id: &str, gamemodes: Vec<BeatmapGamemode>| bnplanner::model::Beatmap {
+        status: BeatmapStatus::Ranked,
+        gamemodes: gamemodes.into(),
+        ..beatmap(id)
+    };
+    planner
+        .save(ranked(
+            "7",
+            vec![
+                nominated(Gamemode::Fruits, &["30", "20"], false),
+                nominated(Gamemode::Osu, &["40", "30"], false),
+            ],
+        ))
+        .await;
+    // Guessed, osu! didn't tell its gamemodes
+    planner
+        .save(ranked(
+            "8",
+            vec![
+                nominated(Gamemode::Fruits, &["20"], true),
+                nominated(Gamemode::Osu, &["20"], true),
+            ],
+        ))
+        .await;
+    planner.osu.respond(
+        &events_of("7"),
+        200,
+        format!(
+            r#"{{"events":[{},{},{}]}}"#,
+            nomination(3, "40", "2026-02-22T13:15:00Z", r#"["osu"]"#),
+            nomination(2, "20", "2026-02-21T11:23:27Z", r#"["fruits"]"#),
+            nomination(1, "30", "2026-02-21T11:22:35Z", r#"["fruits"]"#),
+        ),
+    );
+
+    assert!(test.service.start_corrections());
+    test.service.finish().await;
+
+    let status = test.service.find_status();
+    assert_eq!(None, status.failed);
+    assert_eq!(1, status.corrections_checked);
+    assert_eq!(1, status.corrected);
+    assert_eq!(1, status.former_removed);
+    assert_eq!(
+        vec![
+            nominated(Gamemode::Fruits, &["30", "20"], false),
+            nominated(Gamemode::Osu, &["40"], false),
+        ],
+        planner.stored("7").gamemodes.to_vec()
+    );
+    assert_eq!(0, test.count(&events_of("8")));
+    assert_eq!(
+        vec![UserGamemode::new(Gamemode::Fruits, Role::Nominator)],
+        planner.find_user("30").unwrap().gamemodes.to_vec()
+    );
+}

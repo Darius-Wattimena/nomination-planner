@@ -320,6 +320,33 @@ impl OsuClient {
         .await
     }
 
+    /// A page of the nominations, resets and disqualifications of one beatmap set, newest first. `page` starts at 1, fewer
+    /// than [`EVENTS_PER_PAGE`] events means it is the last page.
+    pub async fn find_nomination_events_of(
+        &self,
+        token: &str,
+        beatmapset_id: u32,
+        page: u32,
+    ) -> Result<BeatmapsetEvents, OsuError> {
+        let types = [
+            BeatmapsetEventType::Nominate,
+            BeatmapsetEventType::NominationReset,
+            BeatmapsetEventType::Disqualify,
+        ]
+        .iter()
+        .map(|it| format!("types%5B%5D={}", it.osu_name()))
+        .collect::<Vec<_>>()
+        .join("&");
+        self.get_json(
+            &format!(
+                "/beatmapsets/events?beatmapset_id={beatmapset_id}&{types}&limit={EVENTS_PER_PAGE}&page={page}"
+            ),
+            token,
+            "Unable to get the nominations of a beatmap set from the osu api",
+        )
+        .await
+    }
+
     /// Up to [`USERS_PER_CALL`] users at once. Restricted users and ids osu! doesn't know are left out.
     ///
     /// # Panics
