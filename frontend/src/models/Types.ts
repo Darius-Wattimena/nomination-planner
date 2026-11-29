@@ -190,6 +190,25 @@ export interface FilledIn {
   left: number
 }
 
+/** Everything the NAT corrected by hand, to carry over to another planner */
+export interface Corrections {
+  confirmed: {userId: string, gamemodes: Gamemode[]}[]
+  beatmaps: {osuId: string, gamemodes: {gamemode: Gamemode, nominators: string[]}[]}[]
+  restricted: {userId: string, username: string}[]
+}
+
+/** What carrying over corrections did */
+export interface CorrectionsApplied {
+  beatmaps: number
+  /** No longer unsure here, or with other nominators */
+  beatmapsSkipped: number
+  confirmed: number
+  named: number
+  /** Not restricted here, or not known here */
+  namedSkipped: number
+  filled: FilledIn
+}
+
 /** A restricted user with the beatmaps they nominated or mapped */
 export interface RestrictedPerson extends ReviewPerson {
   beatmaps: {osuId: string, artist: string, title: string, status: string, mapped: boolean}[]

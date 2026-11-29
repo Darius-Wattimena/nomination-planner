@@ -1,5 +1,5 @@
 import type {AxiosRequestConfig} from "axios";
-import type {BeatmapFilter, BeatmapStatus, Gamemode, PageLimit} from "../models/Types";
+import type {BeatmapFilter, BeatmapStatus, Corrections, Gamemode, PageLimit} from "../models/Types";
 
 function toParams(values: object) {
   const params: Record<string, string> = {}
@@ -197,6 +197,17 @@ const Api = {
     method: 'PATCH',
     url: `/v2/admin/restricted/${id}`,
     data: {username}
+  }),
+  // Everything the NAT corrected by hand, to carry over to another planner
+  exportCorrections: (): AxiosRequestConfig => ({
+    method: 'GET',
+    url: '/v2/admin/corrections',
+    responseType: 'blob'
+  }),
+  importCorrections: (corrections: Corrections): AxiosRequestConfig => ({
+    method: 'POST',
+    url: '/v2/admin/corrections',
+    data: corrections
   }),
   // Puts right who nominated which mode of ranked beatmaps with several modes, as osu! kept it
   correctHistoryNominators: (): AxiosRequestConfig => ({

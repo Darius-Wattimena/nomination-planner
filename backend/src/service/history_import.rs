@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
 
 use parking_lot::Mutex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tokio::sync::{OwnedRwLockWriteGuard, RwLock};
 use tokio::task::JoinHandle;
 
@@ -130,6 +130,42 @@ pub struct FilledIn {
     pub resolved: usize,
     /// Unsure beatmaps left
     pub left: usize,
+}
+
+/// The gamemodes the NAT confirmed someone nominated
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfirmedModes {
+    pub user_id: Id,
+    pub gamemodes: Vec<Gamemode>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResolvedGamemode {
+    pub gamemode: Gamemode,
+    pub nominators: Vec<Id>,
+}
+
+/// Who the NAT set as the nominators of each gamemode of a beatmap
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResolvedBeatmap {
+    pub osu_id: Id,
+    pub gamemodes: Vec<ResolvedGamemode>,
+}
+
+/// What carrying over the corrections of another planner did
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CorrectionsApplied {
+    pub beatmaps: usize,
+    /// No longer unsure here, or with other nominators
+    pub beatmaps_skipped: usize,
+    pub confirmed: usize,
+    pub named: usize,
+    pub named_skipped: usize,
+    pub filled: FilledIn,
 }
 
 /// Someone on unsure beatmaps whose gamemodes are worth a look: unknown, or several of them
@@ -1292,6 +1328,7 @@ impl HistoryImportService {
         self.user_service
             .mark_former_nominators(ranked.iter().map(|it| &**it))
             .await?;
+        self.progress.save_resolved(osu_id, wanted).await?;
         tracing::info!(
             "Set who nominated which gamemode of ranked beatmap {osu_id}, taken off: {removed:?}"
         );
@@ -1412,6 +1449,70 @@ impl HistoryImportService {
             .await?;
         tracing::info!("The NAT confirmed {user_id} nominated {gamemodes:?}");
         self.fill_in_unsure().await
+    }
+
+    /// The gamemodes the NAT confirmed and the beatmaps they set by hand, to carry over to another planner
+    pub async fn export_corrections(&self) -> Result<(Vec<ConfirmedModes>, Vec<ResolvedBeatmap>)> {
+        let confirmed = self
+            .progress
+            .find_confirmed_modes()
+            .await?
+            .into_iter()
+            .map(|(user_id, gamemodes)| ConfirmedModes { user_id, gamemodes })
+            .collect();
+        let resolved = self
+            .progress
+            .find_resolved()
+            .await?
+            .into_iter()
+            .map(|(osu_id, gamemodes)| ResolvedBeatmap {
+                osu_id,
+                gamemodes: gamemodes
+                    .into_iter()
+                    .map(|(gamemode, nominators)| ResolvedGamemode {
+                        gamemode,
+                        nominators,
+                    })
+                    .collect(),
+            })
+            .collect();
+        Ok((confirmed, resolved))
+    }
+
+    /// Applies the corrections of another planner: first the beatmaps set by hand that are still unsure here, then the
+    /// confirmed gamemodes, and fills in the rest once
+    pub async fn import_corrections(
+        &self,
+        confirmed: &[ConfirmedModes],
+        resolved: &[ResolvedBeatmap],
+    ) -> Result<CorrectionsApplied> {
+        let mut applied = CorrectionsApplied::default();
+        for beatmap in resolved {
+            let wanted: Vec<(Gamemode, Vec<Id>)> = beatmap
+                .gamemodes
+                .iter()
+                .map(|it| (it.gamemode, it.nominators.clone()))
+                .collect();
+            match self.resolve(&beatmap.osu_id, &wanted).await? {
+                Ok(_) => applied.beatmaps += 1,
+                Err(refused) => {
+                    tracing::info!(
+                        "Left ranked beatmap {} as it is while carrying over corrections: {refused:?}",
+                        beatmap.osu_id
+                    );
+                    applied.beatmaps_skipped += 1;
+                }
+            }
+        }
+        for it in confirmed.iter().filter(|it| !it.gamemodes.is_empty()) {
+            self.progress
+                .save_confirmed_modes(&it.user_id, &it.gamemodes)
+                .await?;
+            applied.confirmed += 1;
+        }
+        applied.filled = self.fill_in_unsure().await?;
+        tracing::info!("Carried over corrections of another planner: {applied:?}");
+        Ok(applied)
     }
 
     /// Takes away being a former nominator of a gamemode from who was taken off it, unless they still nominated a ranked

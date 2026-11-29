@@ -1,7 +1,7 @@
 import type {FormEvent} from "react";
 import {useState} from "react";
 import {GAMEMODE_NAMES, GAMEMODES} from "../Constants";
-import type {FilledIn, Gamemode, NominatorModes, RestrictedPerson, ReviewPerson, UnsureBeatmap} from "../models/Types";
+import type {Corrections, CorrectionsApplied, FilledIn, Gamemode, NominatorModes, RestrictedPerson, ReviewPerson, UnsureBeatmap} from "../models/Types";
 import Api from "../resources/Api";
 import {problemOf, request, useQuery} from "../resources/client";
 import Cover from "../ui/Cover";
@@ -234,5 +234,99 @@ function Restricted({person}: {person: RestrictedPerson}) {
         </details>
       }
     </li>
+  )
+}
+
+const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
+
+/** Reads an export of corrections, `undefined` when the file isn't one */
+function parseCorrections(text: string): Corrections | undefined {
+  try {
+    const parsed: Partial<Corrections> = JSON.parse(text)
+    if (!Array.isArray(parsed.confirmed) && !Array.isArray(parsed.beatmaps) && !Array.isArray(parsed.restricted)) return undefined
+    return {confirmed: parsed.confirmed ?? [], beatmaps: parsed.beatmaps ?? [], restricted: parsed.restricted ?? []}
+  } catch {
+    return undefined
+  }
+}
+
+/** Carries the corrections of the NAT over to another planner, like from beta to production */
+export function NatCorrections() {
+  const [downloading, setDownloading] = useState(false)
+  const [chosen, setChosen] = useState<Corrections>()
+  const [applying, setApplying] = useState(false)
+  const [applied, setApplied] = useState<CorrectionsApplied>()
+  const [failed, setFailed] = useState<string>()
+
+  async function download() {
+    setDownloading(true)
+    setFailed(undefined)
+    try {
+      const blob = await request<Blob>(Api.exportCorrections())
+      const link = document.createElement("a")
+      link.href = URL.createObjectURL(blob)
+      link.download = `planner-corrections-${new Date().toISOString().slice(0, 10)}.json`
+      link.click()
+      URL.revokeObjectURL(link.href)
+    } catch (error) {
+      setFailed(problemOf(error) ?? "The corrections could not be downloaded.")
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  async function choose(file: File | undefined) {
+    setChosen(undefined)
+    setApplied(undefined)
+    setFailed(undefined)
+    if (!file) return
+    const corrections = parseCorrections(await file.text())
+    if (corrections) setChosen(corrections)
+    else setFailed("This isn't a file of corrections.")
+  }
+
+  async function apply() {
+    if (!chosen) return
+    setApplying(true)
+    setFailed(undefined)
+    try {
+      setApplied(await request<CorrectionsApplied>(Api.importCorrections(chosen)))
+      setChosen(undefined)
+    } catch (error) {
+      setFailed(problemOf(error) ?? "The corrections could not be applied.")
+    } finally {
+      setApplying(false)
+    }
+  }
+
+  return (
+    <section className="card review">
+      <h2>NAT corrections</h2>
+      <p className="muted">The modes you confirmed, the beatmaps you set by hand and the names of restricted users. Download them here and upload them on another planner, like beta or production, to apply them there too.</p>
+      <div className="button-row">
+        <button className="button" disabled={downloading} onClick={() => void download()}>{downloading ? "Downloading…" : "Download corrections"}</button>
+      </div>
+      <label className="field">
+        <span>Corrections to upload</span>
+        <input type="file" accept=".json,application/json" disabled={applying} onChange={event => void choose(event.target.files?.[0])}/>
+      </label>
+      {chosen &&
+        <div className="button-row">
+          <p>{plural(chosen.confirmed.length, "person", "people")} with confirmed modes, {plural(chosen.beatmaps.length, "beatmap")} set by hand, {plural(chosen.restricted.length, "restricted user")} named.</p>
+          <button className="button button-primary" disabled={applying} onClick={() => void apply()}>{applying ? "Applying…" : "Apply"}</button>
+        </div>
+      }
+      <div role="status">
+      {applied &&
+        <p className="alert alert-success">
+          Applied: {plural(applied.confirmed, "person", "people")} confirmed, {plural(applied.beatmaps, "beatmap")} set, {plural(applied.named, "restricted user")} named.
+          {applied.beatmapsSkipped > 0 && ` ${plural(applied.beatmapsSkipped, "beatmap")} left as they were, as they're no longer unsure here.`}
+          {applied.namedSkipped > 0 && ` ${plural(applied.namedSkipped, "user")} not named, as they aren't restricted here.`}
+          {` ${plural(applied.filled.left, "unsure beatmap")} left.`}
+        </p>
+      }
+      {failed && <p className="alert alert-error">{failed}</p>}
+      </div>
+    </section>
   )
 }

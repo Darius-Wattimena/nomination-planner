@@ -14,8 +14,10 @@ pub struct HistoryImportStore {
     guesses: Collection<Document>,
     nominations: Collection<Document>,
     confirmed: Collection<Document>,
+    resolved: Collection<Document>,
 }
 
+const RESOLVED: &str = "historyResolved";
 const CONFIRMED: &str = "historyNominatorModes";
 const PROGRESS: &str = "historyImport";
 const GUESSES: &str = "historyGuesses";
@@ -104,6 +106,7 @@ impl HistoryImportStore {
             guesses: database.collection(GUESSES),
             nominations,
             confirmed: database.collection(CONFIRMED),
+            resolved: database.collection(RESOLVED),
         })
     }
 
@@ -126,6 +129,50 @@ impl HistoryImportStore {
             .replace_one(
                 doc! { "_id": user_id.to_string() },
                 doc! { "_id": user_id.to_string(), "gamemodes": field::names(gamemodes.iter()) },
+            )
+            .upsert(true)
+            .await?;
+        Ok(())
+    }
+
+    /// Who the NAT set as the nominators of each gamemode of the beatmaps they set by hand, to carry over to other planners
+    pub async fn find_resolved(&self) -> Result<Vec<(Id, Vec<(Gamemode, Vec<Id>)>)>> {
+        field::all(&self.resolved)
+            .await?
+            .iter()
+            .map(|document| {
+                let gamemodes = match document.get("gamemodes") {
+                    Some(Bson::Document(gamemodes)) => gamemodes
+                        .keys()
+                        .map(|mode| {
+                            Ok((
+                                mode.parse().map_err(|_| {
+                                    StoreError::Document(format!("Not a gamemode: {mode}"))
+                                })?,
+                                field::parsed_list(gamemodes, mode)?,
+                            ))
+                        })
+                        .collect::<Result<_>>()?,
+                    _ => Vec::new(),
+                };
+                Ok((field::id(document, "_id")?, gamemodes))
+            })
+            .collect()
+    }
+
+    pub async fn save_resolved(
+        &self,
+        beatmap_id: &Id,
+        gamemodes: &[(Gamemode, Vec<Id>)],
+    ) -> Result<()> {
+        let mut modes = Document::new();
+        for (mode, users) in gamemodes {
+            modes.insert(mode.as_str(), field::names(users.iter()));
+        }
+        self.resolved
+            .replace_one(
+                doc! { "_id": beatmap_id.to_string() },
+                doc! { "_id": beatmap_id.to_string(), "gamemodes": modes },
             )
             .upsert(true)
             .await?;

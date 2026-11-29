@@ -1004,3 +1004,100 @@ async fn should_fill_in_unsure_beatmaps_from_single_mode_ones_and_what_the_nat_c
             .is_empty()
     );
 }
+
+/// Two ranked beatmaps the NAT has to look at, of a planner on its own
+async fn unsure_planner() -> Test {
+    let test = Test::new().await;
+    let planner = &test.planner;
+    for (id, name) in [("1", "Osu BAT"), ("2", "Taiko BAT"), ("4", "Mania BAT")] {
+        planner.user(id, name, &[]).await;
+    }
+    let ranked = |id: &str, gamemodes: Vec<BeatmapGamemode>| bnplanner::model::Beatmap {
+        status: BeatmapStatus::Ranked,
+        date_ranked: Some(time("2012-05-01T00:00:00Z")),
+        gamemodes: gamemodes.into(),
+        ..beatmap(id)
+    };
+    planner
+        .save(ranked(
+            "21",
+            vec![
+                nominated(Gamemode::Osu, &["1", "2"], true),
+                nominated(Gamemode::Taiko, &[], true),
+            ],
+        ))
+        .await;
+    planner
+        .save(ranked(
+            "22",
+            vec![
+                nominated(Gamemode::Osu, &["4"], true),
+                nominated(Gamemode::Mania, &[], true),
+            ],
+        ))
+        .await;
+    test
+}
+
+#[tokio::test]
+async fn should_carry_the_corrections_of_the_nat_over_to_another_planner() {
+    let here = unsure_planner().await;
+    here.service
+        .resolve(
+            &Id::from("21"),
+            &[
+                (Gamemode::Osu, vec![Id::from("1")]),
+                (Gamemode::Taiko, vec![Id::from("2")]),
+            ],
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    here.service
+        .confirm_modes(&Id::from("4"), &[Gamemode::Mania])
+        .await
+        .unwrap();
+    let (confirmed, resolved) = here.service.export_corrections().await.unwrap();
+    assert_eq!(1, confirmed.len());
+    assert_eq!(1, resolved.len());
+
+    let there = unsure_planner().await;
+    let applied = there
+        .service
+        .import_corrections(&confirmed, &resolved)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        (1, 0, 1),
+        (
+            applied.beatmaps,
+            applied.beatmaps_skipped,
+            applied.confirmed
+        )
+    );
+    assert_eq!(0, applied.filled.left);
+    assert!(there.service.find_unsure().is_empty());
+    assert_eq!(
+        vec![
+            nominated(Gamemode::Osu, &["1"], false),
+            nominated(Gamemode::Taiko, &["2"], false),
+        ],
+        there.planner.stored("21").gamemodes.to_vec()
+    );
+    assert_eq!(
+        vec![
+            nominated(Gamemode::Osu, &[], false),
+            nominated(Gamemode::Mania, &["4"], false),
+        ],
+        there.planner.stored("22").gamemodes.to_vec()
+    );
+
+    // Doing it again leaves what is no longer unsure
+    let again = there
+        .service
+        .import_corrections(&confirmed, &resolved)
+        .await
+        .unwrap();
+    assert_eq!((0, 1), (again.beatmaps, again.beatmaps_skipped));
+}

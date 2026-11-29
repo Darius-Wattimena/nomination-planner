@@ -4,7 +4,7 @@ import {Link} from "react-router";
 import {PENDING_STATUSES} from "../Constants";
 import type {SyncQueued, SyncSearching} from "../models/Types";
 import Developer from "./Developer";
-import {RestrictedUsers, UnsureNominators} from "./AdminReview";
+import {NatCorrections, RestrictedUsers, UnsureNominators} from "./AdminReview";
 import {BeatmapStatus} from "../models/Types";
 import Api from "../resources/Api";
 import {problemOf, request} from "../resources/client";
@@ -47,6 +47,7 @@ export default function Admin() {
         {isDeveloper(session) && <Developer/>}
         <UnsureNominators/>
         <RestrictedUsers/>
+        <NatCorrections/>
       </div>
     </div>
   )

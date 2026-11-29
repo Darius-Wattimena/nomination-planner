@@ -23,10 +23,10 @@ use crate::config;
 use crate::model::{Beatmap, Gamemode, Id, Time};
 use crate::osu::Clock;
 use crate::service::history_import::{
-    HistoryImportService, HistorySettings, HistoryStatus, Refused,
+    ConfirmedModes, HistoryImportService, HistorySettings, HistoryStatus, Refused, ResolvedBeatmap,
 };
 use crate::service::transfer::{ImportError, ImportStatus, TempFile, TransferService};
-use crate::service::users::UserService;
+use crate::service::users::{RESTRICTED_NAME, UserService};
 use crate::service::{self, Services};
 use crate::store::HistoryImportStore;
 
@@ -93,6 +93,10 @@ pub fn router(tools: DeveloperTools) -> Router {
         .route("/v2/admin/review/nominators/{id}", post(confirm_modes))
         .route("/v2/admin/restricted", get(find_restricted))
         .route("/v2/admin/restricted/{id}", patch(name_restricted))
+        .route(
+            "/v2/admin/corrections",
+            get(export_corrections).post(import_corrections),
+        )
         .with_state(tools)
 }
 
@@ -500,6 +504,96 @@ struct Naming {
     username: String,
 }
 
+fn valid_name(username: &str) -> bool {
+    !username.is_empty() && username.chars().count() <= 32
+}
+
+/// The name the NAT gave a restricted user
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct NamedUser {
+    user_id: Id,
+    username: String,
+}
+
+/// Everything the NAT corrected by hand, to carry over to another planner
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Corrections {
+    #[serde(default)]
+    confirmed: Vec<ConfirmedModes>,
+    #[serde(default)]
+    beatmaps: Vec<ResolvedBeatmap>,
+    #[serde(default)]
+    restricted: Vec<NamedUser>,
+}
+
+/// The corrections of this planner as a JSON file
+async fn export_corrections(_: Authorized<Admin>, State(tools): State<DeveloperTools>) -> Response {
+    let (confirmed, beatmaps) = match tools.history.export_corrections().await {
+        Ok(found) => found,
+        Err(error) => return failed(error),
+    };
+    let restricted = tools
+        .users
+        .find_restricted()
+        .iter()
+        .filter(|it| &*it.username != RESTRICTED_NAME)
+        .map(|it| NamedUser {
+            user_id: it.osu_id.clone(),
+            username: it.username.to_string(),
+        })
+        .collect();
+    let today = Time::from_millis(crate::osu::SystemClock.now_millis()).date();
+    let disposition = format!("attachment; filename=\"planner-corrections-{today}.json\"");
+    let mut response = Json(Corrections {
+        confirmed,
+        beatmaps,
+        restricted,
+    })
+    .into_response();
+    if let Ok(value) = HeaderValue::from_str(&disposition) {
+        response
+            .headers_mut()
+            .insert(header::CONTENT_DISPOSITION, value);
+    }
+    response
+}
+
+/// Applies the corrections of another planner, leaving out what doesn't fit this one
+async fn import_corrections(
+    _: Authorized<Admin>,
+    State(tools): State<DeveloperTools>,
+    Json(body): Json<Corrections>,
+) -> Response {
+    let mut named = 0;
+    let mut named_skipped = 0;
+    for it in &body.restricted {
+        let username = it.username.trim();
+        if !valid_name(username) || username == RESTRICTED_NAME {
+            named_skipped += 1;
+            continue;
+        }
+        match tools.users.name_restricted(&it.user_id, username).await {
+            Ok(Some(_)) => named += 1,
+            Ok(None) => named_skipped += 1,
+            Err(error) => return failed(error),
+        }
+    }
+    match tools
+        .history
+        .import_corrections(&body.confirmed, &body.beatmaps)
+        .await
+    {
+        Ok(mut applied) => {
+            applied.named = named;
+            applied.named_skipped = named_skipped;
+            Json(applied).into_response()
+        }
+        Err(error) => failed(error),
+    }
+}
+
 /// Gives a restricted user the name they had
 async fn name_restricted(
     _: Authorized<Admin>,
@@ -508,7 +602,7 @@ async fn name_restricted(
     Json(body): Json<Naming>,
 ) -> Response {
     let username = body.username.trim();
-    if username.is_empty() || username.chars().count() > 32 {
+    if !valid_name(username) {
         return problem(StatusCode::BAD_REQUEST, "Give a name of 1 to 32 characters");
     }
     let osu_id = Id::from(id.as_str());
