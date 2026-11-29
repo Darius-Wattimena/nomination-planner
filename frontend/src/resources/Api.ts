@@ -159,6 +159,30 @@ const Api = {
     method: 'POST',
     url: '/v2/developer/history/modes'
   }),
+  // Asks osu! what modes the old ranked beatmaps of the planner have, adding the missing ones for the NAT
+  addMissingHistoryModes: (): AxiosRequestConfig => ({
+    method: 'POST',
+    url: '/v2/developer/history/missing-modes'
+  }),
+  fetchUnsureBeatmaps: (): AxiosRequestConfig => ({
+    method: 'GET',
+    url: '/v2/admin/review'
+  }),
+  // Who nominated which mode of an unsure beatmap, an empty list when nobody is known
+  resolveUnsureBeatmap: (id: string, gamemodes: {gamemode: Gamemode, nominators: string[]}[]): AxiosRequestConfig => ({
+    method: 'POST',
+    url: `/v2/admin/review/${id}`,
+    data: {gamemodes}
+  }),
+  fetchRestrictedUsers: (): AxiosRequestConfig => ({
+    method: 'GET',
+    url: '/v2/admin/restricted'
+  }),
+  nameRestrictedUser: (id: string, username: string): AxiosRequestConfig => ({
+    method: 'PATCH',
+    url: `/v2/admin/restricted/${id}`,
+    data: {username}
+  }),
   // Puts right who nominated which mode of ranked beatmaps with several modes, as osu! kept it
   correctHistoryNominators: (): AxiosRequestConfig => ({
     method: 'POST',

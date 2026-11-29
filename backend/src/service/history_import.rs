@@ -55,6 +55,7 @@ named_enum! {
         Beatmaps = "Beatmaps",
         Modes = "Modes",
         Corrections = "Corrections",
+        MissingModes = "MissingModes",
     }
 }
 
@@ -93,6 +94,12 @@ pub struct HistoryStatus {
     /// Former nominator roles taken away, of gamemodes they turned out never to have nominated in
     #[serde(skip_serializing_if = "is_zero")]
     pub former_removed: i32,
+    /// Old ranked beatmaps of the planner of which osu! was asked what gamemodes they have
+    #[serde(skip_serializing_if = "is_zero")]
+    pub modes_checked: i32,
+    /// Those that turned out to have more gamemodes than the planner had, which wait for the NAT to tell who nominated what
+    #[serde(skip_serializing_if = "is_zero")]
+    pub modes_added: i32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub failed: Option<String>,
 }
@@ -107,6 +114,18 @@ enum Job {
     Import,
     Modes,
     Corrections,
+    MissingModes,
+}
+
+/// osu! kept which gamemodes a nomination was for since this day, before it a beatmap kept by the planner may miss some
+const MODES_KEPT_SINCE: &str = "2020-11-30T00:00:00Z";
+
+/// Why who nominated which gamemode of an unsure beatmap couldn't be set
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refused {
+    NotUnsure,
+    /// The gamemodes differ from those of the beatmap, or a nominator isn't one of it
+    Invalid(String),
 }
 
 /// What the Kotlin backend has as settings and test hooks
@@ -317,6 +336,12 @@ impl HistoryImportService {
         self.begin(Job::Corrections)
     }
 
+    /// Asks osu! what gamemodes each old ranked beatmap of the planner has, adding the missing ones for the NAT to tell who
+    /// nominated them. False when something is already running.
+    pub fn start_missing_modes(self: &Arc<Self>) -> bool {
+        self.begin(Job::MissingModes)
+    }
+
     fn begin(self: &Arc<Self>, job: Job) -> bool {
         let mut status = self.status.lock();
         if status.running {
@@ -333,6 +358,7 @@ impl HistoryImportService {
                 Job::Import => service.import_all().await,
                 Job::Modes => service.guess_modes().await,
                 Job::Corrections => service.correct_nominators().await,
+                Job::MissingModes => service.add_missing_modes().await,
             };
             service.update(|status| {
                 status.running = false;
@@ -1035,6 +1061,218 @@ impl HistoryImportService {
             status.former_removed
         );
         Ok(())
+    }
+
+    /// The ranked beatmap set of osu!, asking again when osu! fails on its side
+    async fn find_ranked_set(&self, beatmapset_id: u32) -> Result<Option<BeatmapSet>> {
+        let mut attempt = 1;
+        loop {
+            self.pace().await;
+            let token = self.token().await?;
+            match self
+                .osu
+                .find_beatmap_with_id(&token, beatmapset_id, OsuWait::Background)
+                .await
+            {
+                Ok(found) => return Ok(found),
+                Err(error) if attempt < ATTEMPTS && !self.stopping() && worth_retrying(&error) => {
+                    tracing::warn!("Asking osu! again after: {error}");
+                    attempt += 1;
+                }
+                Err(error) => return Err(error.into()),
+            }
+        }
+    }
+
+    /// Asks osu! what gamemodes each ranked beatmap the planner kept itself before osu! kept the gamemodes of nominations
+    /// has. One with more than the planner has gets the missing ones without nominators, and all its gamemodes become
+    /// unsure, for the NAT to tell who nominated which.
+    async fn add_missing_modes(&self) -> Result<()> {
+        self.update(|status| {
+            status.phase = Some(Phase::MissingModes);
+            status.modes_checked = 0;
+            status.modes_added = 0;
+        });
+        let since: Time = MODES_KEPT_SINCE.parse().expect("a time");
+        // The import takes the gamemodes from osu! and adds the beatmaps with their ranked date
+        let candidates = self.beatmaps.find_all(|it| {
+            is_ranked(it)
+                && !it.gamemodes.iter().any(|mode| mode.guessed)
+                && it
+                    .date_ranked
+                    .is_some_and(|ranked| ranked < since && ranked != it.date_added)
+        });
+
+        for beatmap in &candidates {
+            if self.stopping() {
+                return Ok(());
+            }
+            let Some(set_id) = osu_id(&beatmap.osu_id) else {
+                continue;
+            };
+            if let Some(found) = self.find_ranked_set(set_id).await? {
+                let mut missing: Vec<Gamemode> = Vec::new();
+                for difficulty in &found.beatmaps {
+                    let mode = from_osu_gamemode(difficulty.mode);
+                    if !missing.contains(&mode)
+                        && !beatmap.gamemodes.iter().any(|it| it.gamemode == mode)
+                    {
+                        missing.push(mode);
+                    }
+                }
+                if !missing.is_empty() {
+                    let changed = self
+                        .beatmaps
+                        .modify(&beatmap.osu_id, |current| {
+                            (current.gamemodes == beatmap.gamemodes).then(|| {
+                                let mut gamemodes: Vec<BeatmapGamemode> = current
+                                    .gamemodes
+                                    .iter()
+                                    .map(|it| BeatmapGamemode {
+                                        guessed: true,
+                                        ..it.clone()
+                                    })
+                                    .collect();
+                                gamemodes.extend(missing.iter().map(|mode| BeatmapGamemode {
+                                    guessed: true,
+                                    ..BeatmapGamemode::new(
+                                        *mode,
+                                        vec![BeatmapNominator::MISSING, BeatmapNominator::MISSING],
+                                    )
+                                }));
+                                Beatmap {
+                                    gamemodes: gamemodes.into(),
+                                    ..current.clone()
+                                }
+                            })
+                        })
+                        .await?;
+                    if changed.is_some() {
+                        tracing::info!(
+                            "Ranked beatmap {} also has {missing:?} on osu!, added for the NAT to tell who nominated them",
+                            beatmap.osu_id
+                        );
+                        self.update(|status| status.modes_added += 1);
+                    }
+                }
+            }
+            self.update(|status| status.modes_checked += 1);
+        }
+        let status = self.find_status();
+        tracing::info!(
+            "Asked osu! the gamemodes of {} old ranked beatmaps, {} had more than the planner",
+            status.modes_checked,
+            status.modes_added
+        );
+        Ok(())
+    }
+
+    /// The ranked beatmaps of which it isn't sure who nominated which gamemode, the last ranked first
+    pub fn find_unsure(&self) -> Vec<Arc<Beatmap>> {
+        let mut unsure = self
+            .beatmaps
+            .find_all(|it| is_ranked(it) && it.gamemodes.iter().any(|mode| mode.guessed));
+        unsure.sort_by(|a, b| {
+            b.date_ranked
+                .cmp(&a.date_ranked)
+                .then_with(|| a.osu_id.cmp(&b.osu_id))
+        });
+        unsure
+    }
+
+    /// Sets who nominated which gamemode of an unsure beatmap, as the NAT tells it. Every gamemode it has gets up to two of
+    /// the nominators it has, an empty list when nobody is known. Who is taken off a gamemode they nominated nothing else of
+    /// is no longer a former nominator of it, who is put on one becomes one.
+    pub async fn resolve(
+        &self,
+        osu_id: &Id,
+        wanted: &[(Gamemode, Vec<Id>)],
+    ) -> Result<std::result::Result<Arc<Beatmap>, Refused>> {
+        let Some(current) = self.beatmaps.find_by_id(osu_id) else {
+            return Ok(Err(Refused::NotUnsure));
+        };
+        if !is_ranked(&current) || !current.gamemodes.iter().any(|it| it.guessed) {
+            return Ok(Err(Refused::NotUnsure));
+        }
+        let candidates = nominators_of(&current.gamemodes);
+        let same_modes = wanted.len() == current.gamemodes.len()
+            && current
+                .gamemodes
+                .iter()
+                .all(|mode| wanted.iter().filter(|(it, _)| *it == mode.gamemode).count() == 1);
+        if !same_modes {
+            return Ok(Err(Refused::Invalid(
+                "Tell who nominated each gamemode of the beatmap, once".to_owned(),
+            )));
+        }
+        for (mode, users) in wanted {
+            if users.len() > 2 {
+                return Ok(Err(Refused::Invalid(format!(
+                    "{mode} has two nominators at most"
+                ))));
+            }
+            if let Some(stranger) = users.iter().find(|it| !candidates.contains(it)) {
+                return Ok(Err(Refused::Invalid(format!(
+                    "{stranger} isn't a nominator of this beatmap"
+                ))));
+            }
+        }
+
+        let gamemodes: Vec<BeatmapGamemode> = current
+            .gamemodes
+            .iter()
+            .map(|mode| {
+                let users = &wanted
+                    .iter()
+                    .find(|(it, _)| *it == mode.gamemode)
+                    .expect("every gamemode is told")
+                    .1;
+                let mut nominators: Vec<BeatmapNominator> = users
+                    .iter()
+                    .map(|it| BeatmapNominator::new(it.clone(), true))
+                    .collect();
+                while nominators.len() < 2 {
+                    nominators.push(BeatmapNominator::MISSING);
+                }
+                BeatmapGamemode::new(mode.gamemode, nominators)
+            })
+            .collect();
+        let removed: Vec<(Id, Gamemode)> = current
+            .gamemodes
+            .iter()
+            .flat_map(|mode| {
+                mode.nominators
+                    .iter()
+                    .filter(|it| !it.nominator_id.is_missing())
+                    .map(move |it| (it.nominator_id.clone(), mode.gamemode))
+            })
+            .filter(|(user, mode)| {
+                !wanted
+                    .iter()
+                    .any(|(it, users)| it == mode && users.contains(user))
+            })
+            .collect();
+
+        let changed = self
+            .beatmaps
+            .modify(osu_id, |it| {
+                (it.gamemodes == current.gamemodes).then(|| Beatmap {
+                    gamemodes: gamemodes.clone().into(),
+                    ..it.clone()
+                })
+            })
+            .await?;
+        let saved =
+            changed.unwrap_or_else(|| self.beatmaps.find_by_id(osu_id).expect("still there"));
+        let ranked = self.beatmaps.find_all(is_ranked);
+        self.remove_wrong_former(&removed, &ranked).await?;
+        self.user_service
+            .mark_former_nominators(ranked.iter().map(|it| &**it))
+            .await?;
+        tracing::info!(
+            "Set who nominated which gamemode of ranked beatmap {osu_id}, taken off: {removed:?}"
+        );
+        Ok(Ok(saved))
     }
 
     /// Takes away being a former nominator of a gamemode from who was taken off it, unless they still nominated a ranked

@@ -774,3 +774,130 @@ async fn should_put_the_nominators_of_hybrids_right_as_osu_has_them() {
         planner.find_user("30").unwrap().gamemodes.to_vec()
     );
 }
+
+#[tokio::test]
+async fn should_add_the_modes_osu_has_and_let_the_nat_tell_who_nominated_them() {
+    let test = Test::new().await;
+    let planner = &test.planner;
+    planner.user("30", "Taiko BN", &[]).await;
+    planner.user("20", "Standard BN", &[]).await;
+    // Kept by the planner as a catch beatmap, while osu! also has osu and taiko difficulties
+    planner
+        .save(bnplanner::model::Beatmap {
+            status: BeatmapStatus::Ranked,
+            date_ranked: Some(time("2018-05-09T00:00:00Z")),
+            gamemodes: vec![nominated(Gamemode::Fruits, &["30", "20"], false)].into(),
+            ..beatmap("9")
+        })
+        .await;
+    let set = Set {
+        modes: vec!["osu", "taiko", "fruits"],
+        ..Set::new("9")
+    };
+    test.details(&[&set]);
+
+    assert!(test.service.start_missing_modes());
+    test.service.finish().await;
+
+    let status = test.service.find_status();
+    assert_eq!(None, status.failed);
+    assert_eq!(1, status.modes_checked);
+    assert_eq!(1, status.modes_added);
+    assert_eq!(
+        vec![
+            nominated(Gamemode::Fruits, &["30", "20"], true),
+            nominated(Gamemode::Osu, &[], true),
+            nominated(Gamemode::Taiko, &[], true),
+        ],
+        planner.stored("9").gamemodes.to_vec()
+    );
+    assert_eq!(1, test.service.find_unsure().len());
+
+    let id = Id::from("9");
+    let stranger = test
+        .service
+        .resolve(
+            &id,
+            &[
+                (Gamemode::Fruits, vec![]),
+                (Gamemode::Osu, vec![Id::from("77")]),
+                (Gamemode::Taiko, vec![]),
+            ],
+        )
+        .await
+        .unwrap();
+    assert!(stranger.is_err());
+
+    test.service
+        .resolve(
+            &id,
+            &[
+                (Gamemode::Fruits, vec![]),
+                (Gamemode::Osu, vec![Id::from("20")]),
+                (Gamemode::Taiko, vec![Id::from("30")]),
+            ],
+        )
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(
+        vec![
+            nominated(Gamemode::Fruits, &[], false),
+            nominated(Gamemode::Osu, &["20"], false),
+            nominated(Gamemode::Taiko, &["30"], false),
+        ],
+        planner.stored("9").gamemodes.to_vec()
+    );
+    assert!(test.service.find_unsure().is_empty());
+    assert_eq!(
+        vec![UserGamemode::new(Gamemode::Taiko, Role::Former)],
+        planner.find_user("30").unwrap().gamemodes.to_vec()
+    );
+}
+
+#[tokio::test]
+async fn should_keep_the_name_the_nat_gave_a_restricted_user() {
+    let test = Test::new().await;
+    let users = &test.planner.services.user_service;
+    test.planner
+        .services
+        .users
+        .save_user(bnplanner::model::User {
+            restricted: Some(true),
+            ..bnplanner::model::User::new("50", "RESTRICTED", vec![])
+        })
+        .await
+        .unwrap();
+
+    assert_eq!(1, users.find_restricted().len());
+    users
+        .name_restricted(&Id::from("50"), "Kuron-kun")
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        users
+            .name_restricted(&Id::from("20"), "Someone")
+            .await
+            .unwrap()
+            .is_none()
+    );
+    // osu! still doesn't show them
+    test.planner
+        .osu
+        .respond("GET /api/v2/users/50?key=id", 404, "{}");
+    users
+        .force_find_user_by_id(
+            "own",
+            &Id::from("50"),
+            false,
+            bnplanner::osu::OsuWait::Background,
+        )
+        .await
+        .unwrap();
+
+    let user = test.planner.find_user("50").unwrap();
+    assert_eq!("Kuron-kun", &*user.username);
+    assert_eq!(Some(true), user.restricted);
+}

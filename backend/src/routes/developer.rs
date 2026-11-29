@@ -9,21 +9,24 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use axum::body::{Body, HttpBody};
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use mongodb::Database;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::auth::extract::problem;
-use crate::auth::{Authorized, Developer};
+use crate::auth::{Admin, Authorized, Developer};
 use crate::config;
-use crate::model::Time;
+use crate::model::{Beatmap, Gamemode, Id, Time};
 use crate::osu::Clock;
-use crate::service::history_import::{HistoryImportService, HistorySettings, HistoryStatus};
+use crate::service::history_import::{
+    HistoryImportService, HistorySettings, HistoryStatus, Refused,
+};
 use crate::service::transfer::{ImportError, ImportStatus, TempFile, TransferService};
+use crate::service::users::UserService;
 use crate::service::{self, Services};
 use crate::store::HistoryImportStore;
 
@@ -35,6 +38,7 @@ pub const MAX_IMPORT_BYTES: usize = 50 * 1024 * 1024;
 pub struct DeveloperTools {
     pub transfer: Arc<TransferService>,
     pub history: Arc<HistoryImportService>,
+    pub users: Arc<UserService>,
 }
 
 impl DeveloperTools {
@@ -61,6 +65,7 @@ impl DeveloperTools {
                 services.clock.clone(),
             )),
             history: Arc::new(history),
+            users: services.user_service.clone(),
         })
     }
 }
@@ -77,6 +82,14 @@ pub fn router(tools: DeveloperTools) -> Router {
             post(correct_nominators),
         )
         .route("/v2/developer/history/stop", post(stop_history))
+        .route(
+            "/v2/developer/history/missing-modes",
+            post(add_missing_modes),
+        )
+        .route("/v2/admin/review", get(find_unsure))
+        .route("/v2/admin/review/{id}", post(resolve))
+        .route("/v2/admin/restricted", get(find_restricted))
+        .route("/v2/admin/restricted/{id}", patch(name_restricted))
         .with_state(tools)
 }
 
@@ -218,4 +231,174 @@ fn running(tools: &DeveloperTools, started: bool) -> Response {
         );
     }
     Json(tools.history.find_status()).into_response()
+}
+
+/// Asks osu! what gamemodes the old ranked beatmaps of the planner have, adding the missing ones for the NAT to tell who
+/// nominated them
+async fn add_missing_modes(
+    _: Authorized<Developer>,
+    State(tools): State<DeveloperTools>,
+) -> Response {
+    running(&tools, tools.history.start_missing_modes())
+}
+
+/// Someone on a beatmap the NAT looks at
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Person {
+    osu_id: Id,
+    username: String,
+    restricted: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UnsureMode {
+    gamemode: Gamemode,
+    nominators: Vec<Id>,
+    guessed: bool,
+}
+
+/// A ranked beatmap of which it isn't sure who nominated which gamemode
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Unsure {
+    osu_id: Id,
+    artist: String,
+    title: String,
+    mapper: String,
+    date_ranked: Option<Time>,
+    gamemodes: Vec<UnsureMode>,
+    /// Everyone who nominated it, to choose from
+    nominators: Vec<Person>,
+}
+
+fn person(tools: &DeveloperTools, osu_id: &Id) -> Person {
+    let user = tools.users.find_user_by_id(osu_id);
+    Person {
+        osu_id: osu_id.clone(),
+        username: user
+            .as_ref()
+            .map_or_else(|| osu_id.to_string(), |it| it.username.to_string()),
+        restricted: user.is_some_and(|it| it.restricted == Some(true)),
+    }
+}
+
+fn unsure(tools: &DeveloperTools, beatmap: &Beatmap) -> Unsure {
+    let mut nominators: Vec<Id> = Vec::new();
+    for nominator in beatmap.gamemodes.iter().flat_map(|it| it.nominators.iter()) {
+        if !nominator.nominator_id.is_missing() && !nominators.contains(&nominator.nominator_id) {
+            nominators.push(nominator.nominator_id.clone());
+        }
+    }
+    Unsure {
+        osu_id: beatmap.osu_id.clone(),
+        artist: beatmap.artist.to_string(),
+        title: beatmap.title.to_string(),
+        mapper: beatmap.mapper.to_string(),
+        date_ranked: beatmap.date_ranked,
+        gamemodes: beatmap
+            .gamemodes
+            .iter()
+            .map(|mode| UnsureMode {
+                gamemode: mode.gamemode,
+                nominators: mode
+                    .nominators
+                    .iter()
+                    .map(|it| it.nominator_id.clone())
+                    .filter(|it| !it.is_missing())
+                    .collect(),
+                guessed: mode.guessed,
+            })
+            .collect(),
+        nominators: nominators.iter().map(|it| person(tools, it)).collect(),
+    }
+}
+
+/// The ranked beatmaps of which it isn't sure who nominated which gamemode, the last ranked first
+async fn find_unsure(
+    _: Authorized<Admin>,
+    State(tools): State<DeveloperTools>,
+) -> Json<Vec<Unsure>> {
+    Json(
+        tools
+            .history
+            .find_unsure()
+            .iter()
+            .map(|it| unsure(&tools, it))
+            .collect(),
+    )
+}
+
+#[derive(Deserialize)]
+struct ResolvedMode {
+    gamemode: Gamemode,
+    nominators: Vec<Id>,
+}
+
+#[derive(Deserialize)]
+struct Resolved {
+    gamemodes: Vec<ResolvedMode>,
+}
+
+/// Who nominated which gamemode of an unsure beatmap, as the NAT tells it
+async fn resolve(
+    _: Authorized<Admin>,
+    State(tools): State<DeveloperTools>,
+    Path(id): Path<String>,
+    Json(body): Json<Resolved>,
+) -> Response {
+    let wanted: Vec<(Gamemode, Vec<Id>)> = body
+        .gamemodes
+        .into_iter()
+        .map(|it| (it.gamemode, it.nominators))
+        .collect();
+    match tools.history.resolve(&Id::from(id.as_str()), &wanted).await {
+        Ok(Ok(beatmap)) => Json(unsure(&tools, &beatmap)).into_response(),
+        Ok(Err(Refused::NotUnsure)) => problem(
+            StatusCode::NOT_FOUND,
+            "This beatmap isn't one of which it is unsure who nominated what",
+        ),
+        Ok(Err(Refused::Invalid(reason))) => problem(StatusCode::BAD_REQUEST, &reason),
+        Err(error) => failed(error),
+    }
+}
+
+/// Everyone osu! doesn't show, the ones without a known name first
+async fn find_restricted(
+    _: Authorized<Admin>,
+    State(tools): State<DeveloperTools>,
+) -> Json<Vec<Person>> {
+    Json(
+        tools
+            .users
+            .find_restricted()
+            .iter()
+            .map(|it| person(&tools, &it.osu_id))
+            .collect(),
+    )
+}
+
+#[derive(Deserialize)]
+struct Naming {
+    username: String,
+}
+
+/// Gives a restricted user the name they had
+async fn name_restricted(
+    _: Authorized<Admin>,
+    State(tools): State<DeveloperTools>,
+    Path(id): Path<String>,
+    Json(body): Json<Naming>,
+) -> Response {
+    let username = body.username.trim();
+    if username.is_empty() || username.chars().count() > 32 {
+        return problem(StatusCode::BAD_REQUEST, "Give a name of 1 to 32 characters");
+    }
+    let osu_id = Id::from(id.as_str());
+    match tools.users.name_restricted(&osu_id, username).await {
+        Ok(Some(_)) => Json(person(&tools, &osu_id)).into_response(),
+        Ok(None) => problem(StatusCode::NOT_FOUND, "This user isn't restricted"),
+        Err(error) => failed(error),
+    }
 }

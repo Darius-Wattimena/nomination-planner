@@ -136,7 +136,7 @@ export interface ImportStatus {
   failed?: string
 }
 
-export type HistoryPhase = "Roles" | "Nominations" | "Beatmaps" | "Modes" | "Corrections"
+export type HistoryPhase = "Roles" | "Nominations" | "Beatmaps" | "Modes" | "Corrections" | "MissingModes"
 
 /** How the import of every ranked beatmap of osu! is going */
 export interface HistoryStatus {
@@ -158,7 +158,29 @@ export interface HistoryStatus {
   correctionsChecked?: number
   corrected?: number
   formerRemoved?: number
+  /** Old ranked beatmaps of the planner of which osu! was asked what modes they have, and those that had more */
+  modesChecked?: number
+  modesAdded?: number
   failed?: string
+}
+
+/** Someone on a beatmap the NAT looks at */
+export interface ReviewPerson {
+  osuId: string
+  username: string
+  restricted: boolean
+}
+
+/** A ranked beatmap of which it isn't sure who nominated which mode */
+export interface UnsureBeatmap {
+  osuId: string
+  artist: string
+  title: string
+  mapper: string
+  dateRanked?: string
+  gamemodes: {gamemode: Gamemode, nominators: string[], guessed: boolean}[]
+  /** Everyone who nominated it, to choose from */
+  nominators: ReviewPerson[]
 }
 
 /** A search on osu! for what to import, false when the same search is still going */

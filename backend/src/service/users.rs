@@ -64,10 +64,13 @@ pub fn from_osu(user: &Me) -> User {
     User::new(planner_id(user.id), &user.username, gamemodes)
 }
 
+/// The name of a restricted user osu! never told the planner the name of
+pub const RESTRICTED_NAME: &str = "RESTRICTED";
+
 fn restricted(osu_id: &Id) -> User {
     User {
         restricted: Some(true),
-        ..User::new(osu_id.clone(), "RESTRICTED", Vec::new())
+        ..User::new(osu_id.clone(), RESTRICTED_NAME, Vec::new())
     }
 }
 
@@ -266,14 +269,51 @@ impl UserService {
         let saved = self
             .users
             .modify_user(&osu_id, |current| {
+                // osu! doesn't tell the name of a restricted user, the one known before stays, like one the NAT gave
+                let username = match current {
+                    Some(known) if user.restricted == Some(true) => known.username.clone(),
+                    _ => user.username.clone(),
+                };
                 Some(User {
                     interests: current.and_then(|it| it.interests.clone()),
-                    gamemodes: with_former(current, user.gamemodes.into_vec()).into(),
+                    gamemodes: with_former(current, user.gamemodes.to_vec()).into(),
+                    username,
                     ..user
                 })
             })
             .await?;
         Ok(saved.expect("a user that is changed is saved"))
+    }
+
+    /// Everyone osu! doesn't show, by name, the ones without a known name first
+    pub fn find_restricted(&self) -> Vec<Arc<User>> {
+        let mut users: Vec<Arc<User>> = self
+            .users
+            .all_users()
+            .into_iter()
+            .filter(|it| it.restricted == Some(true) && !it.osu_id.is_missing())
+            .collect();
+        users.sort_by_key(|it| (&*it.username != RESTRICTED_NAME, it.username.to_lowercase()));
+        users
+    }
+
+    /// Gives a restricted user the name they had, which osu! no longer tells. `None` when they aren't a restricted user.
+    pub async fn name_restricted(&self, osu_id: &Id, username: &str) -> Result<Option<Arc<User>>> {
+        let Some(current) = self.users.find_user(osu_id) else {
+            return Ok(None);
+        };
+        if current.restricted != Some(true) {
+            return Ok(None);
+        }
+        let saved = self
+            .users
+            .save_user(User {
+                username: username.into(),
+                ..(*current).clone()
+            })
+            .await?;
+        tracing::info!("Named restricted user {osu_id} {username}");
+        Ok(Some(saved))
     }
 
     /// Gives Former to everyone who nominated a ranked beatmap in a gamemode they have no role in now, like after importing

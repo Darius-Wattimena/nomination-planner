@@ -142,7 +142,7 @@ async fn should_keep_a_user_when_osu_is_unavailable_during_a_forced_sync() {
 }
 
 #[tokio::test]
-async fn should_keep_only_that_a_restricted_user_nominated_before_during_a_forced_sync() {
+async fn should_keep_the_name_and_that_a_restricted_user_nominated_before_during_a_forced_sync() {
     let planner = planner().await;
     planner.user("10", "BN", &[nominator(Gamemode::Osu)]).await;
 
@@ -153,7 +153,8 @@ async fn should_keep_only_that_a_restricted_user_nominated_before_during_a_force
             restricted: Some(true),
             ..User::new(
                 "10",
-                "RESTRICTED",
+                // osu! no longer tells it, the name known before stays
+                "BN",
                 vec![UserGamemode::new(Gamemode::Osu, Role::Former)]
             )
         }],
