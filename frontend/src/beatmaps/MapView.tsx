@@ -274,7 +274,9 @@ function SlotInspector({beatmap, slot, mode, onClose}: SlotInspectorProps) {
   const person: User | undefined = mode?.nominators[slot.index]?.nominator
   const current = person && !isMissing(person) ? person : undefined
   const partner = mode?.nominators.find((it, index) => index !== slot.index && !isMissing(it.nominator))?.nominator
-  const fullOnly = !!mode && (partner ? onProbation(partner, slot.mode) : roleOf(beatmap, mode) === "other")
+  const ranked = beatmap.status === BeatmapStatus.Ranked
+  // Probation only matters for what is yet to be ranked
+  const fullOnly = !ranked && !!mode && (partner ? onProbation(partner, slot.mode) : roleOf(beatmap, mode) === "other")
 
   return (
     <section className="inspector" aria-label="Selected spot" onKeyDown={event => {
@@ -303,6 +305,7 @@ function SlotInspector({beatmap, slot, mode, onClose}: SlotInspectorProps) {
         mode={slot.mode}
         partner={partner}
         fullOnly={fullOnly}
+        ranked={ranked}
         excluded={mode?.nominators.map(it => it.nominator.osuId) ?? []}
         onPick={picked => {
           assign(slot.mode, person?.osuId ?? MISSING_USER_ID, picked)
