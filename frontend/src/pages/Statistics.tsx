@@ -129,7 +129,7 @@ export default function Statistics() {
 
           {tab === "constellation" && <section className="stat">
             <h2>Constellation</h2>
-            <p className="muted">Who ranked beatmaps together, grouped by mode. {range.label}</p>
+            <p className="muted">Who ranked beatmaps together, placed near those they ranked with most. {range.label}</p>
             {stars && <Suspense fallback={<Loading/>}><Constellation key={`${mode}-${key}`} data={stars}/></Suspense>}
           </section>}
 

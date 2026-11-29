@@ -39,3 +39,11 @@
 .sky-top { margin: 0; font-size: .86rem; overflow-wrap: anywhere; }
 @media (min-width: 861px) { .sky-time-label { flex: 0 1 auto; } }
 @media (prefers-reduced-motion: reduce) { .star-link { transition: none; } }
+
+/* Constellation: colour by mode or by first year, each with its legend */
+.constellation-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.colour-by { align-items: center; }
+.colour-by .chip { --m: var(--accent-text); }
+.year-legend { display: flex; align-items: center; gap: 8px; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.year-ramp { width: 140px; height: 10px; border-radius: 5px; }
+.star-link-plain { stroke: var(--muted); }

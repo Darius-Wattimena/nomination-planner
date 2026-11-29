@@ -3,7 +3,7 @@ import {Gamemode} from "../models/Types";
 import {beatmap, bn, mode} from "../test/builders";
 import {network} from "./stats";
 import type {Camera, Size} from "./sky";
-import {clampZoom, findStars, firstTogether, fit, isVisible, layout, MAX_ZOOM, MIN_ZOOM, pan, partnersOf, placeNames, starScale, steps, strongestLinks, timeline, toScreen, toSky, upTo, zoomAt, newPairs, pairKey} from "./sky";
+import {backbone, clampZoom, findStars, firstTogether, firstYears, fit, groupsOf, isVisible, layout, MAX_ZOOM, MIN_ZOOM, pan, partnersOf, placeNames, share, starScale, steps, timeline, yearColour, toScreen, toSky, upTo, zoomAt, newPairs, pairKey} from "./sky";
 import {resolve} from "./range";
 
 const {Osu, Mania} = Gamemode
@@ -30,10 +30,11 @@ describe("layout", () => {
     expect(layout(sky)).toEqual(points)
   })
 
-  it("keeps the modes apart", () => {
+  it("places who rank together close, and others further away", () => {
     const points = layout(sky)
-    // osu! is on the left, osu!mania on the right
-    expect(points.get("1")!.x).toBeLessThan(points.get("4")!.x)
+    const distance = (a: string, b: string) => Math.hypot(points.get(a)!.x - points.get(b)!.x, points.get(a)!.y - points.get(b)!.y)
+    expect(distance("4", "5")).toBeLessThan(distance("1", "4"))
+    expect(distance("1", "2")).toBeLessThan(distance("2", "5"))
   })
 })
 
@@ -73,10 +74,10 @@ describe("camera", () => {
     expect(fit([], SIZE)).toEqual({x: 0, y: 0, zoom: 1})
   })
 
-  it("shrinks stars a bit when zooming out", () => {
+  it("shrinks stars along with the sky when zooming out, to a point", () => {
     expect(starScale(2)).toBe(1)
-    expect(starScale(.25)).toBe(.5)
-    expect(starScale(.01)).toBe(.35)
+    expect(starScale(.5)).toBe(.5)
+    expect(starScale(.01)).toBe(.25)
   })
 
   it("knows what is in view", () => {
@@ -111,10 +112,50 @@ describe("partners and pairs", () => {
     expect(partnersOf(sky.links, "6")).toEqual([])
   })
 
-  it("draws the strongest lines", () => {
-    const links = Array.from({length: 300}, (_, index) => ({...sky.links[0], count: 300 - index}))
-    expect(strongestLinks(links, 10)).toHaveLength(60)
-    expect(strongestLinks(links, 100)).toHaveLength(200)
+  it("keeps everyone's strongest few partners", () => {
+    const link = (a: string, b: string, count: number) => ({a, b, count, modes: {[Osu]: count}, mode: Osu})
+    // 1 ranked with everyone, the others only with 1, and 2 and 3 once with each other
+    const links = [link("1", "2", 9), link("1", "3", 8), link("1", "4", 7), link("1", "5", 6), link("1", "6", 5), link("2", "3", 1)]
+    // Kept while either of the pair still has room, so 1 being full doesn't take away anyone's strongest partner
+    expect(backbone(links, 2).map(it => `${it.a}-${it.b}`)).toEqual(["1-2", "1-3", "1-4", "1-5", "1-6", "2-3"])
+    expect(backbone(links, 1).map(it => `${it.a}-${it.b}`)).toEqual(["1-2", "1-3", "1-4", "1-5", "1-6"])
+    expect(backbone([])).toEqual([])
+  })
+})
+
+describe("groups", () => {
+  it("puts who mostly rank with each other together, the largest first", () => {
+    const pairs = (ids: string[], times: number) => ids.flatMap((a, index) => ids.slice(index + 1).flatMap(b =>
+      Array.from({length: times}, (_, time) => beatmap({osuId: `${a}-${b}-${time}`, gamemodes: [mode(Osu, bn(a), bn(b))]}))))
+    const groups = groupsOf(network([
+      ...pairs(["1", "2", "3", "4", "5"], 3),
+      ...pairs(["6", "7", "8", "9"], 2),
+      // Once across the groups, and two people on their own
+      ...pairs(["5", "6"], 1),
+      ...pairs(["10", "11"], 1)
+    ], undefined))
+    expect(groups.map(it => it.members.map(member => member.user.osuId).sort())).toEqual([["1", "2", "3", "4", "5"], ["6", "7", "8", "9"]])
+    expect(groups[1].together).toBeGreaterThan(0)
+    expect(groupsOf(network([], undefined))).toEqual([])
+  })
+})
+
+describe("first years", () => {
+  it("knows when everyone first had a nomination ranked", () => {
+    const years = firstYears([
+      beatmap({osuId: "1", dateRanked: "2019-05-01T12:00:00", gamemodes: [mode(Osu, bn("1"), bn("2"))]}),
+      beatmap({osuId: "2", dateRanked: "2015-05-01T12:00:00", gamemodes: [mode(Osu, bn("1")), mode(Mania, bn("3", Mania))]}),
+      beatmap({osuId: "3", dateRanked: undefined, gamemodes: [mode(Osu, bn("4"))]})
+    ], Osu)
+    expect(Object.fromEntries(years)).toEqual({"1": 2015, "2": 2019})
+  })
+
+  it("turns a year into a colour, older fainter", () => {
+    expect(share(2015, 2010, 2020)).toBe(.5)
+    expect(share(2030, 2010, 2020)).toBe(1)
+    expect(share(2020, 2020, 2020)).toBe(1)
+    expect(yearColour(0)).toBe("color-mix(in oklch, var(--accent-text) 40%, var(--bar))")
+    expect(yearColour(1)).toContain("100%")
   })
 })
 

@@ -1,6 +1,5 @@
 import {GAMEMODES} from "../Constants";
-import type {Beatmap} from "../models/Types";
-import {Gamemode} from "../models/Types";
+import type {Beatmap, Gamemode} from "../models/Types";
 import type {Bucket, TimeRange} from "./range";
 import {buckets} from "./range";
 import type {Link, network} from "./stats";
@@ -27,22 +26,14 @@ export interface Camera {
   zoom: number
 }
 
-/** Every mode has its own part of the sky */
-const HOME: Record<Gamemode, Point> = {
-  [Gamemode.Osu]: {x: -230, y: -120},
-  [Gamemode.Taiko]: {x: 230, y: -120},
-  [Gamemode.Catch]: {x: -230, y: 120},
-  [Gamemode.Mania]: {x: 230, y: 120}
-}
-
 export const MIN_ZOOM = .05
 export const MAX_ZOOM = 4
 
 /** Radius in pixels when zoomed in, bigger is more ranked */
 export const radius = (count: number, most: number) => 6 + 13 * Math.sqrt(count / most)
 
-/** Stars shrink a bit when zooming out, or the sky would be one big blob */
-export const starScale = (zoom: number) => Math.min(1, Math.max(.35, Math.sqrt(zoom)))
+/** Stars shrink along with the room between them when zooming out, or a big sky would be one blob, down to a size that still shows */
+export const starScale = (zoom: number) => Math.min(1, Math.max(.25, zoom))
 
 /** The modes of a person, as parts of one */
 export function shares({modes}: Star): {mode: Gamemode, part: number}[] {
@@ -54,10 +45,6 @@ export function mainMode(star: Star) {
   return [...shares(star)].sort((a, b) => b.part - a.part)[0].mode
 }
 
-/**
- * People are drawn to their modes, so who nominates several ends up in between, and to those they ranked with.
- * The more people, the bigger the sky. Always gives the same result.
- */
 /** The largest, without spreading them as arguments, which fails for tens of thousands */
 export function largest(values: number[], least = -Infinity): number {
   let most = least
@@ -65,6 +52,10 @@ export function largest(values: number[], least = -Infinity): number {
   return most
 }
 
+/** How much further apart everyone is drawn than they settle, as stars take room that lines need */
+const SPREAD = 2
+/** How strongly everyone is pulled to the middle */
+const GRAVITY = .006
 /** Stars further apart than this hardly push each other */
 const REACH = 400
 /** Squares of the sky, larger than the room two of the largest stars need, so whoever is closer is in a neighbouring one */
@@ -72,34 +63,72 @@ const CLOSE = 80
 const keyOf = (column: number, row: number) => (column + 50_000) * 100_000 + row + 50_000
 const squareOf = (x: number, y: number) => keyOf(Math.floor(x / CLOSE), Math.floor(y / CLOSE))
 
-export function layout({people, links}: Network): Map<string, Point> {
+/** How many of their strongest partners place someone, and are drawn as lines */
+export const BACKBONE = 3
+
+/**
+ * The lines that matter: each person's few strongest partners. Nearly everyone ranked with dozens of others once, and
+ * drawing or placing by all of them gives one big ball. Expects the links strongest first, as the network has them.
+ */
+export function backbone(links: Link[], perPerson = BACKBONE): Link[] {
+  const taken = new Map<string, number>()
+  return links.filter(link => {
+    const a = taken.get(link.a) ?? 0, b = taken.get(link.b) ?? 0
+    if (a >= perPerson && b >= perPerson) return false
+    taken.set(link.a, a + 1)
+    taken.set(link.b, b + 1)
+    return true
+  })
+}
+
+/**
+ * People are pulled to their strongest partners and push everyone else away, so who rank together end up together.
+ * Only the backbone pulls, which keeps groups apart instead of one ball. Always gives the same result.
+ */
+export function layout({people, links: all}: Network): Map<string, Point> {
+  const links = backbone(all)
   const count = people.length
   const most = largest(people.map(it => it.count), 1)
   const strongest = largest(links.map(it => it.count), 1)
   const index = new Map(people.map((it, position) => [it.user.osuId, position]))
-  const spread = Math.max(1, Math.sqrt(count / 48))
-  const homes = people.map(it => shares(it).reduce((sum, {mode, part}) =>
-    ({x: sum.x + HOME[mode].x * spread * part, y: sum.y + HOME[mode].y * spread * part}), {x: 0, y: 0}))
   // Numbers in arrays rather than objects, as a big sky goes through them millions of times
   const xs = new Float64Array(count), ys = new Float64Array(count)
   const fx = new Float64Array(count), fy = new Float64Array(count)
-  // Start around home on a sunflower, with the most active closest to it
-  homes.forEach((home, position) => {
-    const distance = 14 * Math.sqrt(position + .5), angle = position * 2.39996
-    xs[position] = home.x + distance * Math.cos(angle)
-    ys[position] = home.y + distance * Math.sin(angle)
+  // Start next to the strongest partner already placed, so partners don't have to find each other through a crowd.
+  // Whoever has nobody placed yet starts a new spot on a sunflower, with the most active in the middle.
+  const strongestPartner = new Map<number, number[]>()
+  links.forEach(link => {
+    const a = index.get(link.a)!, b = index.get(link.b)!
+    strongestPartner.set(a, [...strongestPartner.get(a) ?? [], b])
+    strongestPartner.set(b, [...strongestPartner.get(b) ?? [], a])
   })
+  const placed = new Uint8Array(count)
+  let spots = 0
+  for (let position = 0; position < count; position++) {
+    const partner = strongestPartner.get(position)?.find(it => placed[it])
+    const angle = position * 2.39996
+    if (partner === undefined) {
+      const distance = 40 * Math.sqrt(spots++ + .5)
+      xs[position] = distance * Math.cos(angle)
+      ys[position] = distance * Math.sin(angle)
+    } else {
+      xs[position] = xs[partner] + 30 * Math.cos(angle)
+      ys[position] = ys[partner] + 30 * Math.sin(angle)
+    }
+    placed[position] = 1
+  }
   const sizes = Float64Array.from(people, it => radius(it.count, most))
   const linkA = Int32Array.from(links, it => index.get(it.a)!), linkB = Int32Array.from(links, it => index.get(it.b)!)
-  const linkPull = Float64Array.from(links, it => .02 * Math.sqrt(it.count / strongest))
+  const linkPull = Float64Array.from(links, it => .04 + .08 * Math.sqrt(it.count / strongest))
   // Fewer rounds for a big sky, so it still appears at once
-  const rounds = count > 150 ? 180 : 320
+  const rounds = count > 150 ? 220 : 320
 
   for (let round = 0; round < rounds; round++) {
     const heat = 14 * (1 - round / rounds) + .2
     for (let a = 0; a < count; a++) {
-      fx[a] = (homes[a].x - xs[a]) * .06
-      fy[a] = (homes[a].y - ys[a]) * .06
+      // A little pull to the middle, so groups that never ranked with each other don't drift away
+      fx[a] = -xs[a] * GRAVITY
+      fy[a] = -ys[a] * GRAVITY
     }
 
     // Stars close by push each other one by one, those further away together by the square they are in. Exactly would mean
@@ -154,7 +183,7 @@ export function layout({people, links}: Network): Map<string, Point> {
       const a = linkA[link], b = linkB[link]
       const dx = xs[b] - xs[a], dy = ys[b] - ys[a]
       const distance = Math.max(1, Math.sqrt(dx * dx + dy * dy))
-      const pull = (distance - 80) * linkPull[link] / distance
+      const pull = (distance - 60) * linkPull[link] / distance
       fx[a] += dx * pull
       fy[a] += dy * pull
       fx[b] -= dx * pull
@@ -168,7 +197,8 @@ export function layout({people, links}: Network): Map<string, Point> {
     }
   }
 
-  return new Map(people.map((it, position) => [it.user.osuId, {x: xs[position], y: ys[position]}]))
+  // Spread out once settled, so there is room for the lines between the stars at every zoom
+  return new Map(people.map((it, position) => [it.user.osuId, {x: xs[position] * SPREAD, y: ys[position] * SPREAD}]))
 }
 
 export const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
@@ -287,10 +317,86 @@ export function partnersOf(links: Link[], id: string) {
     .sort((a, b) => b.link.count - a.link.count)
 }
 
-/** Lines drawn for this many people: the strongest ones, as nearly everyone worked together once */
-export function strongestLinks(links: Link[], people: number) {
-  return links.slice(0, Math.max(60, people * 2))
+export interface Group {
+  /** By who ranked most, most first */
+  members: Star[]
+  /** Beatmaps ranked together within the group */
+  together: number
 }
+
+/** Groups of at least this many are listed */
+export const SMALLEST_GROUP = 4
+
+/**
+ * Who mostly rank with each other: everyone takes the group most of their strongest partners are in, until nobody
+ * changes. Largest first, always the same result.
+ */
+export function groupsOf({people, links: all}: Network): Group[] {
+  const links = backbone(all)
+  const label = new Map(people.map(it => [it.user.osuId, it.user.osuId]))
+  const around = new Map<string, [string, number][]>(people.map(it => [it.user.osuId, []]))
+  links.forEach(link => {
+    around.get(link.a)?.push([link.b, link.count])
+    around.get(link.b)?.push([link.a, link.count])
+  })
+  for (let round = 0; round < 30; round++) {
+    let changed = false
+    people.forEach(({user: {osuId}}) => {
+      const votes = new Map<string, number>()
+      around.get(osuId)!.forEach(([other, count]) => {
+        const group = label.get(other)!
+        votes.set(group, (votes.get(group) ?? 0) + count)
+      })
+      let best = label.get(osuId)!, most = votes.get(best) ?? 0
+      votes.forEach((count, group) => {
+        // Ties go to the same group every time
+        if (count > most || (count === most && group < best)) {
+          best = group
+          most = count
+        }
+      })
+      if (best !== label.get(osuId)) {
+        label.set(osuId, best)
+        changed = true
+      }
+    })
+    if (!changed) break
+  }
+  const groups = new Map<string, Group>()
+  people.forEach(it => {
+    const key = label.get(it.user.osuId)!
+    const group = groups.get(key) ?? {members: [], together: 0}
+    group.members.push(it)
+    groups.set(key, group)
+  })
+  links.forEach(link => {
+    const group = label.get(link.a)
+    if (group === label.get(link.b)) groups.get(group!)!.together += link.count
+  })
+  return Array.from(groups.values())
+    .filter(it => it.members.length >= SMALLEST_GROUP)
+    .sort((a, b) => b.members.length - a.members.length || b.together - a.together)
+}
+
+/** The year everyone got their first nomination ranked, over everything given */
+export function firstYears(maps: Beatmap[], only: Gamemode | undefined): Map<string, number> {
+  const first = new Map<string, number>()
+  maps.forEach(map => {
+    const year = rankedDate(map)?.getFullYear()
+    if (year === undefined) return
+    nominatorsOf(map, only).forEach(user => {
+      const known = first.get(user.osuId)
+      if (known === undefined || year < known) first.set(user.osuId, year)
+    })
+  })
+  return first
+}
+
+/** Where a year is between the first and the last, from 0 to 1 */
+export const share = (year: number, from: number, to: number) => to > from ? Math.min(1, Math.max(0, (year - from) / (to - from))) : 1
+
+/** A share of the years as a colour: older ones fade into the background and newer ones stand out, in one hue for every theme */
+export const yearColour = (part: number) => `color-mix(in oklch, var(--accent-text) ${Math.round(40 + 60 * part)}%, var(--bar))`
 
 /** People whose name contains the text, those starting with it first, then the most active */
 export function findStars(people: Star[], text: string, limit = 6) {
