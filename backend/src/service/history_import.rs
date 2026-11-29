@@ -1208,7 +1208,7 @@ impl HistoryImportService {
         unsure
     }
 
-    /// Sets who nominated which gamemode of an unsure beatmap, as the NAT tells it. Every gamemode it has gets up to two of
+    /// Sets who nominated which gamemode of an unsure beatmap, as the NAT tells it. Every gamemode it has gets any of
     /// the nominators it has, an empty list when nobody is known. Who is taken off a gamemode they nominated nothing else of
     /// is no longer a former nominator of it, who is put on one becomes one.
     pub async fn resolve(
@@ -1233,12 +1233,7 @@ impl HistoryImportService {
                 "Tell who nominated each gamemode of the beatmap, once".to_owned(),
             )));
         }
-        for (mode, users) in wanted {
-            if users.len() > 2 {
-                return Ok(Err(Refused::Invalid(format!(
-                    "{mode} has two nominators at most"
-                ))));
-            }
+        for (_, users) in wanted {
             if let Some(stranger) = users.iter().find(|it| !candidates.contains(it)) {
                 return Ok(Err(Refused::Invalid(format!(
                     "{stranger} isn't a nominator of this beatmap"
@@ -1400,9 +1395,10 @@ impl HistoryImportService {
             })
             .filter(|it| it.confirmed || it.gamemodes.len() != 1)
             .collect();
+        // Unknown first, who the NAT confirmed last
         list.sort_by(|a, b| {
-            (!a.gamemodes.is_empty())
-                .cmp(&!b.gamemodes.is_empty())
+            (!a.gamemodes.is_empty(), a.confirmed)
+                .cmp(&(!b.gamemodes.is_empty(), b.confirmed))
                 .then(b.beatmaps.cmp(&a.beatmaps))
                 .then(a.user_id.cmp(&b.user_id))
         });

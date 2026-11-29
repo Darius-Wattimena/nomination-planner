@@ -166,8 +166,8 @@ impl KnownModes {
 }
 
 /// Puts each nominator of an unsure beatmap on every gamemode of it they nominate. Once that is known of every one of its
-/// nominators, it is no longer unsure. `None` when nothing changes, or when more than two end up on one gamemode, which is
-/// left for the NAT. A nominator who nominates none of its gamemodes counts as unknown.
+/// nominators, it is no longer unsure. `None` when nothing changes. Old beatmaps had three nominations or more, so a
+/// gamemode can have more than two. A nominator who nominates none of its gamemodes counts as unknown.
 pub fn apply_modes(
     gamemodes: &[BeatmapGamemode],
     modes: &HashMap<Id, Vec<Gamemode>>,
@@ -216,9 +216,6 @@ pub fn apply_modes(
             {
                 after.push(user.clone());
             }
-        }
-        if after.len() > 2 {
-            return None;
         }
         removed.extend(
             before
@@ -488,12 +485,31 @@ mod tests {
     }
 
     #[test]
-    fn leaves_more_than_two_on_a_gamemode_for_the_nat() {
+    fn puts_three_on_a_gamemode_like_old_beatmaps_had() {
+        // Like beatmap 20949 of 2011, nominated three times
         let gamemodes = vec![
             guessed(Gamemode::Osu, "1", "2"),
             guessed(Gamemode::Taiko, "3", ""),
         ];
-        let three_on_osu = modes(&[("3", &[Gamemode::Osu])]);
-        assert_eq!(None, apply_modes(&gamemodes, &three_on_osu));
+        let all_osu = modes(&[
+            ("1", &[Gamemode::Osu]),
+            ("2", &[Gamemode::Osu]),
+            ("3", &[Gamemode::Osu]),
+        ]);
+        let correction = apply_modes(&gamemodes, &all_osu).unwrap();
+        assert_eq!(
+            vec![
+                BeatmapGamemode::new(
+                    Gamemode::Osu,
+                    vec![
+                        BeatmapNominator::new(Id::from("1"), true),
+                        BeatmapNominator::new(Id::from("2"), true),
+                        BeatmapNominator::new(Id::from("3"), true),
+                    ]
+                ),
+                mode(Gamemode::Taiko, "", ""),
+            ],
+            correction.gamemodes
+        );
     }
 }

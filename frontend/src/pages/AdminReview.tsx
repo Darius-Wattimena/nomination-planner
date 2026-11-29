@@ -122,7 +122,7 @@ function Unsure({beatmap, onDone}: {beatmap: UnsureBeatmap, onDone: () => void})
 
   function toggle(mode: Gamemode, person: string) {
     const current = picked[mode] ?? []
-    const next = current.includes(person) ? current.filter(it => it !== person) : [...current, person].slice(-2)
+    const next = current.includes(person) ? current.filter(it => it !== person) : [...current, person]
     setPicked({...picked, [mode]: next})
   }
 
