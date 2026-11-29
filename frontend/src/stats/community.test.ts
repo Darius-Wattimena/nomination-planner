@@ -104,6 +104,12 @@ describe("community", () => {
     expect(moved.cameBack.map(it => it.date)).toEqual([new Date("2026-09-05T12:00:00Z")])
   })
 
+  it("shows who joined most recently first", () => {
+    const history = [ranked("40", "2026-04-02T12:00:00Z", [mode(Osu, [a, true])]), ranked("41", "2026-04-20T12:00:00Z", [mode(Osu, [b, true])])]
+    const moved = movement(activity(history), resolve(customRange("2026-04-01", "2026-04-30")))
+    expect(moved.joined.map(it => it.user.osuId)).toEqual(["2", "1"])
+  })
+
   it("splits nominations per bucket by mode", () => {
     const columns = modeShare(line, maps)
     expect(columns[0]).toMatchObject({value: 5, parts: [{mode: Osu, value: 4}, {mode: Taiko, value: 1}, {mode: Gamemode.Catch, value: 0}, {mode: Gamemode.Mania, value: 0}]})

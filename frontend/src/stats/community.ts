@@ -165,11 +165,12 @@ export function movement(people: Map<string, Activity>, range: TimeRange): Movem
     const back = dates.findIndex((it, index) => index > 0 && it >= range.from && it < range.to && monthsBack(it, AWAY_MONTHS) >= dates[index - 1])
     if (back > 0) cameBack.push({user, date: dates[back]})
   })
-  const oldest = (a: Mover, b: Mover) => a.date.getTime() - b.date.getTime() || a.user.osuId.localeCompare(b.user.osuId)
+  // The most recent first
+  const newest = (a: Mover, b: Mover) => b.date.getTime() - a.date.getTime() || a.user.osuId.localeCompare(b.user.osuId)
   return {
-    joined: joined.sort(oldest),
-    stopped: canTellStopped(range) ? stopped.sort((a, b) => oldest(b, a)) : undefined,
-    cameBack: cameBack.sort(oldest)
+    joined: joined.sort(newest),
+    stopped: canTellStopped(range) ? stopped.sort(newest) : undefined,
+    cameBack: cameBack.sort(newest)
   }
 }
 
