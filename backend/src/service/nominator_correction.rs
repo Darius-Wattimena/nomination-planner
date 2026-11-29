@@ -7,10 +7,7 @@ use std::sync::Arc;
 
 use super::beatmap_sync::Nominators;
 use super::{gamemode, planner_id};
-use crate::model::{
-    Beatmap, BeatmapGamemode, BeatmapNominator, Date, Gamemode, Id, NominationGroup, RoleChange,
-    RoleChangeKind,
-};
+use crate::model::{Beatmap, BeatmapGamemode, BeatmapNominator, Gamemode, Id};
 use crate::osu::model::{BeatmapsetEvent, BeatmapsetEventType};
 
 /// Who osu! says nominated each gamemode since the last reset or disqualification, oldest first. `None` when osu! didn't
@@ -115,101 +112,65 @@ pub fn correct(gamemodes: &[BeatmapGamemode], osu: &Nominators) -> Option<Correc
     })
 }
 
-/// What tells the one gamemode someone nominated at a time, of the beatmaps from before osu! kept it: what the NAT
-/// confirmed, the gamemodes of the groups they were in, or the gamemode of every beatmap with one gamemode they nominated
-/// that year
+/// The gamemodes someone nominated, of the beatmaps from before osu! kept it: what the NAT confirmed, or every gamemode
+/// of the beatmaps with one gamemode they nominated. Two or three is a hybrid nominator.
 pub struct KnownModes {
-    confirmed: HashMap<(Id, i32), Gamemode>,
-    roles: HashMap<Id, Vec<RoleChange>>,
-    single: HashMap<(Id, i32), Vec<(Gamemode, usize)>>,
+    confirmed: HashMap<Id, Vec<Gamemode>>,
+    single: HashMap<Id, Vec<(Gamemode, usize)>>,
 }
 
 impl KnownModes {
-    pub fn new(
-        ranked: &[Arc<Beatmap>],
-        changes: &[RoleChange],
-        confirmed: &[(Id, i32, Gamemode)],
-    ) -> Self {
-        let mut roles: HashMap<Id, Vec<RoleChange>> = HashMap::new();
-        for change in changes {
-            roles
-                .entry(change.user_id.clone())
-                .or_default()
-                .push(change.clone());
-        }
-        for list in roles.values_mut() {
-            list.sort_by_key(|it| it.at);
-        }
-        let mut single: HashMap<(Id, i32), Vec<(Gamemode, usize)>> = HashMap::new();
+    pub fn new(ranked: &[Arc<Beatmap>], confirmed: &[(Id, Vec<Gamemode>)]) -> Self {
+        let mut single: HashMap<Id, Vec<(Gamemode, usize)>> = HashMap::new();
         for beatmap in ranked {
-            let ([mode], Some(at)) = (&*beatmap.gamemodes, beatmap.date_ranked) else {
+            let [mode] = &*beatmap.gamemodes else {
                 continue;
             };
             if mode.guessed {
                 continue;
             }
             for user in known(&mode.nominators) {
-                let counts = single.entry((user, at.date().year())).or_default();
+                let counts = single.entry(user).or_default();
                 match counts.iter_mut().find(|(it, _)| *it == mode.gamemode) {
                     Some((_, count)) => *count += 1,
                     None => counts.push((mode.gamemode, 1)),
                 }
             }
         }
+        for counts in single.values_mut() {
+            counts.sort_by_key(|(mode, _)| Gamemode::ALL.iter().position(|it| it == mode));
+        }
         KnownModes {
-            confirmed: confirmed
-                .iter()
-                .map(|(user, year, mode)| ((user.clone(), *year), *mode))
-                .collect(),
-            roles,
+            confirmed: confirmed.iter().cloned().collect(),
             single,
         }
     }
 
-    /// The gamemodes of the groups someone was in on a day, when every group they were in tells it
-    fn of_groups(&self, user: &Id, day: Date) -> Option<Gamemode> {
-        let mut held: Vec<(NominationGroup, &[Gamemode])> = Vec::new();
-        for change in self.roles.get(user)?.iter().take_while(|it| it.at <= day) {
-            held.retain(|(group, _)| *group != change.group);
-            if change.kind == RoleChangeKind::Added {
-                held.push((change.group, &change.gamemodes));
-            }
+    /// The gamemodes someone nominated, `None` when that isn't known
+    pub fn modes_of(&self, user: &Id) -> Option<Vec<Gamemode>> {
+        if let Some(modes) = self.confirmed.get(user) {
+            return Some(modes.clone());
         }
-        if held.is_empty() || held.iter().any(|(_, modes)| modes.is_empty()) {
-            return None;
-        }
-        let mut modes = held.iter().flat_map(|(_, modes)| modes.iter());
-        let first = *modes.next()?;
-        modes.all(|it| *it == first).then_some(first)
+        let counts = self.single_counts(user);
+        (!counts.is_empty()).then(|| counts.iter().map(|(mode, _)| *mode).collect())
     }
 
-    /// The one gamemode someone nominated when a beatmap was ranked, `None` when that isn't known
-    pub fn mode_of(&self, user: &Id, ranked: Date) -> Option<Gamemode> {
-        let year = ranked.year();
-        if let Some(mode) = self.confirmed.get(&(user.clone(), year)) {
-            return Some(*mode);
-        }
-        self.of_groups(user, ranked)
-            .or_else(|| match self.single_counts(user, year) {
-                [(mode, _)] => Some(*mode),
-                _ => None,
-            })
+    pub fn is_confirmed(&self, user: &Id) -> bool {
+        self.confirmed.contains_key(user)
     }
 
-    /// How many beatmaps with one gamemode someone nominated of each gamemode in a year
-    pub fn single_counts(&self, user: &Id, year: i32) -> &[(Gamemode, usize)] {
-        self.single
-            .get(&(user.clone(), year))
-            .map_or(&[], Vec::as_slice)
+    /// How many beatmaps with one gamemode someone nominated of each gamemode
+    pub fn single_counts(&self, user: &Id) -> &[(Gamemode, usize)] {
+        self.single.get(user).map_or(&[], Vec::as_slice)
     }
 }
 
-/// Puts each nominator the NAT confirmed only nominated one gamemode on that gamemode of an unsure beatmap. Once every one of
-/// its nominators is confirmed, it is no longer unsure. `None` when nothing changes, or when it doesn't add up: a gamemode the
-/// beatmap doesn't have, or more than two nominators on one, which is left for the NAT.
-pub fn apply_confirmed(
+/// Puts each nominator of an unsure beatmap on every gamemode of it they nominate. Once that is known of every one of its
+/// nominators, it is no longer unsure. `None` when nothing changes, or when more than two end up on one gamemode, which is
+/// left for the NAT. A nominator who nominates none of its gamemodes counts as unknown.
+pub fn apply_modes(
     gamemodes: &[BeatmapGamemode],
-    confirmed: &HashMap<Id, Gamemode>,
+    modes: &HashMap<Id, Vec<Gamemode>>,
 ) -> Option<Correction> {
     let mut nominators: Vec<Id> = Vec::new();
     for id in gamemodes.iter().flat_map(|it| known(&it.nominators)) {
@@ -217,18 +178,22 @@ pub fn apply_confirmed(
             nominators.push(id);
         }
     }
-    let ruled: Vec<(&Id, Gamemode)> = nominators
+    let possible: HashMap<&Id, Vec<Gamemode>> = nominators
         .iter()
-        .filter_map(|it| confirmed.get(it).map(|mode| (it, *mode)))
+        .filter_map(|user| {
+            let theirs = modes.get(user)?;
+            let here: Vec<Gamemode> = gamemodes
+                .iter()
+                .map(|it| it.gamemode)
+                .filter(|it| theirs.contains(it))
+                .collect();
+            (!here.is_empty()).then_some((user, here))
+        })
         .collect();
-    if ruled.is_empty()
-        || ruled
-            .iter()
-            .any(|(_, mode)| !gamemodes.iter().any(|it| it.gamemode == *mode))
-    {
+    if possible.is_empty() {
         return None;
     }
-    let sure = ruled.len() == nominators.len();
+    let sure = possible.len() == nominators.len();
 
     let mut removed = Vec::new();
     let mut corrected = Vec::new();
@@ -237,15 +202,19 @@ pub fn apply_confirmed(
         let mut after: Vec<Id> = before
             .iter()
             .filter(|it| {
-                confirmed
-                    .get(*it)
-                    .is_none_or(|mode| *mode == current.gamemode)
+                possible
+                    .get(it)
+                    .is_none_or(|here| here.contains(&current.gamemode))
             })
             .cloned()
             .collect();
-        for (user, mode) in &ruled {
-            if *mode == current.gamemode && !after.contains(user) {
-                after.push((*user).clone());
+        for user in &nominators {
+            if possible
+                .get(user)
+                .is_some_and(|here| here.contains(&current.gamemode))
+                && !after.contains(user)
+            {
+                after.push(user.clone());
             }
         }
         if after.len() > 2 {
@@ -444,25 +413,29 @@ mod tests {
         }
     }
 
+    fn modes(entries: &[(&str, &[Gamemode])]) -> HashMap<Id, Vec<Gamemode>> {
+        entries
+            .iter()
+            .map(|(id, modes)| (Id::from(*id), modes.to_vec()))
+            .collect()
+    }
+
     #[test]
-    fn puts_confirmed_nominators_on_their_gamemode_and_is_sure_once_all_are() {
+    fn puts_nominators_on_their_gamemodes_and_is_sure_once_all_are_known() {
         // Like beatmap 715596: -Mo- only nominated osu, Benita only catch
         let gamemodes = vec![
             guessed(Gamemode::Osu, "1", "2"),
             guessed(Gamemode::Fruits, "", ""),
         ];
-        let only_mo = HashMap::from([(Id::from("1"), Gamemode::Osu)]);
-        let partly = apply_confirmed(&gamemodes, &only_mo);
+        let only_mo = modes(&[("1", &[Gamemode::Osu])]);
         assert_eq!(
-            None, partly,
-            "already on osu, and Benita isn't confirmed yet"
+            None,
+            apply_modes(&gamemodes, &only_mo),
+            "already on osu, and Benita isn't known yet"
         );
 
-        let both = HashMap::from([
-            (Id::from("1"), Gamemode::Osu),
-            (Id::from("2"), Gamemode::Fruits),
-        ]);
-        let correction = apply_confirmed(&gamemodes, &both).unwrap();
+        let both = modes(&[("1", &[Gamemode::Osu]), ("2", &[Gamemode::Fruits])]);
+        let correction = apply_modes(&gamemodes, &both).unwrap();
         assert_eq!(
             vec![
                 mode(Gamemode::Osu, "1", ""),
@@ -474,14 +447,36 @@ mod tests {
     }
 
     #[test]
-    fn stays_unsure_while_a_nominator_is_not_confirmed() {
+    fn puts_a_hybrid_nominator_on_every_gamemode_they_nominate() {
+        let gamemodes = vec![
+            guessed(Gamemode::Osu, "1", "2"),
+            guessed(Gamemode::Taiko, "", ""),
+            guessed(Gamemode::Mania, "", ""),
+        ];
+        let known = modes(&[
+            ("1", &[Gamemode::Osu, Gamemode::Taiko]),
+            ("2", &[Gamemode::Mania, Gamemode::Fruits]),
+        ]);
+        let correction = apply_modes(&gamemodes, &known).unwrap();
+        assert_eq!(
+            vec![
+                mode(Gamemode::Osu, "1", ""),
+                mode(Gamemode::Taiko, "1", ""),
+                mode(Gamemode::Mania, "2", "")
+            ],
+            correction.gamemodes
+        );
+    }
+
+    #[test]
+    fn stays_unsure_while_a_nominator_is_not_known() {
         let gamemodes = vec![
             guessed(Gamemode::Fruits, "1", "2"),
             guessed(Gamemode::Osu, "", ""),
             guessed(Gamemode::Taiko, "", ""),
         ];
-        let kuron = HashMap::from([(Id::from("1"), Gamemode::Taiko)]);
-        let correction = apply_confirmed(&gamemodes, &kuron).unwrap();
+        let kuron = modes(&[("1", &[Gamemode::Taiko]), ("2", &[Gamemode::Mania])]);
+        let correction = apply_modes(&gamemodes, &kuron).unwrap();
         assert_eq!(
             vec![
                 guessed(Gamemode::Fruits, "2", ""),
@@ -493,14 +488,12 @@ mod tests {
     }
 
     #[test]
-    fn leaves_what_does_not_add_up_for_the_nat() {
+    fn leaves_more_than_two_on_a_gamemode_for_the_nat() {
         let gamemodes = vec![
             guessed(Gamemode::Osu, "1", "2"),
             guessed(Gamemode::Taiko, "3", ""),
         ];
-        let no_such_mode = HashMap::from([(Id::from("1"), Gamemode::Mania)]);
-        assert_eq!(None, apply_confirmed(&gamemodes, &no_such_mode));
-        let three_on_osu = HashMap::from([(Id::from("3"), Gamemode::Osu)]);
-        assert_eq!(None, apply_confirmed(&gamemodes, &three_on_osu));
+        let three_on_osu = modes(&[("3", &[Gamemode::Osu])]);
+        assert_eq!(None, apply_modes(&gamemodes, &three_on_osu));
     }
 }

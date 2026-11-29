@@ -132,17 +132,18 @@ pub struct FilledIn {
     pub left: usize,
 }
 
-/// Someone on unsure beatmaps of whom it isn't known what gamemode they nominated in a year
+/// Someone on unsure beatmaps whose gamemodes are worth a look: unknown, or several of them
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct UnknownNominator {
+pub struct NominatorModes {
     pub user_id: Id,
-    pub year: i32,
-    /// Unsure beatmaps of that year they nominated
+    /// Unsure beatmaps they nominated
     pub beatmaps: usize,
-    /// The gamemodes of those beatmaps, to choose from
+    /// The gamemodes they count as nominating now, empty when unknown
     pub gamemodes: Vec<Gamemode>,
-    /// Their beatmaps with one gamemode that year, by gamemode
+    /// Their beatmaps with one gamemode, by gamemode
     pub single: Vec<(Gamemode, usize)>,
+    /// The NAT confirmed their gamemodes
+    pub confirmed: bool,
 }
 
 /// Why who nominated which gamemode of an unsure beatmap couldn't be set
@@ -1322,14 +1323,13 @@ impl HistoryImportService {
     async fn known_modes(&self, ranked: &[Arc<Beatmap>]) -> Result<KnownModes> {
         Ok(KnownModes::new(
             ranked,
-            &self.role_history.find_all().await?,
             &self.progress.find_confirmed_modes().await?,
         ))
     }
 
-    /// Puts every nominator of an unsure beatmap of whom it is known what gamemode they nominated then on that gamemode,
-    /// from what the NAT confirmed, the groups they were in, or their beatmaps with one gamemode that year. A beatmap of
-    /// which that is known of every nominator is no longer unsure.
+    /// Puts every nominator of an unsure beatmap on each of its gamemodes they nominate: what the NAT confirmed, or the
+    /// gamemodes of their beatmaps with one gamemode. A beatmap of which that is known of every nominator is no longer
+    /// unsure.
     pub async fn fill_in_unsure(&self) -> Result<FilledIn> {
         let ranked = self.beatmaps.find_all(is_ranked);
         let known = self.known_modes(&ranked).await?;
@@ -1337,19 +1337,11 @@ impl HistoryImportService {
         let mut removed: Vec<(Id, Gamemode)> = Vec::new();
 
         for beatmap in self.find_unsure() {
-            let Some(at) = beatmap.date_ranked else {
-                continue;
-            };
-            let modes: HashMap<Id, Gamemode> = nominators_of(&beatmap.gamemodes)
+            let modes: HashMap<Id, Vec<Gamemode>> = nominators_of(&beatmap.gamemodes)
                 .into_iter()
-                .filter_map(|user| {
-                    known
-                        .mode_of(user, at.date())
-                        .map(|mode| (user.clone(), mode))
-                })
+                .filter_map(|user| known.modes_of(user).map(|modes| (user.clone(), modes)))
                 .collect();
-            let Some(correction) =
-                nominator_correction::apply_confirmed(&beatmap.gamemodes, &modes)
+            let Some(correction) = nominator_correction::apply_modes(&beatmap.gamemodes, &modes)
             else {
                 continue;
             };
@@ -1386,65 +1378,43 @@ impl HistoryImportService {
         Ok(filled)
     }
 
-    /// Nominators of unsure beatmaps of whom it isn't known what gamemode they nominated in a year, those on the most first
-    pub async fn find_unknown_nominators(&self) -> Result<Vec<UnknownNominator>> {
+    /// The nominators of unsure beatmaps whose gamemodes are worth a look: unknown first, then those with several, those on
+    /// the most unsure beatmaps first. Who the NAT confirmed stays in the list while they are on unsure beatmaps.
+    pub async fn find_nominator_modes(&self) -> Result<Vec<NominatorModes>> {
         let ranked = self.beatmaps.find_all(is_ranked);
         let known = self.known_modes(&ranked).await?;
-        let mut unknown: Vec<UnknownNominator> = Vec::new();
+        let mut counts: HashMap<Id, usize> = HashMap::new();
         for beatmap in self.find_unsure() {
-            let Some(at) = beatmap.date_ranked else {
-                continue;
-            };
-            let year = at.date().year();
             for user in nominators_of(&beatmap.gamemodes) {
-                if known.mode_of(user, at.date()).is_some() {
-                    continue;
-                }
-                let index = match unknown
-                    .iter()
-                    .position(|it| it.user_id == *user && it.year == year)
-                {
-                    Some(index) => index,
-                    None => {
-                        unknown.push(UnknownNominator {
-                            user_id: user.clone(),
-                            year,
-                            beatmaps: 0,
-                            gamemodes: Vec::new(),
-                            single: known.single_counts(user, year).to_vec(),
-                        });
-                        unknown.len() - 1
-                    }
-                };
-                let entry = &mut unknown[index];
-                entry.beatmaps += 1;
-                for mode in &beatmap.gamemodes {
-                    if !entry.gamemodes.contains(&mode.gamemode) {
-                        entry.gamemodes.push(mode.gamemode);
-                    }
-                }
+                *counts.entry(user.clone()).or_default() += 1;
             }
         }
-        for entry in &mut unknown {
-            entry
-                .gamemodes
-                .sort_by_key(|it| Gamemode::ALL.iter().position(|mode| mode == it));
-        }
-        unknown.sort_by(|a, b| b.beatmaps.cmp(&a.beatmaps).then(a.year.cmp(&b.year)));
-        Ok(unknown)
+        let mut list: Vec<NominatorModes> = counts
+            .into_iter()
+            .map(|(user_id, beatmaps)| NominatorModes {
+                gamemodes: known.modes_of(&user_id).unwrap_or_default(),
+                single: known.single_counts(&user_id).to_vec(),
+                confirmed: known.is_confirmed(&user_id),
+                user_id,
+                beatmaps,
+            })
+            .filter(|it| it.confirmed || it.gamemodes.len() != 1)
+            .collect();
+        list.sort_by(|a, b| {
+            (!a.gamemodes.is_empty())
+                .cmp(&!b.gamemodes.is_empty())
+                .then(b.beatmaps.cmp(&a.beatmaps))
+                .then(a.user_id.cmp(&b.user_id))
+        });
+        Ok(list)
     }
 
-    /// The NAT confirms the one gamemode someone nominated in a year, which fills in their unsure beatmaps of that year
-    pub async fn confirm_mode(
-        &self,
-        user_id: &Id,
-        year: i32,
-        gamemode: Gamemode,
-    ) -> Result<FilledIn> {
+    /// The NAT confirms the gamemodes someone nominated, which fills in their unsure beatmaps
+    pub async fn confirm_modes(&self, user_id: &Id, gamemodes: &[Gamemode]) -> Result<FilledIn> {
         self.progress
-            .save_confirmed_mode(user_id, year, gamemode)
+            .save_confirmed_modes(user_id, gamemodes)
             .await?;
-        tracing::info!("The NAT confirmed {user_id} only nominated {gamemode} in {year}");
+        tracing::info!("The NAT confirmed {user_id} nominated {gamemodes:?}");
         self.fill_in_unsure().await
     }
 

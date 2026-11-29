@@ -89,8 +89,8 @@ pub fn router(tools: DeveloperTools) -> Router {
         .route("/v2/admin/review", get(find_unsure))
         .route("/v2/admin/review/{id}", post(resolve))
         .route("/v2/admin/review/fill", post(fill_in))
-        .route("/v2/admin/review/unknown", get(find_unknown))
-        .route("/v2/admin/review/unknown/{id}/{year}", post(confirm_mode))
+        .route("/v2/admin/review/nominators", get(find_nominator_modes))
+        .route("/v2/admin/review/nominators/{id}", post(confirm_modes))
         .route("/v2/admin/restricted", get(find_restricted))
         .route("/v2/admin/restricted/{id}", patch(name_restricted))
         .with_state(tools)
@@ -432,24 +432,25 @@ struct SingleCount {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Unknown {
+struct NominatorModes {
     #[serde(flatten)]
     person: Person,
-    year: i32,
     beatmaps: usize,
     gamemodes: Vec<Gamemode>,
     single: Vec<SingleCount>,
+    confirmed: bool,
 }
 
-/// Nominators of unsure beatmaps of whom it isn't known what gamemode they nominated in a year
-async fn find_unknown(_: Authorized<Admin>, State(tools): State<DeveloperTools>) -> Response {
-    match tools.history.find_unknown_nominators().await {
-        Ok(unknown) => Json(
-            unknown
-                .iter()
-                .map(|it| Unknown {
+/// The nominators of unsure beatmaps whose gamemodes are worth a look
+async fn find_nominator_modes(
+    _: Authorized<Admin>,
+    State(tools): State<DeveloperTools>,
+) -> Response {
+    match tools.history.find_nominator_modes().await {
+        Ok(list) => Json(
+            list.iter()
+                .map(|it| NominatorModes {
                     person: person(&tools, &it.user_id),
-                    year: it.year,
                     beatmaps: it.beatmaps,
                     gamemodes: it.gamemodes.clone(),
                     single: it
@@ -460,6 +461,7 @@ async fn find_unknown(_: Authorized<Admin>, State(tools): State<DeveloperTools>)
                             count: *count,
                         })
                         .collect(),
+                    confirmed: it.confirmed,
                 })
                 .collect::<Vec<_>>(),
         )
@@ -470,19 +472,22 @@ async fn find_unknown(_: Authorized<Admin>, State(tools): State<DeveloperTools>)
 
 #[derive(Deserialize)]
 struct Confirmed {
-    gamemode: Gamemode,
+    gamemodes: Vec<Gamemode>,
 }
 
-/// The one gamemode someone nominated in a year, as the NAT confirms it
-async fn confirm_mode(
+/// The gamemodes someone nominated, as the NAT confirms it
+async fn confirm_modes(
     _: Authorized<Admin>,
     State(tools): State<DeveloperTools>,
-    Path((id, year)): Path<(String, i32)>,
+    Path(id): Path<String>,
     Json(body): Json<Confirmed>,
 ) -> Response {
+    if body.gamemodes.is_empty() {
+        return problem(StatusCode::BAD_REQUEST, "Pick at least one gamemode");
+    }
     let result = tools
         .history
-        .confirm_mode(&Id::from(id.as_str()), year, body.gamemode)
+        .confirm_modes(&Id::from(id.as_str()), &body.gamemodes)
         .await;
     match result {
         Ok(filled) => Json(filled).into_response(),

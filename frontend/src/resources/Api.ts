@@ -179,15 +179,15 @@ const Api = {
     method: 'POST',
     url: '/v2/admin/review/fill'
   }),
-  fetchUnknownNominators: (): AxiosRequestConfig => ({
+  fetchNominatorModes: (): AxiosRequestConfig => ({
     method: 'GET',
-    url: '/v2/admin/review/unknown'
+    url: '/v2/admin/review/nominators'
   }),
-  // The one mode someone nominated in a year, which fills in their unsure beatmaps of that year
-  confirmNominatorMode: (id: string, year: number, gamemode: Gamemode): AxiosRequestConfig => ({
+  // The modes someone nominated, two or three for a hybrid nominator, which fills in their unsure beatmaps
+  confirmNominatorModes: (id: string, gamemodes: Gamemode[]): AxiosRequestConfig => ({
     method: 'POST',
-    url: `/v2/admin/review/unknown/${id}/${year}`,
-    data: {gamemode}
+    url: `/v2/admin/review/nominators/${id}`,
+    data: {gamemodes}
   }),
   fetchRestrictedUsers: (): AxiosRequestConfig => ({
     method: 'GET',

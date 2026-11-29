@@ -171,15 +171,16 @@ export interface ReviewPerson {
   restricted: boolean
 }
 
-/** Someone on unsure beatmaps of whom it isn't known what mode they nominated in a year */
-export interface UnknownNominator extends ReviewPerson {
-  year: number
-  /** Unsure beatmaps of that year they nominated */
+/** Someone on unsure beatmaps whose modes are worth a look: unknown, or several of them */
+export interface NominatorModes extends ReviewPerson {
+  /** Unsure beatmaps they nominated */
   beatmaps: number
-  /** The modes of those beatmaps, to choose from */
+  /** The modes they count as nominating now, empty when unknown */
   gamemodes: Gamemode[]
-  /** Their beatmaps with one mode that year */
+  /** Their beatmaps with one mode, by mode */
   single: {gamemode: Gamemode, count: number}[]
+  /** The NAT confirmed their modes */
+  confirmed: boolean
 }
 
 /** What filling in the nominators of unsure beatmaps did */

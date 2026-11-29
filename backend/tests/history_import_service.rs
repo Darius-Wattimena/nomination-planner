@@ -909,7 +909,7 @@ async fn should_fill_in_unsure_beatmaps_from_single_mode_ones_and_what_the_nat_c
     for (id, name) in [
         ("1", "Osu BAT"),
         ("2", "Catch BAT"),
-        ("3", "Other"),
+        ("3", "Hybrid BAT"),
         ("4", "Unknown BAT"),
     ] {
         planner.user(id, name, &[]).await;
@@ -934,9 +934,16 @@ async fn should_fill_in_unsure_beatmaps_from_single_mode_ones_and_what_the_nat_c
         .await;
     planner
         .save(ranked(
+            "15",
+            vec![nominated(Gamemode::Taiko, &["3"], false)],
+        ))
+        .await;
+    planner
+        .save(ranked(
             "13",
             vec![
-                nominated(Gamemode::Osu, &["1", "2"], true),
+                nominated(Gamemode::Osu, &["1", "3"], true),
+                nominated(Gamemode::Taiko, &[], true),
                 nominated(Gamemode::Fruits, &[], true),
             ],
         ))
@@ -946,7 +953,7 @@ async fn should_fill_in_unsure_beatmaps_from_single_mode_ones_and_what_the_nat_c
             "14",
             vec![
                 nominated(Gamemode::Osu, &["4", "1"], true),
-                nominated(Gamemode::Taiko, &[], true),
+                nominated(Gamemode::Mania, &[], true),
             ],
         ))
         .await;
@@ -955,28 +962,29 @@ async fn should_fill_in_unsure_beatmaps_from_single_mode_ones_and_what_the_nat_c
 
     assert_eq!(1, filled.resolved);
     assert_eq!(1, filled.left);
+    // The hybrid nominator is on both of their gamemodes
     assert_eq!(
         vec![
-            nominated(Gamemode::Osu, &["1"], false),
-            nominated(Gamemode::Fruits, &["2"], false)
+            nominated(Gamemode::Osu, &["1", "3"], false),
+            nominated(Gamemode::Taiko, &["3"], false),
+            nominated(Gamemode::Fruits, &[], false),
         ],
         planner.stored("13").gamemodes.to_vec()
     );
-    let unknown = test.service.find_unknown_nominators().await.unwrap();
-    assert_eq!(1, unknown.len());
+    let list = test.service.find_nominator_modes().await.unwrap();
+    assert_eq!(1, list.len());
     assert_eq!(
-        (Id::from("4"), 2012, 1),
+        (Id::from("4"), 1, Vec::<Gamemode>::new()),
         (
-            unknown[0].user_id.clone(),
-            unknown[0].year,
-            unknown[0].beatmaps
+            list[0].user_id.clone(),
+            list[0].beatmaps,
+            list[0].gamemodes.clone()
         )
     );
-    assert_eq!(vec![Gamemode::Osu, Gamemode::Taiko], unknown[0].gamemodes);
 
     let filled = test
         .service
-        .confirm_mode(&Id::from("4"), 2012, Gamemode::Taiko)
+        .confirm_modes(&Id::from("4"), &[Gamemode::Mania])
         .await
         .unwrap();
 
@@ -984,13 +992,13 @@ async fn should_fill_in_unsure_beatmaps_from_single_mode_ones_and_what_the_nat_c
     assert_eq!(
         vec![
             nominated(Gamemode::Osu, &["1"], false),
-            nominated(Gamemode::Taiko, &["4"], false)
+            nominated(Gamemode::Mania, &["4"], false)
         ],
         planner.stored("14").gamemodes.to_vec()
     );
     assert!(
         test.service
-            .find_unknown_nominators()
+            .find_nominator_modes()
             .await
             .unwrap()
             .is_empty()

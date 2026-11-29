@@ -16,7 +16,7 @@ pub struct HistoryImportStore {
     confirmed: Collection<Document>,
 }
 
-const CONFIRMED: &str = "historyConfirmedModes";
+const CONFIRMED: &str = "historyNominatorModes";
 const PROGRESS: &str = "historyImport";
 const GUESSES: &str = "historyGuesses";
 const NOMINATIONS: &str = "historyNominations";
@@ -107,32 +107,25 @@ impl HistoryImportStore {
         })
     }
 
-    /// The gamemode the NAT confirmed a nominator only nominated in a year, of the beatmaps from before osu! kept it
-    pub async fn find_confirmed_modes(&self) -> Result<Vec<(Id, i32, Gamemode)>> {
+    /// The gamemodes the NAT confirmed a nominator nominated, of the beatmaps from before osu! kept it
+    pub async fn find_confirmed_modes(&self) -> Result<Vec<(Id, Vec<Gamemode>)>> {
         field::all(&self.confirmed)
             .await?
             .iter()
             .map(|document| {
                 Ok((
-                    field::id(document, "userId")?,
-                    field::int(document, "year", 0)?,
-                    field::named(document, "gamemode")?,
+                    field::id(document, "_id")?,
+                    field::parsed_list(document, "gamemodes")?,
                 ))
             })
             .collect()
     }
 
-    pub async fn save_confirmed_mode(
-        &self,
-        user_id: &Id,
-        year: i32,
-        gamemode: Gamemode,
-    ) -> Result<()> {
-        let key = format!("{user_id}:{year}");
+    pub async fn save_confirmed_modes(&self, user_id: &Id, gamemodes: &[Gamemode]) -> Result<()> {
         self.confirmed
             .replace_one(
-                doc! { "_id": &key },
-                doc! { "_id": &key, "userId": user_id.to_string(), "year": year, "gamemode": gamemode.as_str() },
+                doc! { "_id": user_id.to_string() },
+                doc! { "_id": user_id.to_string(), "gamemodes": field::names(gamemodes.iter()) },
             )
             .upsert(true)
             .await?;
