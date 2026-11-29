@@ -104,11 +104,17 @@ jobs:
         run: |
           aws elasticbeanstalk update-environment --environment-name "$ENVIRONMENT" --version-label "$VERSION"
           aws elasticbeanstalk wait environment-updated --environment-names "$ENVIRONMENT"
-          health=$(aws elasticbeanstalk describe-environments --environment-names "$ENVIRONMENT" \
-            --query "Environments[0].[VersionLabel,Health]" --output text)
-          echo "Running: $health"
-          [[ "$health" == "$VERSION"* ]] || { echo "Beanstalk did not take the new version"; exit 1; }
-          [[ "$health" != *Red ]] || { echo "Beanstalk runs the new version, but it is not healthy"; exit 1; }
+          # Its health still shows the restart for a while after the update, so it gets 5 minutes to turn healthy
+          for attempt in $(seq 30); do
+            health=$(aws elasticbeanstalk describe-environments --environment-names "$ENVIRONMENT" \
+              --query "Environments[0].[VersionLabel,Health]" --output text)
+            echo "Running: $health"
+            [[ "$health" == "$VERSION"* ]] || { echo "Beanstalk did not take the new version"; exit 1; }
+            [[ "$health" == *Green || "$health" == *Yellow ]] && exit 0
+            sleep 10
+          done
+          echo "Beanstalk runs the new version, but it did not turn healthy"
+          exit 1
 
       # Only when the backend's deploy itself failed, not when it was cancelled or the version couldn't be added. The website
       # isn't deployed then.
