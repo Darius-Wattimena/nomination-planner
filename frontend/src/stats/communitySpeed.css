@@ -1,23 +1,4 @@
-/* The community and speed tabs, on top of analytics.css */
-
-/* A band from the 25th to the 75th percentile with the median as a thick mark */
-.tr-slot { position: absolute; inset: 0; display: flex; justify-content: center; pointer-events: none; }
-.tr-band, .tr-middle { position: absolute; width: calc(100% - 2px); max-width: 24px; }
-.tr-band { border-radius: 3px; background: color-mix(in srgb, var(--series) 30%, transparent); }
-.tr-middle { height: 3px; translate: 0 50%; border-radius: 2px; background: var(--series); }
-.tr-slot[data-unfinished] > span { opacity: .55; }
-.tr-key-band, .tr-key-middle { display: inline-block; width: 14px; border-radius: 2px; }
-.tr-key-band { height: 11px; background: color-mix(in srgb, var(--series) 30%, transparent); }
-.tr-key-middle { height: 3px; background: var(--series); }
-
-/* Lines with dots, the second one dashed with square dots */
-.tr-paths path { stroke: var(--series); stroke-width: 2.5; }
-.tr-paths path[data-series="1"] { stroke: var(--series-2); stroke-dasharray: 5 4; }
-.tr-dot { position: absolute; left: 50%; z-index: 1; width: 8px; height: 8px; translate: -50% 50%; border-radius: 50%; background: var(--series); pointer-events: none; }
-.tr-dot[data-series="1"] { border-radius: 1px; background: var(--series-2); }
-.tr-dot[data-unfinished] { opacity: .55; }
-.tr-key-line { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--series); }
-.tr-key-line[data-series="1"] { border-top: 3px dashed var(--series-2); }
+/* The community tab, on top of analytics.css */
 
 /* Columns always full, split by mode with a thin line between the parts */
 .column-bar.tr-stack { display: flex; flex-direction: column-reverse; height: 100%; overflow: hidden; background: none; }
@@ -40,5 +21,3 @@
 /* A figure per mode */
 .cs-modes dt { display: flex; align-items: center; gap: 6px; }
 
-/* Small multiples of lines */
-.an-multiple .tr-dot { width: 6px; height: 6px; }

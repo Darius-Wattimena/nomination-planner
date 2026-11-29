@@ -3,8 +3,7 @@ import {lazy, Suspense} from "react";
 import {Link, Route, Routes, useLocation} from 'react-router';
 import PageHeader from "./ui/PageHeader";
 import Shell from "./ui/Shell";
-import {useTitle} from "./ui/useTitle";
-import {EmptyState, Loading, LoginButton, Unreachable} from "./ui/States";
+import {EmptyState, Loading, Unreachable} from "./ui/States";
 import {useSession, useSessionKnown, useSessionUnreachable} from "./utils/session";
 
 const Home = lazy(() => import("./pages/Home"));
@@ -14,6 +13,7 @@ const Team = lazy(() => import("./pages/Team"));
 const Statistics = lazy(() => import("./pages/Statistics"));
 const Archive = lazy(() => import("./pages/Archive"));
 const Admin = lazy(() => import("./pages/Admin"));
+const Welcome = lazy(() => import("./pages/Welcome"));
 
 export default function AppRoutes() {
   return (
@@ -37,25 +37,17 @@ export default function AppRoutes() {
   )
 }
 
+/** Asks to log in with the same page as the home page, coming back here afterwards */
 function RequireAuth({children}: {children: ReactNode}) {
   const session = useSession()
   const known = useSessionKnown()
   const unreachable = useSessionUnreachable()
   const location = useLocation()
-  const asking = !session?.user && known && !unreachable
-  // What is shown otherwise sets its own
-  useTitle(asking ? "Log in to continue" : undefined)
 
   if (session?.user) return <>{children}</>
   if (!known) return <Loading/>
   if (unreachable) return <Unreachable/>
-
-  return (
-    <EmptyState title="Log in to continue">
-      <p className="muted">This page is only available to logged-in osu! users.</p>
-      <LoginButton returnTo={location.pathname + location.search}/>
-    </EmptyState>
-  )
+  return <Welcome returnTo={location.pathname + location.search}/>
 }
 
 function NotFound() {

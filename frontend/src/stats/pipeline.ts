@@ -4,14 +4,12 @@ import {inProgress} from "../utils/involvement";
 import {spots} from "../utils/nominations";
 import {canNominate, isMissing} from "../utils/users";
 import type {Stage} from "../utils/workflow";
-import {ageInDays, byOldest, lookingForNominator, stageOf, STAGES, toDate} from "../utils/workflow";
+import {ageInDays, stageOf, STAGES, toDate} from "../utils/workflow";
 import {median} from "./stats";
 
 type Counts = Record<Gamemode, number>
 
 const noCounts = (): Counts => Object.fromEntries(GAMEMODES.map(it => [it, 0])) as Counts
-
-export const ofMode = (maps: Beatmap[], mode?: Gamemode) => mode ? maps.filter(map => map.gamemodes.some(it => it.gamemode === mode)) : maps
 
 export interface StageCount {
   id: Exclude<Stage, "archived">
@@ -23,16 +21,7 @@ export interface StageCount {
   modes: Counts
   /** Median days since the last update */
   days?: number
-  /** How many waited <1w, 1-4w, 1-3mo and 3mo+ since their last update */
-  ages: number[]
 }
-
-export const AGE_BUCKETS: {label: string, short: string, below: number}[] = [
-  {label: "Less than a week", short: "<1w", below: 7},
-  {label: "1 to 4 weeks", short: "1-4w", below: 28},
-  {label: "1 to 3 months", short: "1-3mo", below: 90},
-  {label: "3 months or more", short: "3mo+", below: Infinity}
-]
 
 /** Where beatmaps wait, with how long since their last update. A sync sets that to the date on osu!. */
 export function stages(maps: Beatmap[], now = Date.now()): StageCount[] {
@@ -41,9 +30,7 @@ export function stages(maps: Beatmap[], now = Date.now()): StageCount[] {
     const modes = noCounts()
     own.forEach(map => map.gamemodes.forEach(it => modes[it.gamemode]++))
     const known = own.filter(it => toDate(it.dateUpdated)).map(it => ageInDays(it, now))
-    const ages = AGE_BUCKETS.map(() => 0)
-    known.forEach(days => ages[AGE_BUCKETS.findIndex(it => days < it.below)]++)
-    return {...stage, count: own.length, modes, days: median(known), ages}
+    return {...stage, count: own.length, modes, days: median(known)}
   })
 }
 
@@ -78,7 +65,3 @@ export function supply(maps: Beatmap[], nominators: User[] | undefined, mode: Ga
   return {mode, open: openSpotsIn(maps, mode), team: team?.length, free: team?.filter(it => inProgress(maps, it.osuId) === 0).length}
 }
 
-/** The beatmaps with an open spot that have waited the longest since their last update */
-export function longestWaiting(maps: Beatmap[], mode?: Gamemode, count = 10) {
-  return lookingForNominator(maps, mode).filter(it => toDate(it.map.dateUpdated)).sort((a, b) => byOldest(a.map, b.map)).slice(0, count)
-}

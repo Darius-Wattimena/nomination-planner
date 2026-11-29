@@ -1,11 +1,9 @@
 import {lazy, Suspense, useMemo} from "react";
 import {useSearchParams} from "react-router";
-import {useOpenMap} from "../beatmaps/useOpenMap";
-import MapView from "../beatmaps/MapView";
 import {GAMEMODE_NAMES} from "../Constants";
 import {useRanked} from "../resources/ranked";
-import Columns, {Table} from "../stats/Columns";
-import {combinations, debuts, firstsOf, network, nominatorsOf, rankedDate, summarize} from "../stats/stats";
+import Columns from "../stats/Columns";
+import {firstsOf, network, rankedDate, summarize} from "../stats/stats";
 import type {Unit} from "../stats/range";
 import {useScope} from "../stats/useScope";
 import {autoUnit, buckets, count, dailyAverage, parseRange, unitFor, UNITS} from "../stats/range";
@@ -14,24 +12,17 @@ import {Figures, Highlights, YearTable} from "../stats/Years";
 import Multiples from "../stats/Multiples";
 import {modeParam} from "../utils/query";
 import {boards, scores} from "../stats/boards";
-import Cover from "../ui/Cover";
-import {People} from "../ui/Person";
-import ModeIcon, {ModeSwitch} from "../ui/ModeIcon";
+import {ModeSwitch} from "../ui/ModeIcon";
 import PageHeader from "../ui/PageHeader";
 import {EmptyState, Loading} from "../ui/States";
-import {displayName} from "../utils/users";
 
 // Only loaded for the tab that shows them
 const Constellation = lazy(() => import("../stats/Constellation"))
 const Leaderboards = lazy(() => import("../stats/Leaderboards"))
-const Pipeline = lazy(() => import("../stats/PipelineTab"))
-const Speed = lazy(() => import("../stats/SpeedTab"))
 const Community = lazy(() => import("../stats/CommunityTab"))
 
 const TABS = [
   {id: "overview", label: "Overview"},
-  {id: "pipeline", label: "Pipeline"},
-  {id: "speed", label: "Speed"},
   {id: "community", label: "Community"},
   {id: "constellation", label: "Constellation"},
   {id: "leaderboards", label: "Leaderboards"}
@@ -40,7 +31,6 @@ const TABS = [
 export default function Statistics() {
   const {maps, error, retry} = useRanked()
   const [params, setParams] = useSearchParams()
-  const {selected, open, close} = useOpenMap()
   const tab = TABS.find(it => it.id === params.get("view"))?.id ?? "overview"
   const chosen = modeParam(params.get("mode"))
   const mode = chosen === "all" ? undefined : chosen
@@ -64,21 +54,11 @@ export default function Statistics() {
   const list = useMemo(() => buckets(range, unit), [range, unit])
   const columns = useMemo(() => count(list, scope, rankedDate), [list, scope])
   const trend = useMemo(() => unit === "day" ? dailyAverage(range, ofMode, rankedDate) : undefined, [unit, range, ofMode])
-  const combos = useMemo(() => combinations(scope), [scope])
-  // Whether it is a debut depends on everything the mapper ever ranked
-  const everyDebut = useMemo(() => debuts(maps ?? []), [maps])
-  const newMappers = useMemo(() => {
-    const shown = new Set(scope)
-    return everyDebut.filter(it => shown.has(it))
-  }, [everyDebut, scope])
-
   const firsts = useMemo(() => firstsOf(maps ?? []), [maps])
-  const live = tab === "pipeline"
   const ranking = useMemo(() => tab === "leaderboards" ? boards(scores(scope, firsts, mode)) : undefined, [tab, scope, firsts, mode])
 
   const summary = useMemo(() => summarize(scope, firsts, mode), [scope, firsts, mode])
   const earlier = useMemo(() => previousScope && summarize(previousScope, firsts, mode), [previousScope, firsts, mode])
-  const hybrids = useMemo(() => scope.filter(it => it.gamemodes.length > 1).length, [scope])
   const undated = useMemo(() => ofMode.filter(it => !rankedDate(it)).length, [ofMode])
   const what = mode ? GAMEMODE_NAMES[mode] : "all modes"
 
@@ -96,12 +76,10 @@ export default function Statistics() {
         {TABS.map(it => <button key={it.id} aria-current={tab === it.id ? "page" : undefined} onClick={() => update({view: it.id})}>{it.label}</button>)}
       </nav>
 
-      {live && <Suspense fallback={<Loading/>}><Pipeline mode={mode} onOpen={open}/></Suspense>}
-
-      {!live && error && <p className="alert alert-error" role="alert">Could not load the statistics. <button className="link" onClick={retry}>Try again</button></p>}
-      {!live && !maps && !error && <Loading/>}
-      {!live && maps && scope.length === 0 && <EmptyState title="Nothing ranked here yet"><p className="muted">Try another mode or period.</p></EmptyState>}
-      {!live && scope.length > 0 &&
+      {error && <p className="alert alert-error" role="alert">Could not load the statistics. <button className="link" onClick={retry}>Try again</button></p>}
+      {!maps && !error && <Loading/>}
+      {maps && scope.length === 0 && <EmptyState title="Nothing ranked here yet"><p className="muted">Try another mode or period.</p></EmptyState>}
+      {scope.length > 0 &&
         <>
           {tab === "overview" && <>
           <Figures summary={summary} before={earlier} than={before?.label}/>
@@ -119,10 +97,6 @@ export default function Statistics() {
           }}/>}
 
           </>}
-          {tab === "speed" && <Suspense fallback={<Loading/>}>
-            <Speed scope={scope} all={ofMode} list={list} unit={unit} before={before} mode={mode} onOpen={open}/>
-          </Suspense>}
-
           {tab === "community" && <Suspense fallback={<Loading/>}>
             <Community scope={scope} all={ofMode} debuts={firsts} range={range} list={list} unit={unit} before={before} mode={mode}/>
           </Suspense>}
@@ -139,49 +113,8 @@ export default function Statistics() {
             {ranking && <Suspense fallback={<Loading/>}><Leaderboards boards={ranking}/></Suspense>}
           </section>}
 
-          {tab === "overview" && <div className="stat-pair">
-            {newMappers.length > 0 &&
-              <section className="stat">
-                <h2>First ranked beatmaps</h2>
-                <p className="muted">Mappers who got their first one through the planner</p>
-                <ul className="debuts">
-                  {newMappers.slice(0, 8).map(map => (
-                    <li key={map.osuId} className="debut">
-                      <span className="map-thumb"><Cover id={map.osuId} size="card"/></span>
-                      <span className="map-name"><button className="map-open" onClick={() => open(map.osuId)}>{displayName(map.mapper)}</button><span className="muted">{map.title}</span>
-                        <span className="debut-by"><People users={nominatorsOf(map)}/><span>{names(nominatorsOf(map).map(it => displayName(it)))}</span></span>
-                      </span>
-                      <span className="age">{rankedDate(map)?.toLocaleDateString("en", {month: "short", year: "numeric"})}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            }
-            {combos.length > 0 &&
-              <section className="stat">
-                <h2>Hybrids</h2>
-                <p className="muted">{hybrids} of {scope.length} beatmaps have more than one mode</p>
-                <ul className="bars">
-                  {combos.slice(0, 7).map(it => (
-                    <li key={it.key} title={`${it.label}: ${it.count}`}>
-                      <span className="bars-name" role="img" aria-label={it.label}>{it.modes.map(own => <ModeIcon key={own} mode={own}/>)}</span>
-                      <span className="bars-track"><span style={{width: `${it.count / combos[0].count * 100}%`}}/></span>
-                      <span className="bars-value">{it.count}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Table head={["Modes", "Ranked"]} rows={combos.map(it => [it.label, it.count])}/>
-              </section>
-            }
-          </div>}
         </>
       }
-      <MapView id={selected} ids={newMappers.slice(0, 8).map(it => it.osuId)} onOpen={open} onClose={close}/>
     </div>
   )
-}
-
-function names(all: string[]) {
-  if (all.length > 3) return `${all.slice(0, 2).join(", ")} and ${all.length - 2} others`
-  return all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}` : all.join()
 }

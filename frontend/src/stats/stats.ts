@@ -1,6 +1,6 @@
-import {GAMEMODE_NAMES, GAMEMODES} from "../Constants";
+import {GAMEMODES} from "../Constants";
 import type {Beatmap, Gamemode, User} from "../models/Types";
-import {isMissing, sortedModes} from "../utils/users";
+import {isMissing} from "../utils/users";
 import {toDate} from "../utils/workflow";
 
 export interface Column {
@@ -142,20 +142,6 @@ export function network(maps: Beatmap[], only: Gamemode | undefined) {
       .map((it): Link => ({...it, mode: GAMEMODES.reduce((best, mode) => (it.modes[mode] ?? 0) > (it.modes[best] ?? 0) ? mode : best)}))
       .sort((a, b) => b.count - a.count)
   }
-}
-
-export function combinations(maps: Beatmap[]) {
-  const counts = new Map<string, {modes: Gamemode[], count: number}>()
-  maps.filter(it => it.gamemodes.length > 1).forEach(map => {
-    const modes = sortedModes(map).map(it => it.gamemode)
-    const key = modes.join()
-    const known = counts.get(key)
-    if (known) known.count++
-    else counts.set(key, {modes, count: 1})
-  })
-  return Array.from(counts.values())
-    .sort((a, b) => b.count - a.count)
-    .map(it => ({...it, key: it.modes.join(), label: it.modes.map(mode => GAMEMODE_NAMES[mode]).join(" + ")}))
 }
 
 /** The first ranked beatmap of every mapper, the latest debut first */

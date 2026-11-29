@@ -36,14 +36,15 @@ export default function Admin() {
   return (
     <div className="page">
       <PageHeader title="Admin" subtitle="Only visible to the NAT"/>
-      <Health/>
       <SyncWaiting key={started}/>
+      {/* One grid, so every card in a row is as tall as the others */}
       <div className="cards">
+        <Health/>
         <SyncBeatmaps onStarted={onStarted}/>
-        <SyncUsers onStarted={onStarted}/>
         <SyncFromOsu onStarted={onStarted}/>
+        <SyncUsers onStarted={onStarted}/>
+        {isDeveloper(session) && <Developer/>}
       </div>
-      {isDeveloper(session) && <Developer/>}
     </div>
   )
 }
@@ -175,7 +176,7 @@ function SyncWaiting() {
     }
   }, [])
 
-  return waiting ? <p className="muted" role="status">{waiting} still waiting to be synced.</p> : null
+  return waiting ? <p className="muted sync-waiting" role="status">{waiting} still waiting to be synced.</p> : null
 }
 
 function SyncUsers({onStarted}: {onStarted: () => void}) {

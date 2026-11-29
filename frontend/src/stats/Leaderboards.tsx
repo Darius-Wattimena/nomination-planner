@@ -1,7 +1,7 @@
 import type {ReactNode} from "react";
 import {useMemo, useState} from "react";
 import {Link} from "react-router";
-import {FaCalendarCheck, FaStopwatch} from "react-icons/fa6";
+import {FaCalendarCheck} from "react-icons/fa6";
 import {GAMEMODE_NAMES} from "../Constants";
 import ModeIcon from "../ui/ModeIcon";
 import {Avatar} from "../ui/Person";
@@ -17,7 +17,7 @@ const SHOWN = 10
 const PER_MODE = 3
 
 /** Icons of the boards that have no badge */
-const ICONS: Record<string, ReactNode> = {speed: <FaStopwatch/>, steady: <FaCalendarCheck/>}
+const ICONS: Record<string, ReactNode> = {steady: <FaCalendarCheck/>}
 
 function Icon({id}: {id: string}) {
   return ICONS[id] ? <span className="board-icon" aria-hidden>{ICONS[id]}</span> : <BoardIcon id={id}/>
@@ -43,8 +43,7 @@ export default function Leaderboards({boards}: {boards: Board[]}) {
   const rest = shown.slice(3)
   const own = board.entries.findIndex(it => it.user.osuId === self)
   // The one right above you, as something to aim for
-  const better = (a: number, b: number) => board.lowerIsBetter ? a < b : a > b
-  const ahead = own > 0 ? board.entries.slice(0, own).reverse().find(it => better(it.value, board.entries[own].value)) : undefined
+  const ahead = own > 0 ? board.entries.slice(0, own).reverse().find(it => it.value > board.entries[own].value) : undefined
   const row = (it: Entry, large?: boolean) =>
     <Row key={it.user.osuId} entry={it} board={board} self={self} large={large} move={moves?.get(it.user.osuId)}/>
 
@@ -73,9 +72,7 @@ export default function Leaderboards({boards}: {boards: Board[]}) {
             {all ? `Show the top ${SHOWN}` : `Show all ${board.entries.length}`}
           </button>
         }
-        {ahead && <p className="muted">{board.lowerIsBetter
-          ? `${board.entries[own].value - ahead.value} ${board.entries[own].value - ahead.value === 1 ? "day" : "days"} faster to catch up with ${displayName(ahead.user)}.`
-          : `${ahead.value - board.entries[own].value} more to catch up with ${displayName(ahead.user)}.`}</p>}
+        {ahead && <p className="muted">{ahead.value - board.entries[own].value} more to catch up with {displayName(ahead.user)}.</p>}
 
         {modes.length > 1 &&
           <section className="board-modes" aria-label={`Top ${PER_MODE} per mode`}>

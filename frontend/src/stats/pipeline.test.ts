@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {BeatmapStatus, Gamemode} from "../models/Types";
 import {beatmap, bn, mode} from "../test/builders";
-import {longestWaiting, ofMode, plannedLoad, stages, supply} from "./pipeline";
+import {plannedLoad, stages, supply} from "./pipeline";
 
 const {Osu, Taiko} = Gamemode
 const now = new Date("2026-06-01T00:00:00Z").getTime()
@@ -16,17 +16,12 @@ const undated = beatmap({osuId: "5", dateUpdated: undefined, gamemodes: [mode(Os
 const maps = [open, hybrid, planned, qualified, undated]
 
 describe("pipeline", () => {
-  it("filters on the mode", () => {
-    expect(ofMode(maps, Taiko)).toEqual([hybrid])
-    expect(ofMode(maps)).toBe(maps)
-  })
-
   it("counts beatmaps per stage and mode, with how long they waited", () => {
     const byId = Object.fromEntries(stages(maps, now).map(it => [it.id, it]))
-    expect(byId.open).toMatchObject({count: 3, days: 22, ages: [1, 0, 1, 0]})
+    expect(byId.open).toMatchObject({count: 3, days: 22})
     expect(byId.open.modes).toMatchObject({[Osu]: 3, [Taiko]: 1})
-    expect(byId.checking).toMatchObject({count: 1, days: 10, ages: [0, 1, 0, 0]})
-    expect(byId.qualified).toMatchObject({count: 1, ages: [0, 0, 0, 1]})
+    expect(byId.checking).toMatchObject({count: 1, days: 10})
+    expect(byId.qualified).toMatchObject({count: 1})
     expect(byId.attention).toMatchObject({count: 0, days: undefined})
   })
 
@@ -39,8 +34,4 @@ describe("pipeline", () => {
     expect(supply(maps, undefined, Taiko)).toEqual({mode: Taiko, open: 0, team: undefined, free: undefined})
   })
 
-  it("finds what waits longest for a nominator", () => {
-    expect(longestWaiting(maps).map(it => it.map.osuId)).toEqual(["2", "1"])
-    expect(longestWaiting(maps, Osu, 1).map(it => it.map.osuId)).toEqual(["2"])
-  })
 })

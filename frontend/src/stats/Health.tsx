@@ -7,7 +7,7 @@ import {MODE_WORDS} from "../utils/query";
 import {plannedLoad, stages as stagesOf, supply} from "./pipeline";
 
 
-/** Where the process needs help, about the work and not about people */
+/** Where the process needs help, about the work and not about people. Two cards, for the grid they are put in */
 export default function Health() {
   const {maps = []} = usePlanner()
   const stages = stagesOf(maps)
@@ -15,7 +15,7 @@ export default function Health() {
   const {slots, people, nominators} = plannedLoad(maps)
 
   return (
-    <div className="health">
+    <>
       <section className="card">
         <h2>Open spots per mode</h2>
         <p className="muted">How many spots are open, and how many nominators the mode has.</p>
@@ -42,7 +42,7 @@ export default function Health() {
           <p>{people} of {nominators} {people === 1 ? "nominator is" : "nominators are"} on half of the {slots} nominations that are planned.</p>
         }
       </section>
-    </div>
+    </>
   )
 }
 

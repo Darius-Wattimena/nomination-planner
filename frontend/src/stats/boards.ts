@@ -1,9 +1,8 @@
 import {GAMEMODES} from "../Constants";
 import type {Beatmap, Gamemode, User} from "../models/Types";
 import {bucketOf} from "./range";
-import {median, nominatorsOf, rankedDate} from "./stats";
+import {nominatorsOf, rankedDate} from "./stats";
 import {isMissing} from "../utils/users";
-import {toDate} from "../utils/workflow";
 
 export interface Entry {
   user: User
@@ -17,8 +16,6 @@ export interface Board {
   title: string
   hint: string
   unit: (value: number) => string
-  /** Like days to ranked, where the lowest is first */
-  lowerIsBetter?: boolean
   entries: Entry[]
 }
 
@@ -29,25 +26,18 @@ export interface Score {
   hybrids: number
   partners: Set<string>
   mappers: Set<string>
-  /** Whole days from added to the planner to ranked, for the beatmaps that know both */
-  waits: number[]
   /** The weeks something got ranked, by the time the week starts */
   weeks: Set<number>
 }
-
-/** Fewer beatmaps that know when they were added say little about how fast someone is */
-export const MIN_WAITS = 5
-const DAY = 86_400_000
 
 export function scores(maps: Beatmap[], firsts: Set<string>, mode?: Gamemode): Score[] {
   const all = new Map<string, Score>()
   maps.forEach(map => {
     nominatorsOf(map, mode).forEach(user => {
-      const score = all.get(user.osuId) ?? {user, maps: 0, firsts: 0, hybrids: 0, partners: new Set(), mappers: new Set(), waits: [], weeks: new Set()}
+      const score = all.get(user.osuId) ?? {user, maps: 0, firsts: 0, hybrids: 0, partners: new Set(), mappers: new Set(), weeks: new Set()}
       all.set(user.osuId, score)
       score.maps++
-      const added = toDate(map.dateAdded), ranked = rankedDate(map)
-      if (added && ranked && ranked >= added) score.waits.push(Math.round((ranked.getTime() - added.getTime()) / DAY))
+      const ranked = rankedDate(map)
       if (ranked) score.weeks.add(bucketOf(ranked, "week").start.getTime())
       score.mappers.add(map.mapper.osuId)
       if (firsts.has(map.osuId)) score.firsts++
@@ -65,11 +55,11 @@ export function scores(maps: Beatmap[], firsts: Set<string>, mode?: Gamemode): S
   return Array.from(all.values()).filter(it => !it.user.restricted)
 }
 
-/** Nothing (undefined) and, unless the lowest is first, zero are left out */
-function rank(all: Score[], valueOf: (score: Score) => number | undefined, lowerIsBetter = false): Entry[] {
+/** Zero is left out */
+function rank(all: Score[], valueOf: (score: Score) => number): Entry[] {
   const sorted = all.map(it => ({user: it.user, value: valueOf(it)}))
-    .filter((it): it is {user: User, value: number} => it.value !== undefined && (lowerIsBetter || it.value > 0))
-    .sort((a, b) => (lowerIsBetter ? a.value - b.value : b.value - a.value) || a.user.username.localeCompare(b.user.username))
+    .filter(it => it.value > 0)
+    .sort((a, b) => b.value - a.value || a.user.username.localeCompare(b.user.username))
   // Sorted, so a shared place is the place of the first one with that value
   let place = 0
   return sorted.map((it, index) => {
@@ -88,8 +78,6 @@ export function boards(all: Score[]): Board[] {
     {id: "partners", title: "Team player", hint: "Nominated with different people", unit: count("nominator", "nominators"), entries: rank(all, it => it.partners.size)},
     {id: "hybrids", title: "Mode hopper", hint: "Hybrids ranked", unit: count("hybrid", "hybrids"), entries: rank(all, it => it.hybrids)},
     {id: "volume", title: "Dedicated", hint: "Beatmaps ranked", unit: count("map", "maps"), entries: rank(all, it => it.maps)},
-    {id: "speed", title: "Quick turnaround", hint: `Median days from added to ranked, at least ${MIN_WAITS} beatmaps`, lowerIsBetter: true,
-      unit: value => value === 0 ? "same day" : count("day", "days")(value), entries: rank(all, it => it.waits.length >= MIN_WAITS ? median(it.waits) : undefined, true)},
     {id: "steady", title: "Steady hand", hint: "Different weeks with something ranked", unit: count("week", "weeks"), entries: rank(all, it => it.weeks.size)}
   ]
 }

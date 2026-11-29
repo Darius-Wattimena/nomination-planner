@@ -8,23 +8,6 @@
 .an-stack { display: flex; min-width: 2px; }
 .bars-track.an-stack > span { min-width: 0; border-radius: 0; background: var(--m, var(--series)); }
 .bars-track.an-stack > span:last-child { border-radius: 0 4px 4px 0; }
-.an-small { font-size: .9375rem; }
-
-/* Older is darker, so the order shows without the colour */
-.an-age { --m: color-mix(in srgb, var(--series) 35%, transparent); }
-.an-age[data-age="1"] { --m: color-mix(in srgb, var(--series) 60%, transparent); }
-.an-age[data-age="2"] { --m: var(--series); }
-.an-age[data-age="3"] { --m: color-mix(in srgb, var(--series) 65%, var(--text)); }
-.legend-dot.an-age, .bars-track.an-stack > .an-age { background: var(--m); }
-
-/* Supply and demand */
-.an-supply { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.an-supply > li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 16px; }
-.an-pair { display: grid; gap: 4px; }
-.an-pair .bars-track { height: 12px; }
-.bars-value.an-pair { font-size: .86rem; line-height: 12px; }
-.legend-dot.an-open { background: var(--series); }
-.an-free > span, .legend-dot.an-free { background: var(--series-2); }
 
 /* Columns made of two parts */
 .column-bar.an-split { display: flex; flex-direction: column; overflow: hidden; background: none; }
@@ -34,14 +17,6 @@
 .an-second { background: var(--series-2); }
 .legend-dot.an-first { background: var(--series); }
 .legend-dot.an-second { background: var(--series-2); }
-
-/* Lists of beatmaps with a value */
-.an-list { display: grid; margin: 0; padding: 0; list-style: none; }
-.an-list > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 8px; margin-inline: -8px; border-bottom: 1px solid var(--line); }
-.an-list > li:hover { background: var(--hover); }
-.an-list .map-name { display: grid; gap: 2px; min-width: 0; }
-.an-list .muted { font-size: .86rem; }
-.an-days { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* A Lorenz curve */
 .an-concentration { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 32px; }

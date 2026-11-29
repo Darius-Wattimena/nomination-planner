@@ -1,24 +1,23 @@
 import type {ReactNode} from "react";
 import {useState} from "react";
-import {Link, useSearchParams} from "react-router";
+import {Link} from "react-router";
 import {FaPlus, FaRegComments} from "react-icons/fa6";
-import logo from "../assets/greaper.png";
 import {useOpenMap} from "../beatmaps/useOpenMap";
 import MapView from "../beatmaps/MapView";
 import {MapRow} from "../beatmaps/MapRow";
 import type {Beatmap, User} from "../models/Types";
 import {usePlanner} from "../resources/planner";
 import PageHeader from "../ui/PageHeader";
-import {useTitle} from "../ui/useTitle";
 import Freshness from "../ui/Freshness";
-import {LoginButton, PlannerStatus, Unreachable} from "../ui/States";
-import {canEdit, useSession, useSessionUnreachable} from "../utils/session";
+import {PlannerStatus} from "../ui/States";
+import {canEdit, useSession} from "../utils/session";
 import type {Part, Tone} from "../utils/workflow";
 import {byOldest, LABELS, OLD_DAYS, splitByAge, stageOf, suggestions, waitingReason} from "../utils/workflow";
 import {involvementOf, summaryOf} from "../utils/involvement";
 import {usePairings} from "../resources/pairings";
 import JoinButton from "../beatmaps/JoinButton";
 import {useAddBeatmap} from "../beatmaps/useAddBeatmap";
+import Welcome from "./Welcome";
 import {discussionUrl} from "../utils/osuLink";
 
 const GROUPS: {id: Part, title: string, hint: string}[] = [
@@ -32,29 +31,6 @@ const GROUPS: {id: Part, title: string, hint: string}[] = [
 export default function Home() {
   const user = useSession()?.user
   return user ? <Workspace user={user}/> : <Welcome/>
-}
-
-function Welcome() {
-  // The backend sends the browser to /login?failed when logging in with osu! didn't work out
-  const loginFailed = useSearchParams()[0].has("failed")
-  const unreachable = useSessionUnreachable()
-  // Unreachable sets its own
-  useTitle(unreachable ? undefined : "Welcome")
-  if (unreachable) return <Unreachable/>
-  return (
-    <div className="welcome">
-      <img src={logo} alt=""/>
-      <h1>Nominate together</h1>
-      <p>See who plans to nominate which beatmap, and which ones are still looking for a nominator.</p>
-      <LoginButton/>
-      {loginFailed &&
-        <p className="alert alert-error" role="alert">Logging in with osu! did not work. Please try again, and contact Greaper if this keeps happening.</p>
-      }
-      <p className="muted">
-        By <a href="https://osu.ppy.sh/users/2369776">Greaper</a>, for <a href="https://osu.ppy.sh/wiki/en/People/Beatmap_Nominators">Beatmap Nominators</a>
-      </p>
-    </div>
-  )
 }
 
 function Workspace({user}: {user: User}) {

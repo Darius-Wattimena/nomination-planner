@@ -39,10 +39,10 @@ function usePolled<T extends {running: boolean}>(config: () => Config, every: nu
 /** Only for the developers: moving ranked beatmaps between planners, and importing the ranked history of osu! */
 export default function Developer() {
   return (
-    <div className="cards">
+    <>
       <ExportImport/>
       <RankedHistory/>
-    </div>
+    </>
   )
 }
 

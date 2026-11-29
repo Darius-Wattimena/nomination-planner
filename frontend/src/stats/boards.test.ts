@@ -51,20 +51,6 @@ describe("more boards", () => {
   const ranked = (osuId: string, added: string, rankedAt: string, ...ids: string[]) =>
     beatmap({osuId, dateAdded: added, dateRanked: rankedAt, gamemodes: [mode(Osu, ...ids.map(id => bn(id)))]})
 
-  it("ranks the fastest median from added to ranked, only with enough beatmaps", () => {
-    const maps = [
-      ...[1, 2, 3, 4, 5].map(day => ranked(`a${day}`, "2026-01-01T00:00:00Z", `2026-01-${String(day * 2 + 1).padStart(2, "0")}T00:00:00Z`, "1")),
-      ...[1, 2, 3, 4, 5].map(day => ranked(`b${day}`, "2026-01-01T00:00:00Z", "2026-01-01T12:00:00Z", "2")),
-      // Only four, so not on the board
-      ...[1, 2, 3, 4].map(day => ranked(`c${day}`, "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z", "3"))
-    ]
-    const speed = boards(scores(maps, new Set())).find(it => it.id === "speed")!
-    expect(speed.lowerIsBetter).toBe(true)
-    // Half a day rounds to 1 day, the median of 2, 4, 6, 8, 10 is 6
-    expect(speed.entries.map(it => [it.user.osuId, it.value, it.place])).toEqual([["2", 1, 1], ["1", 6, 2]])
-    expect(speed.unit(0)).toBe("same day")
-  })
-
   it("counts the different weeks with something ranked", () => {
     const maps = [
       ranked("1", "2026-01-01", "2026-03-02T10:00:00", "1"),

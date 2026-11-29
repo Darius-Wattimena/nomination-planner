@@ -5,12 +5,12 @@ import {MODE_WORDS} from "../utils/query";
 import {Legend} from "./Charts";
 import {Table} from "./Columns";
 import type {ShareColumn} from "./community";
-import {scale, shownLabels} from "./stats";
+import {shownLabels} from "./stats";
 import "./analytics.css";
 import "./communitySpeed.css";
 
 /** A bucket along the bottom of a chart */
-export interface Slot {
+interface Slot {
   key: string
   short: string
   label: string
@@ -63,117 +63,6 @@ function Frame({slots, ticks, top, format, height, label, children, tip, overlay
         {slots.map((slot, index) => <span key={slot.key}>{labels[index] ? slot.short : ""}</span>)}
       </div>
     </>
-  )
-}
-
-export interface BandPoint extends Slot {
-  count: number
-  low?: number
-  middle?: number
-  high?: number
-}
-
-/** The middle per bucket as a thick mark, with the range around it as a lighter bar behind. A bucket without a middle is a gap. */
-export function BandChart({points, label, names, unit, height = 220}: {
-  points: BandPoint[]
-  label: string
-  /** For the low, middle and high values, like ["25th percentile", "Median", "75th percentile"] */
-  names: [string, string, string]
-  /** After a value, like "days" */
-  unit: string
-  height?: number
-}) {
-  const {top, ticks} = scale(Math.max(0, ...points.map(it => it.high ?? 0)))
-  const shown = points.filter(it => it.middle !== undefined)
-  const at = (value: number) => `${value / top * 100}%`
-  return (
-    <figure className="chart">
-      <ul className="an-legend" aria-hidden>
-        <li><span className="tr-key-middle"/>{names[1]}</li>
-        <li><span className="tr-key-band"/>{names[0].replace(" percentile", "")} to {names[2]}</li>
-      </ul>
-      <Frame slots={points} ticks={ticks} top={top} format={String} height={height} label={`${label}. ${shown.length} of ${points.length} have enough beatmaps to show.`}
-             tip={index => {
-               const it = points[index]
-               return it.middle === undefined
-                 ? <span>{it.count === 0 ? "Nothing ranked" : `Only ${it.count}, too few to show`}</span>
-                 : <>
-                   <span>{names[1]}: {it.middle} {unit}</span>
-                   <span>{it.low} to {it.high} {unit}</span>
-                   <span>{it.count} beatmaps</span>
-                 </>
-             }}>
-        {index => {
-          const it = points[index]
-          if (it.middle === undefined || it.low === undefined || it.high === undefined) return null
-          return (
-            <span className="tr-slot" data-unfinished={it.current || undefined}>
-              <span className="tr-band" style={{bottom: at(it.low), height: `max(2px, ${(it.high - it.low) / top * 100}%)`}}/>
-              <span className="tr-middle" style={{bottom: at(it.middle)}}/>
-            </span>
-          )
-        }}
-      </Frame>
-      <Table head={["", names[0], names[1], names[2], "Beatmaps"]}
-             rows={points.map(it => [it.label, it.low ?? dash, it.middle ?? dash, it.high ?? dash, it.count])}/>
-    </figure>
-  )
-}
-
-export interface LineSeries {
-  name: string
-  /** A value or a gap for every bucket */
-  values: (number | undefined)[]
-}
-
-/** One or two lines with a dot on every value, broken where there is a gap. The second line is dashed with square dots. */
-export function LineChart({slots, series, label, height = 180, share, unit = "", counts, table = true}: {
-  slots: Slot[]
-  series: LineSeries[]
-  label: string
-  height?: number
-  /** The values are shares from 0 to 1, drawn as percentages up to 100% */
-  share?: boolean
-  /** After a value that isn't a share, like "days" */
-  unit?: string
-  /** How many beatmaps every bucket has, said in the tooltip and the table */
-  counts?: number[]
-  table?: boolean
-}) {
-  const highest = Math.max(0, ...series.flatMap(it => it.values.map(value => value ?? 0)))
-  const {top, ticks} = share ? {top: 1, ticks: [0, .25, .5, .75, 1]} : scale(highest)
-  const format = (value: number | undefined) => value === undefined ? dash : share ? percent(value) : `${Math.round(value * 10) / 10}`
-  const path = (values: (number | undefined)[]) => values.map((value, index) =>
-    value === undefined ? "" : `${index === 0 || values[index - 1] === undefined ? "M" : "L"}${index + .5},${top - value}`).join(" ")
-
-  return (
-    <figure className="chart">
-      {series.length > 1 &&
-        <ul className="an-legend" aria-hidden>
-          {series.map((it, index) => <li key={it.name}><span className="tr-key-line" data-series={index}/>{it.name}</li>)}
-        </ul>
-      }
-      <Frame slots={slots} ticks={ticks} top={top} format={value => share ? percent(value) : String(value)} height={height} label={label}
-               tip={index => <>
-                 {series.map(it => <span key={it.name}>{series.length > 1 && `${it.name}: `}{format(it.values[index])}{!share && it.values[index] !== undefined && ` ${unit}`}</span>)}
-                 {counts && <span>{counts[index]} beatmaps</span>}
-               </>}
-             overlay={
-               <svg className="columns-line tr-paths" viewBox={`0 0 ${Math.max(1, slots.length)} ${top}`} preserveAspectRatio="none" aria-hidden>
-                 {series.map((it, which) => <path key={it.name} d={path(it.values)} data-series={which} vectorEffect="non-scaling-stroke"/>)}
-               </svg>
-             }>
-          {index => series.map((it, which) => {
-            const value = it.values[index]
-            return value === undefined ? null :
-              <span key={it.name} className="tr-dot" data-series={which} data-unfinished={slots[index].current || undefined} style={{bottom: `${value / top * 100}%`}}/>
-          })}
-      </Frame>
-      {table &&
-        <Table head={["", ...series.map(it => it.name), ...(counts ? ["Beatmaps"] : [])]}
-               rows={slots.map((slot, index) => [slot.label, ...series.map(it => format(it.values[index])), ...(counts ? [counts[index]] : [])])}/>
-      }
-    </figure>
   )
 }
 
