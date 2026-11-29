@@ -6,7 +6,6 @@ import {GAMEMODE_NAMES, GAMEMODES} from "../Constants";
 import {Gamemode} from "../models/Types";
 import ModeIcon from "../ui/ModeIcon";
 import {Avatar} from "../ui/Person";
-import {Table} from "./Columns";
 import type {Camera, Network, Point, Size, Star} from "./sky";
 import {backbone, BACKBONE, findStars, firstTogether, firstYears, fit, groupsOf, isVisible, largest, layout, newPairs, pairKey, pan, partnersOf, placeNames, radius, share, shares, starScale, steps, timeline, toScreen, upTo, yearColour, zoomAt} from "./sky";
 import type {Link} from "./stats";
@@ -552,8 +551,6 @@ export default function Constellation({data}: {data: Network}) {
         {fresh.size > 0 && " Dashed lines are pairs who ranked their first beatmap together in this period."}
         {" "}Select someone to see everyone they ranked with.
       </p>
-      <Table head={["Pair", "Modes", "Ranked together"]} rows={data.links.slice(0, 40).map(it =>
-        [`${nameOf(it.a)} and ${nameOf(it.b)}`, modeNames(it.modes), it.count])}/>
     </figure>
   )
 }

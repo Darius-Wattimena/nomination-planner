@@ -3,7 +3,6 @@ import type {ReactNode} from "react";
 import {GAMEMODE_NAMES} from "../Constants";
 import {MODE_WORDS} from "../utils/query";
 import {Legend} from "./Charts";
-import {Table} from "./Columns";
 import type {ShareColumn} from "./community";
 import {shownLabels} from "./stats";
 import "./analytics.css";
@@ -90,8 +89,6 @@ export function ShareColumns({columns, label, height = 200}: {columns: ShareColu
           )
         }}
       </Frame>
-      <Table head={["", "Nominations", ...modes.map(it => GAMEMODE_NAMES[it])]}
-             rows={columns.map(column => [column.label, column.value, ...modes.map(mode => column.value === 0 ? dash : percent(share(column, column.parts.find(it => it.mode === mode)?.value ?? 0)))])}/>
     </figure>
   )
 }

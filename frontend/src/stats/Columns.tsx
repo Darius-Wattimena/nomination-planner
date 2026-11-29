@@ -61,21 +61,6 @@ export default function Columns({columns, unit, label, unfinished, height = 220,
       <div className="columns-labels" aria-hidden>
         {columns.map((column, index) => <span key={column.key}>{labels[index] ? column.short : ""}</span>)}
       </div>
-      <Table head={line ? ["", unit, lineName] : ["", unit]} rows={columns.map((it, index) => line ? [it.label, it.value, round(line[index])] : [it.label, it.value])}/>
     </figure>
-  )
-}
-
-export function Table({head, rows}: {head: string[], rows: (string | number)[][]}) {
-  return (
-    <details className="chart-table">
-      <summary>Show as table</summary>
-      <div>
-        <table>
-          <thead><tr>{head.map((it, index) => <th key={index} scope="col">{it}</th>)}</tr></thead>
-          <tbody>{rows.map((row, index) => <tr key={index}>{row.map((it, cell) => cell === 0 ? <th key={cell} scope="row">{it}</th> : <td key={cell}>{it}</td>)}</tr>)}</tbody>
-        </table>
-      </div>
-    </details>
   )
 }

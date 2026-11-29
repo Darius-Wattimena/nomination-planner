@@ -3,7 +3,6 @@ import {FaMagnifyingGlass} from "react-icons/fa6";
 import type {Pairing} from "../models/Types";
 import {useRanked} from "../resources/ranked";
 import {displayName} from "../utils/users";
-import {Table} from "./Columns";
 import {insights, knownNominators, monthly} from "./insights";
 import {scale} from "./stats";
 import "./insights.css";
@@ -123,7 +122,6 @@ function Paired({label, names, series}: {label: string, names: [string, string],
       <div className="columns-labels" aria-hidden>
         {a.map(column => <span key={column.key}>{column.label.slice(0, 3)}</span>)}
       </div>
-      <Table head={["", names[0], names[1]]} rows={a.map((it, index) => [it.label, it.value, b[index].value])}/>
     </figure>
   )
 }

@@ -610,12 +610,6 @@ textarea { width: 100%; resize: vertical; }
 .tooltip { position: absolute; top: 0; z-index: 2; display: grid; padding: 8px 12px; border-radius: var(--r); background: var(--text); color: var(--bg); font-size: .86rem; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow); }
 .tooltip[data-side="right"] { translate: 16px 0; }
 .tooltip[data-side="left"] { translate: calc(-100% - 16px) 0; }
-.chart-table { margin-top: 16px; }
-.chart-table summary { width: max-content; color: var(--muted); font-size: .86rem; cursor: pointer; }
-.chart-table > div { max-height: 300px; overflow: auto; margin-top: 8px; }
-.chart-table table { border-collapse: collapse; font-size: .86rem; }
-.chart-table th, .chart-table td { padding: 4px 24px 5px 0; border-bottom: 1px solid var(--line); font-weight: 400; text-align: left; }
-.chart-table td { text-align: right; font-variant-numeric: tabular-nums; }
 .sky { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
 .sky-frame { position: relative; height: min(620px, 70vh); min-height: 320px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r); background: var(--bar); }
 /* The page doesn't scroll while moving the sky with a finger */

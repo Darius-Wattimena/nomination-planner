@@ -1,7 +1,6 @@
 import type {CSSProperties, KeyboardEvent} from "react";
 import {useMemo, useState} from "react";
 import {useRanked} from "../resources/ranked";
-import {Table} from "./Columns";
 import type {Day, Week} from "./insights";
 import {heatmap, level, nominatedBy} from "./insights";
 import {rankedDate} from "./stats";
@@ -110,7 +109,6 @@ export default function ActivityHeatmap({id, self}: {id: string, self: boolean})
             Less{[0, 1, 2, 3, 4].map(it => <span key={it} className="heatmap-cell" data-level={it}/>)}More
           </p>
         </div>
-        <Table head={["Day", "ranked"]} rows={days.filter((it): it is Day => !!it && it.count > 0).reverse().map(it => [long(it.date), it.count])}/>
       </figure>
     </section>
   )

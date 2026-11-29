@@ -3,7 +3,6 @@ import type {ReactNode} from "react";
 import {GAMEMODE_NAMES} from "../Constants";
 import type {Gamemode} from "../models/Types";
 import {MODE_WORDS} from "../utils/query";
-import {Table} from "./Columns";
 import {scale, shownLabels} from "./stats";
 import "./analytics.css";
 
@@ -36,7 +35,6 @@ export function ModeBars({rows, label}: {rows: StackedRow[], label: string}) {
           </li>
         ))}
       </ul>
-      <Table head={["", "Beatmaps", ...modes.map(it => GAMEMODE_NAMES[it])]} rows={rows.map(row => [row.name, row.total, ...modes.map(mode => row.parts.find(it => it.mode === mode)?.value ?? 0)])}/>
     </figure>
   )
 }
@@ -104,7 +102,6 @@ export function SplitColumns({columns, names, label, height = 200}: {columns: Sp
       <div className="columns-labels" aria-hidden>
         {columns.map((column, index) => <span key={column.key}>{labels[index] ? column.short : ""}</span>)}
       </div>
-      <Table head={["", names[0], names[1]]} rows={columns.map(it => [it.label, it.first, it.second])}/>
     </figure>
   )
 }
@@ -113,7 +110,6 @@ export function SplitColumns({columns, names, label, height = 200}: {columns: Sp
 export function Lorenz({points, label}: {points: {x: number, y: number}[], label: string}) {
   const size = 160
   const path = points.map((it, index) => `${index === 0 ? "M" : "L"}${(it.x * size).toFixed(1)},${(size - it.y * size).toFixed(1)}`).join(" ")
-  const percent = (value: number) => `${Math.round(value * 100)}%`
   return (
     <figure className="chart an-lorenz">
       <svg viewBox={`-1 -1 ${size + 2} ${size + 2}`} role="img" aria-label={label}>
@@ -123,7 +119,6 @@ export function Lorenz({points, label}: {points: {x: number, y: number}[], label
         <path d={path} className="an-lorenz-line"/>
       </svg>
       <figcaption className="muted">Right: share of nominators, least busy first. Up: share of the nominations. The diagonal is everyone doing as much.</figcaption>
-      <Table head={["Least busy nominators", "Their share of nominations"]} rows={points.map(it => [percent(it.x), percent(it.y)])}/>
     </figure>
   )
 }
