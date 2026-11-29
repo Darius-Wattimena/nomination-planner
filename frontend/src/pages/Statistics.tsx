@@ -20,10 +20,12 @@ import {EmptyState, Loading} from "../ui/States";
 const Constellation = lazy(() => import("../stats/Constellation"))
 const Leaderboards = lazy(() => import("../stats/Leaderboards"))
 const Community = lazy(() => import("../stats/CommunityTab"))
+const Newcomers = lazy(() => import("../stats/NewcomersTab"))
 
 const TABS = [
   {id: "overview", label: "Overview"},
   {id: "community", label: "Community"},
+  {id: "newcomers", label: "Newcomers"},
   {id: "constellation", label: "Constellation"},
   {id: "leaderboards", label: "Leaderboards"}
 ]
@@ -99,6 +101,10 @@ export default function Statistics() {
           </>}
           {tab === "community" && <Suspense fallback={<Loading/>}>
             <Community scope={scope} all={ofMode} debuts={firsts} range={range} list={list} unit={unit} before={before} mode={mode}/>
+          </Suspense>}
+
+          {tab === "newcomers" && <Suspense fallback={<Loading/>}>
+            <Newcomers all={ofMode} range={range} list={list} unit={unit} before={before} mode={mode}/>
           </Suspense>}
 
           {tab === "constellation" && <section className="stat">

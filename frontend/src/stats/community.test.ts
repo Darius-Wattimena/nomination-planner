@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {Gamemode} from "../models/Types";
 import {beatmap, bn, mode, user} from "../test/builders";
-import {activeNominators, activity, canTellStopped, firstNominations, lorenz, mappersOverTime, modeShare, monthsBack, movement, newcomers, nominationCounts, nominatorsPerMode, retention, topShare, workloadSpread} from "./community";
+import {activeNominators, activity, canTellStopped, firstNominations, mappersOverTime, modeShare, monthsBack, movement, newcomers, nominationCounts, nominatorsPerMode, retention, workloadSpread} from "./community";
 import {buckets, customRange, resolve} from "./range";
 
 const {Osu, Taiko} = Gamemode
@@ -38,18 +38,8 @@ describe("community", () => {
     expect(retention(maps, firsts, undefined, new Date(2026, 6, 25))).toEqual({eligible: 3, retained: 1, share: 1 / 3})
   })
 
-  it("measures how much the busiest do", () => {
-    const counts = nominationCounts(maps)
-    expect(counts).toEqual([3, 3, 1])
-    expect(topShare(counts, .1)).toBeCloseTo(3 / 7)
-    expect(topShare(counts, .5)).toBeCloseTo(6 / 7)
-    expect(topShare([], .1)).toBeUndefined()
-  })
-
-  it("draws a Lorenz curve from the least busy", () => {
-    expect(lorenz([3, 1])).toEqual([{x: 0, y: 0}, {x: .5, y: .25}, {x: 1, y: 1}])
-    expect(lorenz([])).toEqual([])
-    expect(lorenz(Array.from({length: 100}, () => 1), 4).map(it => it.y)).toEqual([0, .25, .5, .75, 1])
+  it("counts the ranked nominations of each nominator", () => {
+    expect(nominationCounts(maps)).toEqual([3, 3, 1])
   })
 
   it("splits mappers into first-timers and returning ones", () => {

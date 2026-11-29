@@ -18,16 +18,6 @@
 .legend-dot.an-first { background: var(--series); }
 .legend-dot.an-second { background: var(--series-2); }
 
-/* A Lorenz curve */
-.an-concentration { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 32px; }
-.an-concentration .figures { flex-direction: column; margin: 0; }
-.an-lorenz { flex: 1 1 200px; max-width: 280px; }
-.an-lorenz svg { display: block; width: 100%; max-width: 180px; height: auto; overflow: visible; }
-.an-lorenz figcaption { margin-top: 8px; font-size: .86rem; }
-.an-lorenz-frame { fill: none; stroke: var(--grid); }
-.an-lorenz-equal { stroke: var(--muted); stroke-dasharray: 4 4; }
-.an-lorenz-area { fill: color-mix(in srgb, var(--series) 18%, transparent); }
-.an-lorenz-line { fill: none; stroke: var(--series); stroke-width: 2.5; stroke-linejoin: round; }
 
 /* Small multiples, one per mode in its colour */
 .an-multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 24px 32px; }

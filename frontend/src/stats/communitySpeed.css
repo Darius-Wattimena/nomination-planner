@@ -20,4 +20,11 @@
 
 /* A figure per mode */
 .cs-modes dt { display: flex; align-items: center; gap: 6px; }
-
+/* Newcomers */
+.nc-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.nc-list li { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr) auto; align-items: center; gap: 4px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.nc-who { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.nc-modes { display: inline-flex; gap: 4px; }
+.nc-list .muted { font-size: .86rem; }
+.nc-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .nc-list li { grid-template-columns: 1fr; } .nc-count { white-space: normal; } }

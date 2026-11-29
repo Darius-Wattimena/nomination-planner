@@ -107,18 +107,3 @@ export function SplitColumns({columns, names, label, height = 200}: {columns: Sp
 }
 
 /** The share of the work (up) done by the least busy share of the people (right) */
-export function Lorenz({points, label}: {points: {x: number, y: number}[], label: string}) {
-  const size = 160
-  const path = points.map((it, index) => `${index === 0 ? "M" : "L"}${(it.x * size).toFixed(1)},${(size - it.y * size).toFixed(1)}`).join(" ")
-  return (
-    <figure className="chart an-lorenz">
-      <svg viewBox={`-1 -1 ${size + 2} ${size + 2}`} role="img" aria-label={label}>
-        <rect x={0} y={0} width={size} height={size} className="an-lorenz-frame"/>
-        <line x1={0} y1={size} x2={size} y2={0} className="an-lorenz-equal"/>
-        <path d={`${path} L${size},${size} Z`} className="an-lorenz-area"/>
-        <path d={path} className="an-lorenz-line"/>
-      </svg>
-      <figcaption className="muted">Right: share of nominators, least busy first. Up: share of the nominations. The diagonal is everyone doing as much.</figcaption>
-    </figure>
-  )
-}

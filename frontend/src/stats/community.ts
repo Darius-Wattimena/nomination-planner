@@ -56,31 +56,6 @@ export function nominationCounts(maps: Beatmap[], mode?: Gamemode) {
   return Array.from(counts.values()).sort((a, b) => b - a)
 }
 
-/** The share of all nominations done by the busiest part of the nominators, at least one of them */
-export function topShare(counts: number[], part: number) {
-  const total = counts.reduce((sum, it) => sum + it, 0)
-  if (total === 0) return undefined
-  const top = counts.slice(0, Math.max(1, Math.ceil(counts.length * part)))
-  return top.reduce((sum, it) => sum + it, 0) / total
-}
-
-/**
- * Points of a Lorenz curve: the share of the nominations (y) done by the least busy share of the nominators (x),
- * from (0, 0) to (1, 1). A straight diagonal would mean everyone did as much.
- */
-export function lorenz(counts: number[], points = 20): {x: number, y: number}[] {
-  const total = counts.reduce((sum, it) => sum + it, 0)
-  if (total === 0) return []
-  const ascending = [...counts].sort((a, b) => a - b)
-  const cumulative = [0]
-  ascending.forEach(it => cumulative.push(cumulative[cumulative.length - 1] + it))
-  const steps = Math.min(points, ascending.length)
-  return Array.from({length: steps + 1}, (_, index) => {
-    const people = Math.round(index / steps * ascending.length)
-    return {x: people / ascending.length, y: cumulative[people] / total}
-  })
-}
-
 export interface MapperColumn extends Column {
   first: number
   returning: number
