@@ -483,6 +483,12 @@ textarea { width: 100%; resize: vertical; }
 .review-mode { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 8px; }
 .review-mode-name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .review-more { justify-self: start; }
+.review h3 { margin-top: 8px; }
+.unknown-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.unknown-item .chip { display: inline-flex; align-items: center; gap: 6px; }
+.restricted-beatmaps { padding: 0 0 8px 102px; font-size: .9rem; }
+.restricted-beatmaps ul { display: grid; gap: 4px; margin-top: 8px; padding: 0; list-style: none; }
+@media (max-width: 640px) { .restricted-beatmaps { padding-left: 0; } }
 .restricted-item { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .restricted-item > a { min-width: 90px; font-variant-numeric: tabular-nums; }
 .restricted-item > input { flex: 1; min-width: 160px; max-width: 320px; }

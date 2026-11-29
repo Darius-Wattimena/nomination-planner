@@ -13,8 +13,10 @@ pub struct HistoryImportStore {
     progress: Collection<Document>,
     guesses: Collection<Document>,
     nominations: Collection<Document>,
+    confirmed: Collection<Document>,
 }
 
+const CONFIRMED: &str = "historyConfirmedModes";
 const PROGRESS: &str = "historyImport";
 const GUESSES: &str = "historyGuesses";
 const NOMINATIONS: &str = "historyNominations";
@@ -101,7 +103,40 @@ impl HistoryImportStore {
             progress: database.collection(PROGRESS),
             guesses: database.collection(GUESSES),
             nominations,
+            confirmed: database.collection(CONFIRMED),
         })
+    }
+
+    /// The gamemode the NAT confirmed a nominator only nominated in a year, of the beatmaps from before osu! kept it
+    pub async fn find_confirmed_modes(&self) -> Result<Vec<(Id, i32, Gamemode)>> {
+        field::all(&self.confirmed)
+            .await?
+            .iter()
+            .map(|document| {
+                Ok((
+                    field::id(document, "userId")?,
+                    field::int(document, "year", 0)?,
+                    field::named(document, "gamemode")?,
+                ))
+            })
+            .collect()
+    }
+
+    pub async fn save_confirmed_mode(
+        &self,
+        user_id: &Id,
+        year: i32,
+        gamemode: Gamemode,
+    ) -> Result<()> {
+        let key = format!("{user_id}:{year}");
+        self.confirmed
+            .replace_one(
+                doc! { "_id": &key },
+                doc! { "_id": &key, "userId": user_id.to_string(), "year": year, "gamemode": gamemode.as_str() },
+            )
+            .upsert(true)
+            .await?;
+        Ok(())
     }
 
     /// Where it is, the start when it never ran

@@ -88,6 +88,9 @@ pub fn router(tools: DeveloperTools) -> Router {
         )
         .route("/v2/admin/review", get(find_unsure))
         .route("/v2/admin/review/{id}", post(resolve))
+        .route("/v2/admin/review/fill", post(fill_in))
+        .route("/v2/admin/review/unknown", get(find_unknown))
+        .route("/v2/admin/review/unknown/{id}/{year}", post(confirm_mode))
         .route("/v2/admin/restricted", get(find_restricted))
         .route("/v2/admin/restricted/{id}", patch(name_restricted))
         .with_state(tools)
@@ -364,19 +367,127 @@ async fn resolve(
     }
 }
 
-/// Everyone osu! doesn't show, the ones without a known name first
+/// A beatmap a restricted user nominated or mapped, to have a look at
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TheirBeatmap {
+    osu_id: Id,
+    artist: String,
+    title: String,
+    status: crate::model::BeatmapStatus,
+    mapped: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RestrictedPerson {
+    #[serde(flatten)]
+    person: Person,
+    beatmaps: Vec<TheirBeatmap>,
+}
+
+/// Everyone osu! doesn't show with the beatmaps they nominated or mapped, the ones without a known name first
 async fn find_restricted(
     _: Authorized<Admin>,
     State(tools): State<DeveloperTools>,
-) -> Json<Vec<Person>> {
+) -> Json<Vec<RestrictedPerson>> {
     Json(
         tools
             .users
             .find_restricted()
             .iter()
-            .map(|it| person(&tools, &it.osu_id))
+            .map(|user| RestrictedPerson {
+                person: person(&tools, &user.osu_id),
+                beatmaps: tools
+                    .history
+                    .beatmaps_of(&user.osu_id)
+                    .iter()
+                    .map(|it| TheirBeatmap {
+                        osu_id: it.osu_id.clone(),
+                        artist: it.artist.to_string(),
+                        title: it.title.to_string(),
+                        status: it.status,
+                        mapped: it.mapper_id == user.osu_id,
+                    })
+                    .collect(),
+            })
             .collect(),
     )
+}
+
+/// Fills in the nominators of unsure beatmaps from the groups they were in and their beatmaps with one gamemode
+async fn fill_in(_: Authorized<Admin>, State(tools): State<DeveloperTools>) -> Response {
+    match tools.history.fill_in_unsure().await {
+        Ok(filled) => Json(filled).into_response(),
+        Err(error) => failed(error),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SingleCount {
+    gamemode: Gamemode,
+    count: usize,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Unknown {
+    #[serde(flatten)]
+    person: Person,
+    year: i32,
+    beatmaps: usize,
+    gamemodes: Vec<Gamemode>,
+    single: Vec<SingleCount>,
+}
+
+/// Nominators of unsure beatmaps of whom it isn't known what gamemode they nominated in a year
+async fn find_unknown(_: Authorized<Admin>, State(tools): State<DeveloperTools>) -> Response {
+    match tools.history.find_unknown_nominators().await {
+        Ok(unknown) => Json(
+            unknown
+                .iter()
+                .map(|it| Unknown {
+                    person: person(&tools, &it.user_id),
+                    year: it.year,
+                    beatmaps: it.beatmaps,
+                    gamemodes: it.gamemodes.clone(),
+                    single: it
+                        .single
+                        .iter()
+                        .map(|(gamemode, count)| SingleCount {
+                            gamemode: *gamemode,
+                            count: *count,
+                        })
+                        .collect(),
+                })
+                .collect::<Vec<_>>(),
+        )
+        .into_response(),
+        Err(error) => failed(error),
+    }
+}
+
+#[derive(Deserialize)]
+struct Confirmed {
+    gamemode: Gamemode,
+}
+
+/// The one gamemode someone nominated in a year, as the NAT confirms it
+async fn confirm_mode(
+    _: Authorized<Admin>,
+    State(tools): State<DeveloperTools>,
+    Path((id, year)): Path<(String, i32)>,
+    Json(body): Json<Confirmed>,
+) -> Response {
+    let result = tools
+        .history
+        .confirm_mode(&Id::from(id.as_str()), year, body.gamemode)
+        .await;
+    match result {
+        Ok(filled) => Json(filled).into_response(),
+        Err(error) => failed(error),
+    }
 }
 
 #[derive(Deserialize)]

@@ -174,6 +174,21 @@ const Api = {
     url: `/v2/admin/review/${id}`,
     data: {gamemodes}
   }),
+  // Fills in unsure beatmaps from the groups of their nominators and their beatmaps with one mode
+  fillInUnsureBeatmaps: (): AxiosRequestConfig => ({
+    method: 'POST',
+    url: '/v2/admin/review/fill'
+  }),
+  fetchUnknownNominators: (): AxiosRequestConfig => ({
+    method: 'GET',
+    url: '/v2/admin/review/unknown'
+  }),
+  // The one mode someone nominated in a year, which fills in their unsure beatmaps of that year
+  confirmNominatorMode: (id: string, year: number, gamemode: Gamemode): AxiosRequestConfig => ({
+    method: 'POST',
+    url: `/v2/admin/review/unknown/${id}/${year}`,
+    data: {gamemode}
+  }),
   fetchRestrictedUsers: (): AxiosRequestConfig => ({
     method: 'GET',
     url: '/v2/admin/restricted'

@@ -1,7 +1,7 @@
 import type {FormEvent} from "react";
 import {useState} from "react";
 import {GAMEMODE_NAMES} from "../Constants";
-import type {Gamemode, ReviewPerson, UnsureBeatmap} from "../models/Types";
+import type {FilledIn, Gamemode, RestrictedPerson, ReviewPerson, UnknownNominator, UnsureBeatmap} from "../models/Types";
 import Api from "../resources/Api";
 import {problemOf, request, useQuery} from "../resources/client";
 import Cover from "../ui/Cover";
@@ -12,23 +12,97 @@ const SHOWN = 10
 /** The ranked beatmaps of which it isn't sure who nominated which mode, for the NAT to tell */
 export function UnsureNominators() {
   const {data, error, loading, reload} = useQuery<UnsureBeatmap[]>(Api.fetchUnsureBeatmaps())
+  const unknown = useQuery<UnknownNominator[]>(Api.fetchUnknownNominators())
   // Done ones leave the list without asking for all of it again
   const [done, setDone] = useState<string[]>([])
   const [shown, setShown] = useState(SHOWN)
+  const [filling, setFilling] = useState(false)
+  const [filled, setFilled] = useState<FilledIn>()
+  const [failed, setFailed] = useState<string>()
   const left = (data ?? []).filter(it => !done.includes(it.osuId))
+
+  function refresh(result: FilledIn) {
+    setFilled(result)
+    setDone([])
+    reload()
+    unknown.reload()
+  }
+
+  async function fillIn() {
+    setFilling(true)
+    setFailed(undefined)
+    try {
+      refresh(await request<FilledIn>(Api.fillInUnsureBeatmaps()))
+    } catch (error) {
+      setFailed(problemOf(error) ?? "Could not fill them in.")
+    } finally {
+      setFilling(false)
+    }
+  }
 
   return (
     <section className="card review">
       <h2>Unsure nominators</h2>
-      <p className="muted">Ranked beatmaps with several modes from before osu! kept which mode a nomination was for. Back then a beatmap often had only two nominations, so a mode may have nobody. Pick who nominated each mode, leave a mode empty when it isn't known, and confirm. The newest are first.</p>
+      <p className="muted">Ranked beatmaps with several modes from before osu! kept which mode a nomination was for. Fill in automatically puts each nominator on the one mode they nominated then, from the groups they were in or the beatmaps with one mode they nominated that year. Who is still unknown is listed below to confirm by hand, the beatmaps after that can be set one by one.</p>
+      <div className="button-row">
+        <button className="button button-primary" disabled={filling} onClick={() => void fillIn()}>{filling ? "Filling in…" : "Fill in automatically"}</button>
+      </div>
+      <div role="status">
+        {failed && <p className="alert alert-error">{failed}</p>}
+        {filled && <p className="alert alert-success">{filled.changed} {filled.changed === 1 ? "beatmap" : "beatmaps"} filled in, {filled.resolved} of them complete. {filled.left} unsure left.</p>}
+      </div>
+
+      {unknown.data && unknown.data.length > 0 && <>
+        <h3>Who nominated what mode?</h3>
+        <p className="muted">Nominators of whom it isn't known which one mode they nominated in a year, most beatmaps first. Picking a mode fills in all their unsure beatmaps of that year.</p>
+        <ul className="review-list">
+          {unknown.data.slice(0, SHOWN).map(it => <Unknown key={`${it.osuId}-${it.year}`} nominator={it} onConfirmed={refresh}/>)}
+        </ul>
+        {unknown.data.length > SHOWN && <p className="muted">And {unknown.data.length - SHOWN} more after these.</p>}
+      </>}
+
+      <h3>Beatmaps</h3>
       {error && <p className="alert alert-error">Could not load them. <button className="link" onClick={reload}>Try again</button></p>}
       {loading && !data && <p className="muted"><span className="spinner"/>Loading…</p>}
-      {data && <p role="status">{left.length === 0 ? "Nothing left to look at." : `${left.length} ${left.length === 1 ? "beatmap" : "beatmaps"} left`}</p>}
+      {data && <p>{left.length === 0 ? "Nothing left to look at." : `${left.length} ${left.length === 1 ? "beatmap" : "beatmaps"} left`}</p>}
       <ul className="review-list">
-        {left.slice(0, shown).map(it => <Unsure key={it.osuId} beatmap={it} onDone={() => setDone(list => [...list, it.osuId])}/>)}
+        {left.slice(0, shown).map(it => <Unsure key={`${it.osuId}-${JSON.stringify(it.gamemodes)}`} beatmap={it} onDone={() => setDone(list => [...list, it.osuId])}/>)}
       </ul>
       {left.length > shown && <button className="link review-more" onClick={() => setShown(shown + SHOWN)}>Show {Math.min(SHOWN, left.length - shown)} more</button>}
     </section>
+  )
+}
+
+function Unknown({nominator, onConfirmed}: {nominator: UnknownNominator, onConfirmed: (result: FilledIn) => void}) {
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState<string>()
+  const single = nominator.single.map(it => `${GAMEMODE_NAMES[it.gamemode]} ${it.count}`).join(", ")
+
+  async function confirm(gamemode: Gamemode) {
+    setSaving(true)
+    setFailed(undefined)
+    try {
+      onConfirmed(await request<FilledIn>(Api.confirmNominatorMode(nominator.osuId, nominator.year, gamemode)))
+    } catch (error) {
+      setFailed(problemOf(error) ?? "Could not save it.")
+      setSaving(false)
+    }
+  }
+
+  return (
+    <li className="unknown-item">
+      <div>
+        <a href={`https://osu.ppy.sh/users/${nominator.osuId}`} target="_blank" rel="noreferrer"><strong>{name(nominator)}</strong></a>
+        <span className="muted"> in {nominator.year}, on {nominator.beatmaps} unsure {nominator.beatmaps === 1 ? "beatmap" : "beatmaps"}</span>
+        <div className="muted">{single ? `Beatmaps with one mode that year: ${single}` : "No beatmaps with one mode that year"}</div>
+      </div>
+      <div className="chips" role="group" aria-label={`The one mode ${nominator.username} nominated in ${nominator.year}`}>
+        {nominator.gamemodes.map(mode => (
+          <button key={mode} className="chip" disabled={saving} onClick={() => void confirm(mode)}><ModeIcon mode={mode}/>Only {GAMEMODE_NAMES[mode]}</button>
+        ))}
+      </div>
+      {failed && <p className="field-error">{failed}</p>}
+    </li>
   )
 }
 
@@ -95,7 +169,7 @@ function name(person: ReviewPerson) {
 
 /** Restricted users, whose name osu! no longer tells, for the NAT to give the name they had */
 export function RestrictedUsers() {
-  const {data, error, loading, reload} = useQuery<ReviewPerson[]>(Api.fetchRestrictedUsers())
+  const {data, error, loading, reload} = useQuery<RestrictedPerson[]>(Api.fetchRestrictedUsers())
 
   return (
     <section className="card review">
@@ -111,7 +185,7 @@ export function RestrictedUsers() {
   )
 }
 
-function Restricted({person}: {person: ReviewPerson}) {
+function Restricted({person}: {person: RestrictedPerson}) {
   const [username, setUsername] = useState(person.username === "RESTRICTED" ? "" : person.username)
   const [saved, setSaved] = useState(person.username)
   const [saving, setSaving] = useState(false)
@@ -139,6 +213,19 @@ function Restricted({person}: {person: ReviewPerson}) {
         <button className="button" disabled={saving || username.trim() === "" || username.trim() === saved}>Save</button>
         {failed && <span className="field-error">{failed}</span>}
       </form>
+      {person.beatmaps.length > 0 &&
+        <details className="restricted-beatmaps">
+          <summary>{person.beatmaps.length} {person.beatmaps.length === 1 ? "beatmap" : "beatmaps"} they nominated or mapped</summary>
+          <ul>
+            {person.beatmaps.map(it => (
+              <li key={it.osuId}>
+                <a href={`https://osu.ppy.sh/beatmapsets/${it.osuId}`} target="_blank" rel="noreferrer">{it.artist} - {it.title}</a>
+                <span className="muted"> {it.mapped ? "mapped" : "nominated"}, {it.status.toLowerCase()}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      }
     </li>
   )
 }

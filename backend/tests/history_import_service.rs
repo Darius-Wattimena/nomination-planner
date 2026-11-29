@@ -901,3 +901,98 @@ async fn should_keep_the_name_the_nat_gave_a_restricted_user() {
     assert_eq!("Kuron-kun", &*user.username);
     assert_eq!(Some(true), user.restricted);
 }
+
+#[tokio::test]
+async fn should_fill_in_unsure_beatmaps_from_single_mode_ones_and_what_the_nat_confirms() {
+    let test = Test::new().await;
+    let planner = &test.planner;
+    for (id, name) in [
+        ("1", "Osu BAT"),
+        ("2", "Catch BAT"),
+        ("3", "Other"),
+        ("4", "Unknown BAT"),
+    ] {
+        planner.user(id, name, &[]).await;
+    }
+    let ranked = |id: &str, gamemodes: Vec<BeatmapGamemode>| bnplanner::model::Beatmap {
+        status: BeatmapStatus::Ranked,
+        date_ranked: Some(time("2012-05-01T00:00:00Z")),
+        gamemodes: gamemodes.into(),
+        ..beatmap(id)
+    };
+    planner
+        .save(ranked(
+            "11",
+            vec![nominated(Gamemode::Osu, &["1", "3"], false)],
+        ))
+        .await;
+    planner
+        .save(ranked(
+            "12",
+            vec![nominated(Gamemode::Fruits, &["2"], false)],
+        ))
+        .await;
+    planner
+        .save(ranked(
+            "13",
+            vec![
+                nominated(Gamemode::Osu, &["1", "2"], true),
+                nominated(Gamemode::Fruits, &[], true),
+            ],
+        ))
+        .await;
+    planner
+        .save(ranked(
+            "14",
+            vec![
+                nominated(Gamemode::Osu, &["4", "1"], true),
+                nominated(Gamemode::Taiko, &[], true),
+            ],
+        ))
+        .await;
+
+    let filled = test.service.fill_in_unsure().await.unwrap();
+
+    assert_eq!(1, filled.resolved);
+    assert_eq!(1, filled.left);
+    assert_eq!(
+        vec![
+            nominated(Gamemode::Osu, &["1"], false),
+            nominated(Gamemode::Fruits, &["2"], false)
+        ],
+        planner.stored("13").gamemodes.to_vec()
+    );
+    let unknown = test.service.find_unknown_nominators().await.unwrap();
+    assert_eq!(1, unknown.len());
+    assert_eq!(
+        (Id::from("4"), 2012, 1),
+        (
+            unknown[0].user_id.clone(),
+            unknown[0].year,
+            unknown[0].beatmaps
+        )
+    );
+    assert_eq!(vec![Gamemode::Osu, Gamemode::Taiko], unknown[0].gamemodes);
+
+    let filled = test
+        .service
+        .confirm_mode(&Id::from("4"), 2012, Gamemode::Taiko)
+        .await
+        .unwrap();
+
+    assert_eq!(0, filled.left);
+    assert_eq!(
+        vec![
+            nominated(Gamemode::Osu, &["1"], false),
+            nominated(Gamemode::Taiko, &["4"], false)
+        ],
+        planner.stored("14").gamemodes.to_vec()
+    );
+    assert!(
+        test.service
+            .find_unknown_nominators()
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}

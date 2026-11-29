@@ -171,6 +171,29 @@ export interface ReviewPerson {
   restricted: boolean
 }
 
+/** Someone on unsure beatmaps of whom it isn't known what mode they nominated in a year */
+export interface UnknownNominator extends ReviewPerson {
+  year: number
+  /** Unsure beatmaps of that year they nominated */
+  beatmaps: number
+  /** The modes of those beatmaps, to choose from */
+  gamemodes: Gamemode[]
+  /** Their beatmaps with one mode that year */
+  single: {gamemode: Gamemode, count: number}[]
+}
+
+/** What filling in the nominators of unsure beatmaps did */
+export interface FilledIn {
+  changed: number
+  resolved: number
+  left: number
+}
+
+/** A restricted user with the beatmaps they nominated or mapped */
+export interface RestrictedPerson extends ReviewPerson {
+  beatmaps: {osuId: string, artist: string, title: string, status: string, mapped: boolean}[]
+}
+
 /** A ranked beatmap of which it isn't sure who nominated which mode */
 export interface UnsureBeatmap {
   osuId: string
