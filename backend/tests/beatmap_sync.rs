@@ -468,6 +468,41 @@ async fn should_remove_gamemodes_without_nominations_when_syncing_a_ranked_beatm
 }
 
 #[tokio::test]
+async fn should_keep_a_gamemode_osu_has_difficulties_of_when_syncing_a_ranked_beatmap() {
+    let planner = Planner::new().await;
+    users(&planner, &["5", "6"]).await;
+    // An old beatmap, of which osu! only knows the catch nomination
+    OsuBeatmap {
+        ranked: 1,
+        nominations: nominations(&[nomination(5, &["fruits"])]),
+        difficulties: vec!["fruits", "taiko"],
+        ..OsuBeatmap::new(1)
+    }
+    .respond(&planner.osu);
+    let taiko = mode_nominated(Gamemode::Taiko, "6", "0", true, false);
+
+    assert_eq!(
+        vec![
+            mode_nominated(Gamemode::Fruits, "5", "0", true, false),
+            taiko.clone()
+        ],
+        sync(
+            &planner,
+            with(
+                "1",
+                vec![
+                    mode_nominated(Gamemode::Fruits, "5", "0", true, false),
+                    taiko
+                ]
+            )
+        )
+        .await
+        .gamemodes
+        .to_vec()
+    );
+}
+
+#[tokio::test]
 async fn should_keep_the_gamemodes_when_osu_returns_no_nominations_for_a_ranked_beatmap() {
     let planner = Planner::new().await;
     OsuBeatmap {

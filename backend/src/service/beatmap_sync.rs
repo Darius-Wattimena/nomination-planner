@@ -190,7 +190,13 @@ pub fn apply_sync(
 ) -> Beatmap {
     let new_status = synced_status(beatmap, osu);
 
-    // The gamemodes on the planner, a gamemode without nominations is removed once ranked with nominations of others
+    // The gamemodes on the planner, a gamemode without nominations is removed once ranked with nominations of others,
+    // unless osu! still has difficulties of it: osu! doesn't know every gamemode nominated of old beatmaps
+    let has_difficulties = |gamemode: Gamemode| {
+        osu.beatmaps
+            .iter()
+            .any(|it| from_osu_gamemode(it.mode) == gamemode)
+    };
     let mut gamemodes: Vec<BeatmapGamemode> = beatmap
         .gamemodes
         .iter()
@@ -199,7 +205,9 @@ pub fn apply_sync(
                 nominators: merge_nominators(&mode.nominators, nominated),
                 ..mode.clone()
             }),
-            None if new_status == Some(BeatmapStatus::Ranked) && !nominators.is_empty() => None,
+            None if new_status == Some(BeatmapStatus::Ranked) && !nominators.is_empty() => {
+                has_difficulties(mode.gamemode).then(|| mode.clone())
+            }
             // Without any nominators of this gamemode its nominations were reset
             None => Some(BeatmapGamemode {
                 nominators: mode
